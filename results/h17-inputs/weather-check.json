@@ -1,0 +1,8 @@
+{
+  "source": "data\\clean\\weather.json",
+  "sha256": "31006a34122275756cbe99a82f8031592a21b2159a098120026731cdcb555107",
+  "first": "2025-12-21",
+  "last": "2026-10-27",
+  "days": 311,
+  "missing": []
+}

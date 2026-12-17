@@ -1,0 +1,1 @@
+{"event": "cz6a", "day": 100, "choice": "history", "n_past": 452, "latest_label": 1676031772.609152, "first_origin": 1676634327.344447, "factors": {"sgp4_constant": 2019.9770043151043, "sgp4_frozen": 2.0316455183890683, "sgp4_rolling": 4.527678328124202, "adaptive_constant": 2013.9544117160954, "adaptive_frozen": 2.055811483509849, "adaptive_rolling": 4.527678328124202}}

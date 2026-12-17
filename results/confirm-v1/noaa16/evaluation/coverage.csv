@@ -1,0 +1,10 @@
+day,members,absent,stale,short,missing,invalid,scored,issued,abstained,choice,hindcast_missing,smooth_fallback,consensus_fallback
+60,458,8,39,6,18,0,387,405,0,sgp4,2,0,0
+100,458,8,24,0,44,0,382,426,0,history,7,0,0
+140,458,8,26,0,33,0,391,424,0,history,1,0,0
+180,458,8,53,0,65,0,332,397,0,sgp4,1,0,0
+220,458,8,41,1,28,0,380,407,1,smooth,4,0,0
+260,458,8,21,0,74,0,355,429,0,smooth,3,0,0
+300,458,8,24,0,49,0,377,426,0,smooth,0,0,0
+340,458,8,23,0,29,0,398,427,0,smooth,2,0,0
+380,458,8,39,0,29,0,382,411,0,consensus,0,0,0

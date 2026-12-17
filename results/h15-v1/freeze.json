@@ -1,0 +1,62 @@
+{
+  "training": {
+    "sources": {
+      "agena": "ef66febf2b2d5b8e382c9691c565fdb7fa17683f6fc42a2d0b5812a446ede67a",
+      "delta": "289a0632e35dc7bf50c902d491d3b06167337ab9c4df1db2d873794e719d044f",
+      "sl16": "0d7fe708dece6674c2b9b4c1cd5b8176478bb4e859c7527dd18b61af56b2fd05",
+      "ablestar": "a003ea126ea2d4c7b6f90c1fe1d7888c2c72b3233d3ee5c3c3d33d38392867f5",
+      "centaur14": "a980ae55ce80b01b314c41bf337383953a08dde9971ea4ef174da0757a31e365",
+      "ariane": "80b2034e7df7da7bde8a7dd3988f4e8841e93b9e49b8d275baa262b35b4a1454",
+      "pegasus": "a0ed6948ef80f21edf969ed790ac6a8a807c4cab071d13c9f6eb48b4b4af2049"
+    },
+    "n": 6465,
+    "latest": 1734392129.433119
+  },
+  "anchors": {
+    "delta76": 1.0871946431990878,
+    "delta78": 1.0,
+    "cosmos1823": 1.0042358893743815,
+    "cz4_90": 1.0714817022843008,
+    "nimbus": 1.157454450345309,
+    "cosmos2499": 1.0,
+    "pslv": 1.0353433638422,
+    "agena69": 1.0142254934393184,
+    "cosmos839": 1.0162723790231047,
+    "cz3c": 1.0716488205012051
+  },
+  "inputs": {
+    "results/h15-v1/selected.json": "a1a847aaac05ec0b19ad08264c7562d1e21276d368b0b63eeb3f66c216a4658c",
+    "results/h15-v1/protocol.json": "2594c8cb7722e4bf0bbfe1771e88a31e68cb4054d2264cb0ae5c7574bc471ecb",
+    "results/h15-v1/members.csv": "c3b968cfa17c504776f453f26d0443028d0cf558bdd98152d3d6172036d74a29",
+    "results/h15-v1/2024/delta76.csv": "587827673983908aba6c653a2fb8b865ab3ceee57c3fd88fbcbc972f34d9f264",
+    "results/h15-v1/2024/delta76-scores.json": "cdc45979c738487fe8057e3df201baa73f02fea8cf7c6fe84ef2301ccf264cf2",
+    "results/h15-v1/2024/delta76-calibration.json": "033bfa24a9428ec1913d9a00765f2a2797f38f8e1453eacde0b0bde663b1838f",
+    "results/h15-v1/2024/delta78.csv": "48248876ddbef7392043832d283c1bbe56479bb6cb2802c0be7329dc1ad96ef7",
+    "results/h15-v1/2024/delta78-scores.json": "89307314584418f807b936d756f63a23cc0a45aab77c229b50234952df788c9f",
+    "results/h15-v1/2024/delta78-calibration.json": "a1f81938f2204af04b9e13d7715e789d2b68c32c28ab85632ee8c949577a42ae",
+    "results/h15-v1/2024/cosmos1823.csv": "2bf3133c9af8479181387694a6ea66eeca13f875d8fe36b3f81041b54e182a59",
+    "results/h15-v1/2024/cosmos1823-scores.json": "2ad36af22f18d95c48042ee1d3c462b7988e2fd3bed75c2628bafef5f6f74422",
+    "results/h15-v1/2024/cosmos1823-calibration.json": "e0e7f7f3e3b89827c2d222261715b82f796cc6af9ff5dc968e2e7fabd99d08c7",
+    "results/h15-v1/2024/cz4_90.csv": "e708806e14430288bd4b117f8e774a237da847484deb95ad120e537acf5a9946",
+    "results/h15-v1/2024/cz4_90-scores.json": "e4f445f8ee2f0eab84811f000aa439b1b0cb815646c7fb635d76598ff3224c17",
+    "results/h15-v1/2024/cz4_90-calibration.json": "8b89bd5374ea441dcd348e8a6e864e10f0d237c50aa533a19fbbeda416004888",
+    "results/h15-v1/2024/nimbus.csv": "283139f356e879640f725389c6559d5693adb701e4f7b6b9cd0db67c94d8129b",
+    "results/h15-v1/2024/nimbus-scores.json": "77340e148629bdaa13b05b1cf460ff59328253e4d844b1bf0614e5f8e10117ed",
+    "results/h15-v1/2024/nimbus-calibration.json": "93ba1a5e05f7de122d4c445afe8dfbf98c9038aa9ed0dc38fba1b958328af448",
+    "results/h15-v1/2024/cosmos2499.csv": "7daa386de0b2cb7be4f239616db84e0b033205cccc990b186797e3a07e8bdd61",
+    "results/h15-v1/2024/cosmos2499-scores.json": "174c695992d7cd969e1c8f0d6058af1c1edc78a7634c9de7dcbf954e1d48ca8b",
+    "results/h15-v1/2024/cosmos2499-calibration.json": "25d7520a0603da0687bd9cc159065f651287b363a51d79f5d011703aca13b2e5",
+    "results/h15-v1/2024/pslv.csv": "ec0994e636dd470f1612b8bad20f2f118402466c633f829db3cec3d2c468c1ef",
+    "results/h15-v1/2024/pslv-scores.json": "a70e99f6d09470fc7f4c90466679dae007fa40c4a64cea60118e6d5285a4cd29",
+    "results/h15-v1/2024/pslv-calibration.json": "cc8e1f6c0147065048f919fee63ec097d2653d2a7778ba9766b80242d8e03361",
+    "results/h15-v1/2024/agena69.csv": "1321269752b2838ea67166ad3579b224fa1c4d366646793e34f5ed2133d3a012",
+    "results/h15-v1/2024/agena69-scores.json": "cd6c16355dcd311a8eed21282939869870183f0ce733466fa65d852d8a06b3d4",
+    "results/h15-v1/2024/agena69-calibration.json": "75e3816f33083e002f9e642145eeb35a5bb2b2799de8a5eff9f80ba56eccff67",
+    "results/h15-v1/2024/cosmos839.csv": "edf1ea24e85fe7135ddac1d10b3144d02591487c87d6453a6f1c2b6d410f3c98",
+    "results/h15-v1/2024/cosmos839-scores.json": "c9da4b80f8f7e7427daabc7d80ae48b1d85304b32ff81a6acb8a3af5e628974d",
+    "results/h15-v1/2024/cosmos839-calibration.json": "b6710b41332b047df17db88291d6e6a2bf5dae035adb422a812dd2ab74e1c0c2",
+    "results/h15-v1/2024/cz3c.csv": "4774527fd167bd98485490597c413b8da4956858eef319d7c8200781044c8270",
+    "results/h15-v1/2024/cz3c-scores.json": "f40b08f58900fab2a105bbbb961bc83522f68cc46f9f90862ba46b5d51ca9593",
+    "results/h15-v1/2024/cz3c-calibration.json": "d6d3ae3517fa8e47569c764be8f233f90cde39b9ca63c7cef461bde6d1f74915"
+  }
+}

@@ -1,0 +1,10 @@
+To: SPOC.SPACE.CustomerService@spaceforce.mil
+Subject: Guidance on accessing 2026 historical TLEs for an undergraduate research project
+
+Hello Delta 2 SPACE Office,
+
+We are studying how well uncertainty estimates for SGP4 forecasts transfer to a later year for our BTech project. We found the yearly TLE archives through 2025 and could not locate 2026.
+
+Could you point us to an approved bulk source for historical two-line elements for the 406 NORAD IDs in the attached norad-ids.txt, covering January 1 through December 1, 2026 inclusive (UTC)? We can also use a year-to-date TLE archive. If neither is available, is there a recommended way to retrieve this subset in accordance with the GP_HISTORY guidelines?
+
+Thank you for your help.

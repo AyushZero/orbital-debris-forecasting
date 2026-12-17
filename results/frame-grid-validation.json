@@ -1,0 +1,1 @@
+{"sample_size": 7139, "grid_seconds": 1800, "selection": "SQLite rowid modulo 251", "maximum_position_m": 0.0001776529267323963, "maximum_velocity_m_s": 6.576057059689048e-07, "p99_position_m": 8.971083789773604e-05, "p99_velocity_m_s": 3.8138607438284365e-07}

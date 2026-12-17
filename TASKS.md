@@ -1,0 +1,2460 @@
+# Resume here | Physics-Informed Neural ODE Modeling Of Satellite Collision Debris
+
+**Checkpoint 2026-12-17. Public GitHub release in progress.** H26a–c complete. Resume H26d after publishing. Later-year validation awaits 2026 TLEs.
+
+## Public GitHub release
+
+- [x] GIT1 Verify GitHub identity, initialize main and confirm H26 receipts for 2023–25.
+- [x] GIT2 Reviewed code and linked results. Added GETTING_STARTED.md and tools for inspecting results and creating a separate run. Excluded raw archives, private draft, local logs with user paths, ESA event labels and model caches.
+- [x] GIT3 Isolated source and report copy passed 83 tests with the existing Python 3.11 research environment. One Astropy cache warning. Verified summary reader, fresh workspace and refusal to overwrite. Reviewed 537 paths including provenance and checked report links.
+- [ ] GIT4 Create a new public repository, push and verify remote HEAD.
+
+## Instructions to the next agent
+
+Read this file first. A request to continue follows the earliest unfinished item in the authorized phase. For execution, resume the latest open checkpoint in the log. E01 already has validated outputs. If asked only for further coding, work on the engineering items in E05–E09 using fixtures and leave earlier real-data checks visibly open. Keep original notes and data intact. Ignore old calendar deadlines. Never skip an unfinished step silently.
+
+Before each bounded unit, record its ID, exact command, input location, tag, fold, seed and expected file below. Save partial files immediately. After each unit update status, evidence and the next command. On interruption inspect the last artifacts and rerun the identical command when appropriate. A checkpoint alone does not mean completion. Require complete.json and check the counts and logged failures. Mark a dependency blocked with its reason and work on independent items. Return to the earliest blocker first.
+
+## Build record
+
+- [x] 1 Reviewed all eight local sources by section, including Word tables. Project handoff sets scope, detailed planner sets data windows, CSV gives backlog, columns document supplies fields, long notes and survey provide research context. No independent full-paper review. Some review material referenced by the notes is absent.
+- [x] 2 ARCHITECTURE.md and architecture.svg cover the question, diagram, assumptions, leakage controls and evaluation. Proposed 180-day endpoint retained. No fresh-event simulator promised.
+- [x] 3 debris/prepare.py, audit.py and esa.py handle local CSV inputs, weather, SGP4, coordinate transforms, coverage counts and separate approximate risk check.
+- [x] 4 debris/environment.py and model.py implement NRLMSIS 2.0 profiles, modified equinoctial dynamics, switchable core forces, shared g and Deep Sets. Provisional reference and orbit averaging remain research assumptions.
+- [x] 5 debris/run.py, report.py and aggregate.py implement fixed, density, encoder and joint modes, cloud and event splits, optimizer checkpoints, daily forecast resume, paired metrics and five-seed summaries.
+- [x] 6 README.md and requirements.txt saved. Local Python 3.11 with .deps. Eight tests passed via PowerShell `$env:PYTHONPATH='.deps'; python -m pytest -q tests`. One Astropy user cache permission warning, offline computation succeeded. Fixtures include a compressed 12-minute forecast, one-orbit J2 reference, OMM ingestion, no future weather, gradients, restart and scale ambiguity. No 30/90/180-day accuracy claim.
+
+## Two-week execution queue
+
+These are approximate effort blocks. Continue as soon as each dependency clears. Budget real compute after timing the pilot. Partner assignments remain open.
+
+### Sprint A · first 3 working days · data and independent check
+
+- [x] E01 Rechecked tests and local files. Team confirmed that access and exports are pending.
+- [x] E02 Public downloads and checksums complete. GFZ audit and ESA results saved, including original and revised comparisons, exclusions and determinant checks. Combined radius and RTN alignment remain exploratory assumptions.
+- [x] E03 Imported the supplied SATCAT and six yearly archives, audited four clouds, and saved results/space-track-flow.csv. Archive coverage ends in December 2022, about two weeks before the full Cosmos-1408 cap. No predeclared pilot label window reaches this boundary. Check the full-cohort issue before E09.
+
+### Sprint B · next 5 working days · physics and identifiability
+
+- [x] E04 Tracked checks cover all four clouds and step sizes 60, 30 and 15 s. Cosmos-2251 used one- and three-day labels due to sparse near-one-orbit fits. Results capture independent SGP4 reconstruction, density sampling, and runtime. Optional compiled forecast validated in results/compiled-validation.json. Profile peak memory during scaling.
+- [x] E05 Ran the predeclared fixed-drag pilot under both weather scenarios and saved plots, counts and first-review notebook.
+- [ ] E06 Completed two noisy recovery experiments and prefix least-squares diagnostic. The G anchor study added a three-satellite scale check. A calibrated NASA A/m prior and independent debris density validation remain open. Do not interpret the inferred A/m or density scale as measurements. Proceed with the pilot using its declared fixed reference.
+- [x] E07 Density-only completed with 34 updates. Predeclared 30-day persistence gate failed on two pairs. Fixed median 7,811 km and density-only median 8,220 km. Preserved the raw predictions and paired fixed versus density summaries.
+
+### Sprint C · next 6 working days · evaluation and handoff
+
+- [x] E08 Encoder-only and joint completed 34 updates each. Saved comparison, force ablation, prefix-fit and SGP4 diagnostics, gradient-boosted residual and direct Transformer. The current short arcs restart from observations, so no learned continuity constraint applies. These are exploratory pilot comparisons.
+- [x] E09 pilot replication completed for all five seeds, five folds and both weather settings in results/pilot-compiled-v1. Additional uncertainty calibration remains open separately.
+- [ ] E10 Assemble review notebook, plots, method and limitations, update the required college Planner with team authorization, verify unresolved literature citations and draft the paper from actual outputs. Keep higher-order forces, SDE, CDE, conformal, fresh-event mode and console separate until core evidence supports them.
+
+## Live execution log
+
+- Use PYTHONPATH=.deps from Z:\Major. Current command and continuation are at the end of this log.
+- Append new records at the end of this log with step, state, command, evidence, blocker and next action.
+- E01 started. Command: set PYTHONPATH=.deps, run python -m pytest -q tests, inventory data/raw, data/clean and results. Expected evidence: test counts and file inventory.
+- E01 local check complete: 8 tests passed, one Astropy offline cache warning. data/raw, data/clean and results were empty. Space-Track access and existing exports queried with team, pending confirmation. E02 independent downloads started via curl.exe with resumable .part files.
+- E02 GFZ milestone: sandbox DNS failed, escalated curl succeeded. Raw SHA256 5EF58822031EDD6258308DC5D220B793B3C4E6499866CB3064A57DA904382AFD. results/gfz-audit.json records five unique study-window dates with flux sentinel -1 and valid geomagnetic fields. Next patch and test causal short-gap handling while ESA ZIP downloads.
+- E01 complete: team confirmed no account access or exports yet. E03 real ingestion blocked on approved account and exports. User will handle login and asked for a local import command. Building annual-TLE importer during the E02 download.
+- E03 local route saved in SPACE_TRACK.md and debris/import_spacetrack.py. Real SATCAT/annual archives pending. E04 fixture convergence started independently. Found and corrected latitude quadrature that sampled only the northern hemisphere.
+- E04 bounded fixture command: with PYTHONPATH=.deps, run python -m debris.check_physics. Expected results/physics-fixture-*.json. Tracked-orbit checks remain blocked on E03.
+- E02 archive complete, MD5 D19DC8875229F2F6893253C38ADDDC87 matches. Extracting only the nested competition training CSV and running python -m debris.esa data/raw/esa_train.csv. Expected results/esa.csv plus diagnostics.
+- E02 first pass preserved as results/esa-first-pass.csv and esa-first-pass-audit.json. 7,151 pairs and 5,992 unresolved among 13,143 eligible; raw median 2.001 log10. Improved log-space quadrature rerun in progress.
+- E04 fixture complete: results/physics-fixture-summary.json. At three days 60–30 s difference 1.179 m, 30–15 s 0.306 m; 60 s fixture took 12.7 seconds, excluding environment setup. Pointwise/profile NRLMSIS ratio over one orbit 0.452–1.018 (median 0.745). This checks convergence and local density variation only. Tracked validation depends on E03. E05 blocked on E03; E06 drag-only synthetic check running.
+- E02 complete: results/esa-audit.json covers all 13,143 eligible events, 11 events excluded by TCA and 8,330 references exactly at -30. Median absolute discrepancy above -30 is 0.465 log10; full raw median 168.354. GFZ five causal fills close all window gaps. Provenance and interpretation saved.
+- E06 partial: python -m debris.check_identifiability saved results/identifiability-fixture.json. Five noisy restarts demonstrate unanchored scale ambiguity and converge to 1.372 with a known synthetic area/mass (truth 1.400). Candidate density anchor and NASA size-dependent prior documented. Full trajectory recovery, prefix least squares and real anchor remain open.
+- Final local verification: 10 tests passed after annual importer, weather and log-space risk edits. E04 tracked checks and E05/E07–E09 depend on E03. E10 preliminary review evidence saved in EXECUTION_NOTES.md. No real orbit training or forecasts exist. Resume E03 after exports are staged.
+- E03 resumed with user-provided SATCAT and six original yearly ZIPs in data/raw/space-track. Verified each ZIP lists one TLE text member. SATCAT preflight: 3,532 Fengyun, 1,806 Cosmos-1408, 1,714 Cosmos-2251, 656 Iridium, and 5 rows for review. Added support for the original tleYYYY.txt.zip names. Running $env:PYTHONPATH=".deps"; python -m debris.import_spacetrack. Expected yearly receipts, data/clean/index.json, counts.json and audit.json.
+- E03 intermediate receipts saved for 2007, 2008, 2009 and 2010. Manual review of five SATCAT exceptions found rocket-body debris names (CZ-4B DEB and SL-8 DEB). These remain excluded from the spacecraft clouds. Ran a first independent Python-versus-compiled SGP4 check on a 2007 TLE; state differences after GCRS conversion were below 1e-8 m and 1e-8 m/s. Full tracked diagnostics wait on the clean index.
+- E03 six annual receipts committed. Filtered 2,012,985 TLE rows in the predefined windows. 2022 scanner logged one unpaired line. Clean preparation and coverage audit running inside the same importer process. Next run python -m debris.import_report, then tracked validation.
+- E03 first transform interrupted intentionally after committing all yearly receipts. Preserved partial tracks and SQLite at data/clean-partial-first-pass. Tested vectorized bounded coordinate transformation (10 tests passed). Resuming importer with cached yearly CSVs. Log: results/space-track-import-batched.log.
+- E03 direct batched conversion preserved in data/clean-partial-direct after an intentional interruption. Validated Astropy 30-minute frame interpolation against 7,139 real staged states, max 0.000178 m and 6.58e-7 m/s. See results/frame-grid-validation.json. Running python -m debris.prepare --frame-grid, python -m debris.audit and python -m debris.import_report. Six yearly receipts already complete.
+- E03 prep and audit succeeded. 1,791,978 clean states, 220,460 duplicates, 547 outside the final eligibility window, no SGP4 error rows. The separate flow report initially failed adding epoch strings to a Counter; fixed and rerunning only python -m debris.import_report. No preparation or archive replay needed.
+- E03 complete for supplied archives. 5,896 usable tracks and 1,791,978 states. results/space-track-flow.csv and .json reconcile row counts and enumerate label coverage. Frame-grid saved output checked against direct samples from 85 tracks and 35,868 states. No required weather gaps. Twelve tests passed.
+- Cosmos-1408 archive boundary documented in results/import-coverage-edge.json: no preselected pilot label windows reach Jan 2023; full cohort upper label windows do for 2 of 90-day and 19 of 180-day cases. Check coverage or add January 2023 records before full cohort reporting.
+- E04 running python -m debris.check_tracked CLOUD for all four clouds in separate processes. Expected results/tracked-CLOUD-{60,30,15}s.json and tracked-CLOUD-summary.json. Compare pure Python SGP4 and direct Astropy to prepared states, track epoch differences and pointwise density along the first orbit.
+- E04 Cosmos-2251 had no track with all three diagnostic targets at the declared tolerances. Keeping other clouds on the original rule. Running python -m debris.check_tracked cosmos2251 --days-only for near-one- and three-day labels. This affects only diagnostic selection.
+- E04 complete: four results/tracked-*-summary.json reports. 60 vs 30 s discrepancy at about three days spans 0.45–4.39 m; errors against later catalogue fits span about 9.6–1,039 km. The compiled forward solver reproduced the reference within 2 micrometres across the diagnostics. Thirteen tests passed including learned-density parity. E05 running python -m debris.run --tag pilot --model fixed --fast --weather persistence observed. Fold cosmos1408, seed 0, 3 IDs per cloud.
+- E05 fixed pilot complete for persistence and observed weather. Both modes scored 2, 1 and 1 tracks at 30, 90 and 180 days, with zero integration failures. Saved plots, CSVs and summaries in results/pilot/cosmos1408/seed0 and review notebook in research/first-review-pilot.ipynb. E06 running python -m research.trajectory_recovery for known-parameter and prefix comparisons.
+- E06 completed synthetic trajectory recovery and real-prefix fit diagnostics. Known first fragment A/m recovers true 1.4 scale as 1.40002. Five alternative decompositions give the same fitted drag products. One of three effective real prefix fits hits its search bound. A physical calibration remains open and is unnecessary for the predeclared fixed-reference comparison.
+- E07 running python -m debris.run --tag pilot --model density --fast --weather persistence observed. Same fold, seed, limit and solver as fixed. Expected checkpoint.pt, complete.json and two paired summaries. No changes to debris/*.py during this cohort, as module contents are hashed.
+- E06 follow-up diagnostic: python -m research.prefix_forecast evaluates the prefix-only least-squares fits on the same held-out epochs, without modifying pilot fixed or density runs. Output results/pilot/cosmos1408/seed0/prefix-least-squares/summary.json.
+- E06 held-out prefix comparator completed. Same two 30-day persistence pairs: median error increased by 1,777.4 km over fixed despite improved in-prefix fit. E07 first epoch finished with no failed integrations and checkpoint saved.
+- E07 complete. Density finished 34 optimizer updates, no forecast domain failures, fair coverage of 2/1/1. Primary 30-day persistence median changed by +409.3 km, gate pilot_fail. Do not use the one observed-weather 180-day gain as evidence of general improvement. Preserved fixed-only and fixed-vs-density reports before E08.
+- E08 primary variants started with python -m debris.run --tag pilot --model encoder --fast --weather persistence observed and the matching --model joint command. Both are exploratory after the failed E07 gate, with independent checkpoints. Expected model complete.json plus comparison reports. Keep test settings frozen.
+- E08 research comparators: saved orbit-epoch SGP4 baseline results/pilot/cosmos1408/seed0/sgp4-comparator.json. Running python -m research.sequence_comparators for the gradient-boosted residual and direct Transformer. Same pilot training IDs and persistence forecasts; fits and per-horizon outputs saved separately.
+- E08 force ablation running in a distinct tag: python -m debris.run --tag pilot-j2-drag --model fixed --fast --weather persistence observed --disable sun moon srp. Shared cohort, seed, solver, weather and step with fixed. Keeps existing pilot results untouched.
+- E08 auxiliary comparators completed: SGP4, boosted residual, direct Transformer and J2+drag force ablation. Raw fits and summaries saved. Transformer radius check examines whether lower chord distance reflects a physically plausible orbit.
+- E08 complete. Both hybrid variants made 34 updates with the same coverage and no domain failure. Persistence 30-day medians: fixed 7,811 km, density 8,220 km, encoder 8,448 km, joint 8,942 km. Later improvements have only one labelled object per horizon.
+- E09 bounded baseline stage running: python -m research.run_grid --tag pilot --limit 3 --fast. Seeds: 0. Models: fixed. Folds: all four clouds plus both2009. Weather: persistence and observed. Queue checkpoint results/pilot/queue-fixed.json. Full multi-seed and learned-variant sweep remains separate.
+- E09 first bounded stage complete. Verified all five fixed checkpoint markers and wrote results/pilot/fixed-seed0-grid.json. Persistence 30/90/180-day paired counts: Fengyun 2/2/3, Iridium 3/2/2, Cosmos-2251 3/3/3, Cosmos-1408 2/1/1, both2009 6/5/5. No fixed propagation failures in these cases.
+- E09 next bounded learned task: from Z:\Major with PYTHONPATH=.deps run python -m debris.run --tag pilot --fold fengyun --seed 0 --limit 3 --model density --fast --weather persistence observed. Then report both weather modes under results/pilot/fengyun/seed0. Repeat one fold/seed/model at a time, recording counts and runtime. Existing learned runs took 6.4–6.9 minutes on this CPU even at 3 objects per cloud. The complete 75 learned-job pilot-scale grid would be about eight serial hours at that observed pace. For a larger cohort, profile training and resolve how to handle the January 2023 coverage edge before freezing the final evaluation.
+- Review evidence and demonstration notebook are ready at EXECUTION_NOTES.md and research/first-review-pilot.ipynb. College Planner and paper draft remain open; no external changes were made. No processes left running from this execution stage.
+- E09 resumed. Running python -m debris.run --tag pilot --fold fengyun --seed 0 --limit 3 --model density --fast --weather persistence observed. Checkpoint in results/pilot/fengyun/seed0/density. Independent study validity checks in research/ during training.
+- E09 broader evidence: python -m research.catalogue_reference on every imported track. Use the last prefix TLE and verify each reconstructed origin against the prepared state. Keep original ±1 day for 30/90/180, add diagnostic 1 and 7 days with ±6h/12h tolerances. Record failures and incomplete observation windows. Outputs results/catalogue-reference.
+- E09 SGP4 verified 5,143 actual prefix origins. Raw 90-day mean clearly pathological; audit numerical and orbital-domain failures separately. E09 supplementary locked replication starts before inspecting outcomes: next 64 hash-ranked tracks per Fengyun and Cosmos-1408 excluding each original test trio, no filtering by labels, no retraining or parameter changes. Primary paired 30-day persistence endpoints. python -m research.extension cosmos1408 then fengyun. Object-level bootstrap describes sample variation conditional on each event.
+- E09 complete-cohort SGP4 and separate endpoint-domain sensitivity saved. 4,202 usable 30-day reference scores, one SGP4 failure. The 90-day raw mean was dominated by extreme extrapolations. Keep both tables. Cosmos-1408 extension finished (51 pairs, 8 missing, 5 short prefixes), 34/51 improved over fixed. Research protocol records overlap with Camporeale (2026), controls, and unresolved review items.
+- E09 Fengyun seed 0 density training and paired reports completed. Starting python -m research.extension fengyun with the previously declared 64-object selection. Draft and protocol are in PAPER_DRAFT.md and RESEARCH_PROTOCOL.md.
+- E09 source-order audit underway. Preliminary text-field scan suggested non-identical records at repeated epochs. Running python -m research.duplicates to compare SGP4 motion inputs numerically after decay handling, then repeat affected 30-day SGP4 forecasts with last records instead of first. Preserve original policy and results.
+- Duplicate count check caught 891 extra repeats across separate archive files. Revised scan uses one record map across all years and requires reconciliation before releasing its report.
+- E09 numerical duplicate audit reconciled 220,460 duplicates. Of those 633 had distinct motion parameters. Only two scored SGP4 30-day cases had origin or target conflicts. Max absolute change 0.857 km. Both extra cohorts complete: 36 Fengyun and 51 Cosmos-1408 three-way pairs. See results/extension/paired-30d.pdf.
+- E09 joint event test starts: python -m debris.run --tag pilot --fold both2009 --seed 0 --limit 3 --model density --fast --weather persistence observed. Hold out both 2009 parents together. Before inspecting outcomes, freeze the supplementary evaluation at 32 additional stable hash IDs per parent (64 per event); exclude the six pilot IDs. No early retuning.
+- Selection audit and figure saved at results/catalogue-reference/selection.csv and coverage.pdf. At 180 days the scored sample median starting altitude was 788 km versus 531 km for unscored tracks. Paper sections 1–5 now include numerical evidence and sensitivity checks. 16 tests passed.
+- E09 joint 2009 fold seed 0 pilot complete with both modes and paired summaries. Running python -m research.event2009 then python -m research.matched_report. Records and checkpoints in results/extension/both2009/n64.
+- E09 joint 2009 extension complete. 49 matched cases of 64. python -m research.verify_stage verified all three folds, 192 additional IDs and 136 matched comparisons. See results/extension/verified.json. Density beat fixed on 107 and SGP4 on 21. No change to the original failed pilot gate.
+- E10 in progress. Reconcile manuscript sections 6–7, review notebook and links against results/extension/*/n64/three-way.csv and rerun tests.
+- E10 post hoc diagnostics. Run python -m research.paper_tables after verification to compute paired SGP4 gaps, phase and radius errors from saved CSVs and refresh the draft tables. No training or changes to selection.
+- E10 draft results generated from verified comparisons. Median learned minus SGP4 errors were +221.08, +465.80 and +1473.65 km. Post hoc radial and phase diagnostics saved. Checking review notebook and regression suite.
+- E10 review notebook executed locally and all 16 tests passed with an offline cache warning. E09 prepare named pending queues only for the two diagnostic parent runs. Recheck matching against every score field.
+
+## Completed checkpoint · E09 diagnostic parent runs
+
+All 136 three-way rows verified against source scores and target epochs. No training command running. The two named queues are pending, created with --plan-only. E06 still requires independent calibration data with known scale and comparable epochs. Current TLEs cannot resolve that ambiguity. Recheck for new calibration data before resuming the independent predictive experiments.
+
+1. From Z:\Major in PowerShell set $env:PYTHONPATH='.deps'. Keep data/clean inputs and results/pilot in place. Run only the next bounded unit below. Rerun the same command if interrupted. Check results/pilot/queue-density-iridium-s0.json and iridium/seed0/density/complete.json, both weather outputs, training losses and failures before reporting.
+   
+   python -m research.run_grid --tag pilot --folds iridium --seeds 0 --limit 3 --models density --fast --stage iridium-s0
+
+   python -m debris.report results/pilot/iridium/seed0
+
+   python -m debris.report results/pilot/iridium/seed0 observed
+
+2. Log evidence here. Then run python -m research.run_grid --tag pilot --folds cosmos2251 --seeds 0 --limit 3 --models density --fast --stage cosmos2251-s0 and repeat checks and reports with cosmos2251 in place of iridium. Treat both as within-event diagnostics.
+3. Keep E09 open for encoder, joint, seeds 1–4, aggregated metrics and calibration checks. Make fresh named queues one bounded job at a time. Before scaling, freeze a larger cohort, computational budget, validation design, area assumptions, step and force tests, weather and censoring sensitivities, and simple prefix-fit comparator. Preserve all pilot outputs. E10 still needs full-text prior work review, independent validation, team review and authorized college Planner updates before submission.
+
+Final check of this stage: manuscript regenerated successfully and 16 tests passed with one Astropy cache permission warning. Next pending unit remains Iridium above.
+## S01 · SGP4 enhancement requested
+No new physical calibration source in data/raw. Keep E06 open. Resume E09 Iridium using the named queue above while studying SGP4 residual learning. S01 literature and notes, S02 reconstruct exact baseline states, S03 prefix drag and ML ablations, S04 verify and document. Keep old comparisons separate.
+- S01 notes reviewed. S02 run python -m research.sgp4_states. Checkpoint results/sgp4-hybrid-v1/states-{h}.csv. Freeze primary at 30 days, secondary 7/90/180. All scored catalogue IDs. Compare raw SGP4, prefix median B* reinitialization, boosted signed in-plane phase on raw with and without drag history, boosted phase on smoothed. Clip learned rotation to ±0.10 rad. Hold out each whole event. No tuning on outcomes. Keep raw failures and fall back to original on smoothed propagation errors.
+- S02 30 and 7 days saved. At 90d absolute tolerance failed. Archived original script and manifest. Resume with 1 mm plus 2e-15 relative tolerance logging every larger-than-1-mm discrepancy to results/sgp4-resume.log.
+- S02 complete. One 7.63 mm rounding difference on 42.85 billion km outlier 31859. Keep all raw extremes. S03a run python -m research.area_extension on 192 IDs, one checkpoint per ID under results/area-extension, up to 8 prefix arcs with persistence, bounds 0.002 to 0.2, 0.02 fallback on no fit. See results/area-extension.log.
+- S03b python -m research.phase_ml. Fixed 80 iterations histogram boosting absolute loss, 7 leaves, minimum 40, rate .05, seed 42. Saved models and scores per horizon/event under results/sgp4-hybrid-v1/phase. Basic includes current B*, full adds history and cadence.
+- S03b completed 36 phase models. All 12 event/horizon reports saved. At 30d basic phase helped only Cosmos-1408 by median. Post hoc S03c freeze a second approach for 30 days. Last up to seven retained TLEs propagated independently. Use the median relative phase and a learned interpolation constrained between latest and median, plus a fixed halfway comparator. Phase cap retained. Exclude failed or out-of-domain candidate states and fall back to latest if fewer than three valid candidates. Use event splits, no outcome tuning.
+- S03c run python -m research.tle_pool. Outputs in results/sgp4-hybrid-v1/pool30. Boosted median fraction with clipped ratio target, omit near-zero shifts from training only.
+- S03c pool30 complete. Learned interpolation tied SGP4 on all Cosmos-1408 cases. S04 audit persisted predictions, RCS classes, A/m boundary rates and branch failures. Zenodo record 19439308 verified via API, checksum manifest in data/raw. Reduced-order assimilated state 4.25 GB, not an independent known A/m anchor. TU Delft public archive timed out.
+- E09 Iridium density seed 0 complete. 34 updates, 18 training files, zero failed arcs. Both reports complete. 30d persistence fixed 216.23 km and density 211.32 km, 3 pairs. S04 math and protocol written in SGP4_STUDY.md. A/m first two events 41/42 and 52/54 fitted at bounds.
+- E09 next run python -m research.run_grid --tag pilot --folds cosmos2251 --seeds 0 --limit 3 --models density --fast --stage cosmos2251-s0 then both reports. Log results/pilot/cosmos2251-s0.log.
+- S05 exploratory after boundary issue. Freeze new estimator on same 192 IDs before running. Use all prefix TLE mean semimajor axes and integrated daily NRLMSIS drag exposure, 32 eccentric anomaly points, 100 m regularization scale per 0.02 m²/kg deviation, plus diagnostic 30/300 m fits. Persistence per UTC day, prior fallback when unavailable. Score only the 100 m setting. Preserve S03a.
+- S05 python -m research.energy_area now running. Per-object files and cumulative scores under results/energy-area. Resume identical command.
+- S04 python -m research.audit_hybrid --models-only passed, all 36 phase models and 3 pooling models replayed. S06 exploratory same-event 30-day adaptation, distinct from event transfer. Counts examined for feasibility only. Freeze at breakup UTC day +90 days. Fit only target epochs at least 7 days before cutoff, test only forecast origins on or after cutoff. Compare original SGP4 with median training angle and the same basic/history learners and frozen cross-event predictions. No outcome selection. Re-run at 60 and 120 days for sensitivity and keep all results.
+- S03a complete. 155 valid area estimates of 192 selected, 111 boundary hits. S06 python -m research.event_adaptation completed all 9 split scenarios. Day 90 history medians slightly lower in three events but win counts below half on two, and simpler methods outperform on some events. Audit cutoffs and matched IDs before interpretation.
+- S06 python -m research.adaptation_audit replayed all local models. Descriptive within-event bootstraps of differences of medians at day 90 all include zero. Run python -m research.hybrid_figure. Compare absolute values and percentages with verification CSV.
+- S07 demonstration CLI. Run python -m research.forecast_demo using default ID 51512, then verify the predicted angle at the recorded epoch for one test ID per event. Save demo JSON separately. Comparison graphic plotted and inspected.
+- S07 forecast demo complete. At recorded epochs, checks passed for IDs 30940, 34846 and 51512 against saved local history predictions. Default free 30-day result saved in results/sgp4-hybrid-v1/demo/.
+- S05 complete and audited, 22 tests passed. Energy estimator 7/162 boundary hits vs 111/155 arc fits. On 49 matched Cosmos-1408 objects median 3485.05 km vs SGP4 5095.58. SGP4 still leads on other events. 
+- S08 post hoc follow-up frozen before new energy predictions. Take next 64 Cosmos-1408 IDs in original SHA-256 order after original pilot and extension. Unchanged 100 m regularization, compare all matched 30d persistence predictions to raw SGP4. No additional controls or tuning. Selection is exploratory, SGP4 reference outcomes were previously available. Run python -m research.energy_followup with per-ID checkpoints.
+- S04–S07 documentation saved in SGP4_STUDY.md, ARCHITECTURE.md, RESEARCH_PROTOCOL.md and PAPER_DRAFT.md sections 8–9. Day 90 model verification and tests passed. Follow-up and Cosmos-2251 pending final checks.
+- E09 Cosmos-2251 seed 0 density complete. 34 updates, 18 training records, zero failed arcs, both reports saved. Three 30-day persistence pairs, fixed 473.08 km, density 467.39 km. All five fixed and density seed-0 holdouts complete.
+
+## Completed checkpoint · E09 encoder and joint pilots
+
+S08 complete. The 64 extra IDs were independently checked against ranks 68–131, source epochs and SGP4 scores. Of 43 matched, decay improved 20. Median errors 3885.57 vs 3985.83 km, median paired change +108.23 km. See SGP4_STUDY.md, PAPER_DRAFT.md and results/energy-followup/complete.json. No process left running. Tests 22 passed with an Astropy cache permissions warning. Keep these results and all earlier manifests.
+
+1. Check E06 for any new independent scale reference. No verified anchor currently available. Do not treat the assimilated density metadata or fitted areas as calibration. Continue independent predictive work.
+2. The next E09 queue is prepared only. From Z:\Major use the commands below in order. If interrupted rerun the training line unchanged. Check queue status, complete.json, training failures and both forecast folders under results/pilot/cosmos1408/seed0/encoder before reports. Log results here.
+   
+   $env:PYTHONPATH='.deps'
+
+   python -m research.run_grid --tag pilot --folds cosmos1408 --seeds 0 --limit 3 --models encoder --fast --stage cosmos1408-s0
+
+   python -m debris.report results/pilot/cosmos1408/seed0
+
+   python -m debris.report results/pilot/cosmos1408/seed0 observed
+
+3. Repeat encoder with stage suffix matching fold on fengyun, both2009, iridium and cosmos2251, then joint on all five. Keep the same settings. Inspect inferred area distributions, collapsed or saturated predictions and failure rates. Do not edit the hashed debris package under existing pilot tags. Preserve the multi-seed grid and E10 requirements above.
+4. Before a new large trial lock validation splits and a separate confirmation sample. Test correction abstention, penalty sensitivity on forecasts, and prefix-area versus density-only versus both with equal training budgets. Include constant phase, standard SGP4 and simple smoothing. Keep same-event adaptation distinct from transfer. The project still needs full-paper review, independent physical evidence for any density claim, reproducible environment review and college submission preparation.
+- E09 resumed. No new calibration files for E06. Running python -m research.run_grid --tag pilot --folds cosmos1408 --seeds 0 --limit 3 --models encoder --fast --stage cosmos1408-s0. Log results/pilot/encoder-cosmos1408.log.
+- E09 Cosmos-1408 encoder reused saved optimizer checkpoint. 18 train files, 34 updates, no failed arcs, both modes reported. Existing joint checkpoint to verify at joint step. Starting python -m research.run_grid --tag pilot --folds fengyun --seeds 0 --limit 3 --models encoder --fast --stage fengyun-s0. Log results/pilot/encoder-fengyun.log.
+- E09 runner research/finish_pilots.py will continue after the active Fengyun encoder job. On interruption ensure no live training writer before using $env:PYTHONPATH='.deps' and python -m research.finish_pilots. It verifies checkpoints, area values, status and matching errors and updates this file before advancing. Keep hashed debris sources unchanged.
+- V01 independent additional cohort. Freeze before looking at scores. CZ-6A 2022-151 debris, from 2022-11-12 05:29 UTC through 2022-12-31. Never add to existing training folders. Select by SATCAT name and launch, preserve source order for duplicates and require the entire 14d prefix window. Primary 30d ±1d, diagnostic 7d ±12h. Report incomplete-window sensitivity, failures and missingness. Compare SGP4, fixed, encoder, density, joint and energy. Use already frozen Cosmos-1408 holdout weights for all learned modes because that fold is chronological and complete before selecting this event. No fit on CZ-6A, no post-selection of training fold. Evaluate all matched tracks. Keep 192-object follow-up separate.
+- V01 running python -m research.cz6a_data. Separate extraction, weather and membership checks under results/cz6a-v1. Preserve elements.csv if interrupted.
+- V01 complete. 19,925 distinct states on 477 tracks from 800 catalogue members. Of 346 eligible prefixes, 332 seven-day targets and zero 30-day targets. Keep the null primary coverage. V02 seven-day only unless a 2023 supplement arrives. Requested archive as optional. Never mix time windows in one output.
+- V03 freeze NOAA 17 and Yunhai 1-02 before scores. NASA ODQN 25(2) dates March 10 and March 18, 2021. Exclude NOAA 38555 (pre-existing ID) and any pre-event tracks. Keep 426 days from event, all named debris with matching launch and no training overlap. Same six models, settings, complete-prefix requirement and primary 30d / diagnostic 7d as V01. No comparison-based retraining. Run python -m research.transfer_data. If 2023 arrives use --supplement to extend CZ-6A separately.
+- V02 running python -m research.transfer_score cz6a-v1 with the pre-existing E08 weights. Per-object checkpoints results/cz6a-v1/frozen. Record each new event in turn.
+- V03 prepared both March cohorts. NOAA 17 has 50,184 states, 106 eligible 30d cases and 97 at 7d. Yunhai has 18,272 states, 28 at 30d and 27 at 7d. No training overlap. V04 score noaa17 then yunhai after V02. Never pool across events or horizons.
+- V05 2023 archive supplied. Running python -m research.transfer_data --supplement, preserving results/cz6a-v1. Use full 426d observation window, identical membership, models and evaluation rule. Score cz6a after March events. Separate risk diagnostic R01 from trajectory models.
+
+- E09 encoder cosmos1408 verified. 34 updates, 0 failed arcs, 0 failed endpoints across weather modes. 30d persistence 2 pairs, median 8448.35 km. Both reports and results\ablation-seed0\encoder-cosmos1408.json saved.
+
+- E09 encoder fengyun verified. 36 updates, 0 failed arcs, 0 failed endpoints across weather modes. 30d persistence 2 pairs, median 384.11 km. Both reports and results\ablation-seed0\encoder-fengyun.json saved.
+
+- E09 Running python -m research.run_grid --tag pilot --folds both2009 --seeds 0 --limit 3 --models encoder --fast --stage both2009-s0. Check results\pilot\both2009\seed0\encoder and restart via python -m research.finish_pilots after interruption.
+- R01 ESA retrospective auxiliary study. Training CSV only. Feasibility count 8,287 events with nonnegative final TCA below 1 day and at least one report at least 2 days prior, 67 final log risks >= -6. Freeze five grouped mission folds, latest log risk ranking, logistic and histogram boosting, average precision primary, F2 and confusion counts diagnostic using nested mission folds for threshold selection. No collision occurrence labels and no operational use.
+- R01 python -m research.risk_study complete. Saved 8,287 event rows, 19 missions, five mission-held-out folds in results/esa-risk-v1. Boosting AP .2367 vs latest .1834 but F2 .3714 vs .4167, 26 vs 19 misses. Outcome is final risk estimate only.
+- R01 methods, findings and limitations in RISK_STUDY.md. Next independent analysis after each event fold passes E09 verification uses research.encoder_analysis on its untouched-by-training prefix features and the previously examined 64-object follow-up, persistence 30d. Assess saturation |log offset| >= 2.95, spread, failures and paired errors. Keep the original cohorts unchanged.
+- E09A running python -m research.encoder_analysis encoder cosmos1408. Resume using research/encoder_queue.ps1.
+- V05 extended CZ-6A verified. 345,999 retained states on 793 tracks. 672 eligible 30d and 656 7d. The 2022-only results overlap with this cohort and must stay separate. No new training. E09A queue active, starts only after the corresponding E09 verification receipt exists.
+- Transfer cz6a-v1 saved all score files and summary. {"objects": 332, "rows": 332, "counts": {"7": 332}}
+- Transfer run python -m research.transfer_score noaa17. Per-ID outputs results/noaa17-426d/frozen. Resume identically if interrupted.
+- Optional CPU helper for the current noaa17 evaluation running python -m research.transfer_shard noaa17 1 2. Same frozen inference and per-ID files. Only the main transfer_score command is needed to resume.
+- E09A encoder cosmos1408 completed. 1658 prefixes, 0 saturated, 50 of 64 supplementary forecasts scored. See results/ablation-seed0/encoder/cosmos1408/complete.json
+- E09A running python -m research.encoder_analysis encoder fengyun. Resume using research/encoder_queue.ps1.
+- E09B exploratory control motivated by the 1.43% coefficient of variation on the Cosmos-1408 encoder prefixes. For each model and event compute the median implied area of its original eligible training IDs only. Substitute that scalar into the identical learned force model, keeping joint density weights. Compare 30d persistence errors on all matched 64-object supplementary cases. Report failures. No refitting or test-cohort centering. Run python -m research.area_control once per verified model and event.
+
+- E09B running encoder cosmos1408. Resume via python -m research.area_control.
+- E09A encoder fengyun completed. 1866 prefixes, 0 saturated, 36 of 64 supplementary forecasts scored. See results/ablation-seed0/encoder/fengyun/complete.json
+
+- E09 encoder both2009 verified. 22 updates, 0 failed arcs, 0 failed endpoints across weather modes. 30d persistence 6 pairs, median 380.69 km. Both reports and results\ablation-seed0\encoder-both2009.json saved.
+
+- E09 Running python -m research.run_grid --tag pilot --folds iridium --seeds 0 --limit 3 --models encoder --fast --stage iridium-s0. Check results\pilot\iridium\seed0\encoder and restart via python -m research.finish_pilots after interruption.
+- E09A running python -m research.encoder_analysis encoder both2009. Resume using research/encoder_queue.ps1.
+
+- E09B encoder cosmos1408 completed. 14 wins / 50 pairs against training-median control.
+
+- E09B running encoder fengyun. Resume via python -m research.area_control.
+- QA 26 tests passed, one Astropy offline cache permission warning. New tests cover eligibility tie rules, time leakage, F2 training thresholds and common-case summaries. TRANSFER_PROTOCOL.md records the 806 eligible primary labels. V06 next audit counts, label epochs, stored area inference and raw SGP4 scores before writing the results.
+
+- E09B encoder fengyun completed. 22 wins / 36 pairs against training-median control.
+- E09A encoder both2009 completed. 1619 prefixes, 0 saturated, 49 of 64 supplementary forecasts scored. See results/ablation-seed0/encoder/both2009/complete.json
+- Transfer noaa17 saved all score files and summary. {"objects": 113, "rows": 203, "counts": {"7": 97, "30": 106}}
+- Transfer run python -m research.transfer_score yunhai. Per-ID outputs results/yunhai-426d/frozen. Resume identically if interrupted.
+
+- E09B running encoder both2009. Resume via python -m research.area_control.
+- Transfer yunhai saved all score files and summary. {"objects": 32, "rows": 55, "counts": {"7": 27, "30": 28}}
+- Transfer run python -m research.transfer_score cz6a. Per-ID outputs results/cz6a-426d/frozen. Resume identically if interrupted.
+
+- E09B encoder both2009 completed. 8 wins / 49 pairs against training-median control.
+- V06 NOAA 17 score and epoch audit passed. Before closing V06 run python -m research.verify_transfer after CZ-6A full scoring. E09B training-median control won over individual encoder in most pairs, individual wins 44/135 across events. Total endpoint failures must come from scores and not just conditional failure fields.
+- Optional CPU helper for the current cz6a evaluation running python -m research.transfer_shard cz6a 2 3. Same frozen inference and per-ID files. Only the main transfer_score command is needed to resume.
+- E10 paper sections 10 and 11 begun. Results markers to refresh once E09A/B and V06 are complete. Coverage 944 tracks and 414455 additional states. Risk kept as a separate report.
+
+- E09 encoder iridium verified. 34 updates, 0 failed arcs, 0 failed endpoints across weather modes. 30d persistence 3 pairs, median 214.40 km. Both reports and results\ablation-seed0\encoder-iridium.json saved.
+
+- E09 Running python -m research.run_grid --tag pilot --folds cosmos2251 --seeds 0 --limit 3 --models encoder --fast --stage cosmos2251-s0. Check results\pilot\cosmos2251\seed0\encoder and restart via python -m research.finish_pilots after interruption.
+
+- E09 encoder cosmos2251 verified. 34 updates, 0 failed arcs, 0 failed endpoints across weather modes. 30d persistence 3 pairs, median 450.68 km. Both reports and results\ablation-seed0\encoder-cosmos2251.json saved.
+
+- E09 Running python -m research.run_grid --tag pilot --folds cosmos1408 --seeds 0 --limit 3 --models joint --fast --stage cosmos1408-s0. Check results\pilot\cosmos1408\seed0\joint and restart via python -m research.finish_pilots after interruption.
+
+- E09 joint cosmos1408 verified. 34 updates, 0 failed arcs, 0 failed endpoints across weather modes. 30d persistence 2 pairs, median 8941.91 km. Both reports and results\ablation-seed0\joint-cosmos1408.json saved.
+
+- E09 Running python -m research.run_grid --tag pilot --folds fengyun --seeds 0 --limit 3 --models joint --fast --stage fengyun-s0. Check results\pilot\fengyun\seed0\joint and restart via python -m research.finish_pilots after interruption.
+- E09A running python -m research.encoder_analysis joint cosmos1408. Resume using research/encoder_queue.ps1.
+- E09A joint cosmos1408 completed. 1658 prefixes, 0 saturated, 50 of 64 supplementary forecasts scored. See results/ablation-seed0/joint/cosmos1408/complete.json
+
+- E09B running joint cosmos1408. Resume via python -m research.area_control.
+
+- E09B joint cosmos1408 completed. 18 wins / 50 pairs against training-median control.
+
+- E09 joint fengyun verified. 36 updates, 0 failed arcs, 0 failed endpoints across weather modes. 30d persistence 2 pairs, median 382.64 km. Both reports and results\ablation-seed0\joint-fengyun.json saved.
+
+- E09 Running python -m research.run_grid --tag pilot --folds both2009 --seeds 0 --limit 3 --models joint --fast --stage both2009-s0. Check results\pilot\both2009\seed0\joint and restart via python -m research.finish_pilots after interruption.
+- E09A running python -m research.encoder_analysis joint fengyun. Resume using research/encoder_queue.ps1.
+- Transfer cz6a saved all score files and summary. {"objects": 737, "rows": 1328, "counts": {"7": 656, "30": 672}}
+- E09A joint fengyun completed. 1866 prefixes, 0 saturated, 36 of 64 supplementary forecasts scored. See results/ablation-seed0/joint/fengyun/complete.json
+- V06 verified. python -m research.verify_transfer and python -m research.ablation_paper external completed. 806 of 806 successful six-way comparisons at 30 days. Joint wins 702 vs fixed, 45 vs SGP4. All 780 supplementary 7d comparisons successful.
+- V07 exploratory after V06. Extend the same Cosmos-1408 training-median controls from E09B to all 806 external 30d cases to isolate fragment variation. Same fitted densities and integrations. Also replay already fitted basic and history SGP4 phase regressors trained only on the 2007/2009 data. No parameter changes. Use separate checksummed outputs under results/external-controls.
+
+- E09B running joint fengyun. Resume via python -m research.area_control.
+- V07 running python -m research.external_controls --workers 3. Per-case checkpoints and per-event summaries. Use same command to resume.
+
+- E09B joint fengyun completed. 22 wins / 36 pairs against training-median control.
+- E10 external results inserted from verified data. python -m research.transfer_figure created results/transfer-audit/comparison.pdf and PNG. Figure inspected. E09A and V07 in progress.
+
+- V07 noaa17 controls complete. 106 cases. See results/external-controls/summary.csv.
+
+- V07 yunhai controls complete. 28 cases. See results/external-controls/summary.csv.
+
+- E09 joint both2009 verified. 22 updates, 0 failed arcs, 0 failed endpoints across weather modes. 30d persistence 6 pairs, median 374.47 km. Both reports and results\ablation-seed0\joint-both2009.json saved.
+
+- E09 Running python -m research.run_grid --tag pilot --folds iridium --seeds 0 --limit 3 --models joint --fast --stage iridium-s0. Check results\pilot\iridium\seed0\joint and restart via python -m research.finish_pilots after interruption.
+- E09A running python -m research.encoder_analysis joint both2009. Resume using research/encoder_queue.ps1.
+- E09A joint both2009 completed. 1619 prefixes, 0 saturated, 49 of 64 supplementary forecasts scored. See results/ablation-seed0/joint/both2009/complete.json
+- E09A comparisons complete. Audit results/ablation-seed0/summary.csv against saved scores before writing the manuscript.
+
+- E09B running joint both2009. Resume via python -m research.area_control.
+
+- E09B joint both2009 completed. 8 wins / 49 pairs against training-median control.
+- E09B complete. Joint individual wins 48/135, encoder 44/135. Read per-model failures from each scores.csv or coverage.csv. The original area-control.csv individual_failures column counts only failures when the control succeeded. Use coverage.csv for unconditional failures. Generate with python -m research.ablation_paper internal after all pilot receipts exist.
+
+- V07 cz6a controls complete. 672 cases. See results/external-controls/summary.csv.
+
+- E09 joint iridium verified. 34 updates, 0 failed arcs, 0 failed endpoints across weather modes. 30d persistence 3 pairs, median 208.67 km. Both reports and results\ablation-seed0\joint-iridium.json saved.
+
+- E09 Running python -m research.run_grid --tag pilot --folds cosmos2251 --seeds 0 --limit 3 --models joint --fast --stage cosmos2251-s0. Check results\pilot\cosmos2251\seed0\joint and restart via python -m research.finish_pilots after interruption.
+- V07 and R01 audit passed via python -m research.verify_controls. Frozen joint individual wins vs constant 261/806. Encoder 240/806. History phase vs SGP4 316/806. Paper abstract, methods and conclusions revised. E09A internal tables await final seed-0 receipt.
+- E10 review notebook extended with chronological evaluation, individual area control and separate ESA exercise. Validated with nbformat and ran all code cells successfully under MPLBACKEND=Agg. E09 last combined-model pilot Cosmos-2251 running.
+
+- E09 joint cosmos2251 verified. 34 updates, 0 failed arcs, 0 failed endpoints across weather modes. 30d persistence 3 pairs, median 440.94 km. Both reports and results\ablation-seed0\joint-cosmos2251.json saved.
+
+## Historical resume point · E09 seed 1 (completed below)
+
+- [x] Seed 0 encoder before joint across five folds. All ten receipts, both weather modes, 320 total updates including two resumed Cosmos-1408 checkpoints. No failed pilot training arcs or pilot prediction integrations. E09A/B supplementary results verified separately, 135 common labels with two integrations failing per learned-area method. Paper sections 10–12 regenerated and reviewed.
+- [x] V01–V07 completed including the added 2023 archive, three later events, 806 30-day cases, 780 seven-day cases, verification and controls. R01 completed independently on ESA data. All 26 tests passed, one nonfatal Astropy cache warning. Notebook validated and executed, local links checked. No running commands.
+- [x] First recheck E06 for newly supplied calibration data. A real density/area scale reference remains unresolved. Current estimates describe effective drag. Keep E09 predictive comparisons independent.
+- [x] Initial seed 1 reference command, completed below. In Z:\Major PowerShell set $env:PYTHONPATH='.deps' and run the command below. Its pending queue is results/pilot/queue-fixed-cosmos1408-s1.json. If interrupted rerun identically and inspect the per-object progress, complete.json and both mode folders under results/pilot/cosmos1408/seed1/fixed.
+
+  python -m research.run_grid --tag pilot --folds cosmos1408 --seeds 1 --limit 3 --models fixed --fast --stage cosmos1408-s1
+
+  python -m debris.report results/pilot/cosmos1408/seed1
+
+  python -m debris.report results/pilot/cosmos1408/seed1 observed
+
+- [x] Log evidence here after each unit. For seed 1 repeat with density, encoder and joint individually, using the same suffix for that fold and seed. Verify both reports before moving to fengyun, both2009, iridium, cosmos2251 in order. Repeat seeds 2–4. Do not run aggregate until each fold has every model on all five seeds. The seed-0 verification runners are specific to seed 0. Maintain original code hashes or use a fresh experiment tag. Neither test data nor the extra cohorts should be used to tune the original runs.
+- [ ] E10 targeted source checks and second install completed in E10_REVIEW.md. Independent tracking validation, author review and authorized college Planner updates remain open. Before scaling training, freeze a larger training/validation protocol and reserve fresh data for confirmation. Consider a scalar drag calibration as a baseline, given the weak individual-area results. No external submission performed.
+- E09 resumed. E06 no new known calibration records in data/raw. Running python -m research.run_grid --tag pilot --folds cosmos1408 --seeds 1 --limit 3 --models fixed --fast --stage cosmos1408-s1. Verify both reports before learned runs.
+- Seed 1 Cosmos-1408 fixed complete, both reports match seed 0. Running reference python -m research.run_grid --tag pilot --folds cosmos1408 --seeds 1 --limit 3 --models density --fast --stage cosmos1408-s1. Log results/pilot/density-cosmos1408-s1.log. Investigate optional acceleration on separate tag with numerical parity checks.
+- ACC01 timing and parity protocol before batch. Implement separate compiled full-force RK4 trajectory and local complex-step Jacobian adjoint. Require relative gradient norm error <1e-5 on density, encoder and joint test arcs and compare full seed-0 Cosmos-1408 trajectories and learned weights against stored PyTorch pilots. Maximum position discrepancy 100 m at any scored label and max weight difference 1e-5 before release. Recheck against the fresh seed-1 reference. Never mix incompatible code under pilot.
+- ACC01 all six gradient comparisons passed (max relative error 1.07e-13, results/adjoint-validation.json). Beginning seed-0 Cosmos-1408 replay under results/pilot-compiled-v1 with separate engine hash. Keep reference density seed 1 running.
+
+- ACC01 Cosmos-1408 seed 0 fixed verified {'weight': 0.0, 'position_m': 0.03951469397627617, 'loss': 0.0}.
+
+- ACC01 Cosmos-1408 seed 0 density verified {'weight': 4.831857136622375e-12, 'position_m': 0.04199414778966793, 'loss': 1.2427479045840073e-09}.
+
+- ACC01 Cosmos-1408 seed 0 encoder verified {'weight': 1.28758947948171e-11, 'position_m': 0.0377099501944338, 'loss': 9.362539632462585e-10}.
+
+- ACC01 Cosmos-1408 seed 0 joint verified {'weight': 7.282452418877483e-12, 'position_m': 0.0783323139593261, 'loss': 2.256325792870939e-09}.
+- E09 start python -m research.seed_sweep. Serial 100 jobs (20 seed-0 parity replays and 80 new jobs). Separate results/pilot-compiled-v1/progress.json. Check fresh seed 1 density parity before encoder. Both weather reports before each next job and no aggregate before complete grid.
+
+- E09 Starting cosmos1408/seed0/fixed. Outputs results\pilot-compiled-v1\cosmos1408\seed0\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed0/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 7810.99 km, 2 paired.
+
+- E09 Starting cosmos1408/seed0/density. Outputs results\pilot-compiled-v1\cosmos1408\seed0\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed0/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8220.29 km, 2 paired.
+
+- E09 Starting cosmos1408/seed0/encoder. Outputs results\pilot-compiled-v1\cosmos1408\seed0\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed0/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8448.35 km, 2 paired.
+
+- E09 Starting cosmos1408/seed0/joint. Outputs results\pilot-compiled-v1\cosmos1408\seed0\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed0/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8941.91 km, 2 paired.
+
+- E09 Starting fengyun/seed0/fixed. Outputs results\pilot-compiled-v1\fengyun\seed0\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed0/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 386.14 km, 2 paired.
+
+- E09 Starting fengyun/seed0/density. Outputs results\pilot-compiled-v1\fengyun\seed0\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed0/density. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 385.38 km, 2 paired.
+
+- E09 Starting fengyun/seed0/encoder. Outputs results\pilot-compiled-v1\fengyun\seed0\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed0/encoder. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 384.11 km, 2 paired.
+
+- E09 Starting fengyun/seed0/joint. Outputs results\pilot-compiled-v1\fengyun\seed0\joint. Resume via python -m research.seed_sweep.
+- F01 exploratory area encoder v2. Freeze before candidate scoring. Training pool first 96 SHA-256-ranked 30d labelled prefixes per original 2007 and two 2009 clouds. First 80 fit, last 16 validation in each. Later 806 NOAA 17, Yunhai and CZ-6A labels evaluation only. Previously examined events, no independent confirmation claim. Target persistence 30d. Use prefix mean-element history and energy prior, bounded correction grid factors 1/4, 1/2, 1, 2, 4 clipped at area limits. Optimize expected log1p(km) + 0.05 log-factor squared via softmax over candidate costs, penalize propagation failures. Compare training-only common factor with identical objective, raw energy, original encoder, fixed and SGP4. 5 seeds, 120 epochs, no selection on later events. Final forecast uses geometric mean of five area estimates, scored by actual integration. Capture failures separately. No physical scale claim.
+
+- E09 Verified fengyun/seed0/joint. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 382.64 km, 2 paired.
+
+- E09 Starting both2009/seed0/fixed. Outputs results\pilot-compiled-v1\both2009\seed0\fixed. Resume via python -m research.seed_sweep.
+- F01 running python -m research.area2_data. Per-ID prefix inputs under results/area-v2/features. Check 806 energy priors against previous outputs.
+
+- E09 Verified both2009/seed0/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 393.02 km, 6 paired.
+
+- E09 Starting both2009/seed0/density. Outputs results\pilot-compiled-v1\both2009\seed0\density. Resume via python -m research.seed_sweep.
+- E09 seed 1 reference Cosmos-1408 density finished, 30d persistence median 8111.47 km on two pairs, observed 9438.52 km. Original files preserved. Compiled sweep replay continues.
+
+- E09 Verified both2009/seed0/density. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 388.65 km, 6 paired.
+
+- E09 Starting both2009/seed0/encoder. Outputs results\pilot-compiled-v1\both2009\seed0\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed0/encoder. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 380.69 km, 6 paired.
+
+- E09 Starting both2009/seed0/joint. Outputs results\pilot-compiled-v1\both2009\seed0\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed0/joint. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 374.47 km, 6 paired.
+
+- E09 Starting iridium/seed0/fixed. Outputs results\pilot-compiled-v1\iridium\seed0\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed0/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 216.23 km, 3 paired.
+
+- E09 Starting iridium/seed0/density. Outputs results\pilot-compiled-v1\iridium\seed0\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed0/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 211.32 km, 3 paired.
+
+- E09 Starting iridium/seed0/encoder. Outputs results\pilot-compiled-v1\iridium\seed0\encoder. Resume via python -m research.seed_sweep.
+- F01 features verified, 240 fit / 48 validation / 806 evaluation, all 806 energy priors reproduced within 1e-12. F02 python -m research.area2_rollout grid 3. Per-object checkpoints under results/area-v2/grid. Use the identical command if interrupted.
+
+- E09 Verified iridium/seed0/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 214.40 km, 3 paired.
+
+- E09 Starting iridium/seed0/joint. Outputs results\pilot-compiled-v1\iridium\seed0\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed0/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 208.67 km, 3 paired.
+
+- E09 Starting cosmos2251/seed0/fixed. Outputs results\pilot-compiled-v1\cosmos2251\seed0\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed0/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 473.08 km, 3 paired.
+
+- E09 Starting cosmos2251/seed0/density. Outputs results\pilot-compiled-v1\cosmos2251\seed0\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed0/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 467.39 km, 3 paired.
+
+- E09 Starting cosmos2251/seed0/encoder. Outputs results\pilot-compiled-v1\cosmos2251\seed0\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed0/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 450.68 km, 3 paired.
+
+- E09 Starting cosmos2251/seed0/joint. Outputs results\pilot-compiled-v1\cosmos2251\seed0\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed0/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 440.94 km, 3 paired.
+
+- E09 Starting cosmos1408/seed1/fixed. Outputs results\pilot-compiled-v1\cosmos1408\seed1\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed1/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 7810.99 km, 2 paired.
+
+- E09 Starting cosmos1408/seed1/density. Outputs results\pilot-compiled-v1\cosmos1408\seed1\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed1/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8111.47 km, 2 paired.
+
+- E09 Starting cosmos1408/seed1/encoder. Outputs results\pilot-compiled-v1\cosmos1408\seed1\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed1/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8449.19 km, 2 paired.
+
+- E09 Starting cosmos1408/seed1/joint. Outputs results\pilot-compiled-v1\cosmos1408\seed1\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed1/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8820.21 km, 2 paired.
+
+- E09 Starting fengyun/seed1/fixed. Outputs results\pilot-compiled-v1\fengyun\seed1\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed1/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 386.14 km, 2 paired.
+
+- E09 Starting fengyun/seed1/density. Outputs results\pilot-compiled-v1\fengyun\seed1\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed1/density. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 385.73 km, 2 paired.
+
+- E09 Starting fengyun/seed1/encoder. Outputs results\pilot-compiled-v1\fengyun\seed1\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed1/encoder. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 381.80 km, 2 paired.
+
+- E09 Starting fengyun/seed1/joint. Outputs results\pilot-compiled-v1\fengyun\seed1\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed1/joint. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 380.58 km, 2 paired.
+
+- E09 Starting both2009/seed1/fixed. Outputs results\pilot-compiled-v1\both2009\seed1\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed1/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 393.02 km, 6 paired.
+
+- E09 Starting both2009/seed1/density. Outputs results\pilot-compiled-v1\both2009\seed1\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed1/density. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 390.86 km, 6 paired.
+
+- E09 Starting both2009/seed1/encoder. Outputs results\pilot-compiled-v1\both2009\seed1\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed1/encoder. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 376.32 km, 6 paired.
+
+- E09 Starting both2009/seed1/joint. Outputs results\pilot-compiled-v1\both2009\seed1\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed1/joint. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 372.81 km, 6 paired.
+
+- E09 Starting iridium/seed1/fixed. Outputs results\pilot-compiled-v1\iridium\seed1\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed1/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 216.23 km, 3 paired.
+
+- E09 Starting iridium/seed1/density. Outputs results\pilot-compiled-v1\iridium\seed1\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed1/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 213.90 km, 3 paired.
+
+- E09 Starting iridium/seed1/encoder. Outputs results\pilot-compiled-v1\iridium\seed1\encoder. Resume via python -m research.seed_sweep.
+- F05 holdout plan fixed before outcomes. NASA TP-20220019160 Table 2.2 identifies Resurs O1 1994-074A breakup on 2020-08-27. Chosen by local membership coverage. No 2020 archive here. Separate late-tracking stress test anchored at 2021-01-01 UTC, first 14 available days per object within 426-day snapshot. Exclude missing history and apply same prefix and 30d eligibility rules. Do not conflate with first observations after breakup. Freeze five-seed v2 and scalar before scoring. Primary paired median difference vs unmodified decay, compare training scalar, original encoder, fixed and SGP4 as diagnostics. Do not retrain after inspection. Extract under a new folder.
+
+- E09 Verified iridium/seed1/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 218.28 km, 3 paired.
+
+- E09 Starting iridium/seed1/joint. Outputs results\pilot-compiled-v1\iridium\seed1\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed1/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 215.74 km, 3 paired.
+
+- E09 Starting cosmos2251/seed1/fixed. Outputs results\pilot-compiled-v1\cosmos2251\seed1\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed1/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 473.08 km, 3 paired.
+
+- E09 Starting cosmos2251/seed1/density. Outputs results\pilot-compiled-v1\cosmos2251\seed1\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed1/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 469.67 km, 3 paired.
+
+- E09 Starting cosmos2251/seed1/encoder. Outputs results\pilot-compiled-v1\cosmos2251\seed1\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed1/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 439.03 km, 3 paired.
+
+- E09 Starting cosmos2251/seed1/joint. Outputs results\pilot-compiled-v1\cosmos2251\seed1\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed1/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 431.65 km, 3 paired.
+
+- E09 Starting cosmos1408/seed2/fixed. Outputs results\pilot-compiled-v1\cosmos1408\seed2\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed2/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 7810.99 km, 2 paired.
+
+- E09 Starting cosmos1408/seed2/density. Outputs results\pilot-compiled-v1\cosmos1408\seed2\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed2/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8251.25 km, 2 paired.
+
+- E09 Starting cosmos1408/seed2/encoder. Outputs results\pilot-compiled-v1\cosmos1408\seed2\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed2/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8288.69 km, 2 paired.
+
+- E09 Starting cosmos1408/seed2/joint. Outputs results\pilot-compiled-v1\cosmos1408\seed2\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed2/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8793.81 km, 2 paired.
+
+- E09 Starting fengyun/seed2/fixed. Outputs results\pilot-compiled-v1\fengyun\seed2\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed2/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 386.14 km, 2 paired.
+
+- E09 Starting fengyun/seed2/density. Outputs results\pilot-compiled-v1\fengyun\seed2\density. Resume via python -m research.seed_sweep.
+- F05 input extraction python -m research.area2_holdout prepare. Do not score until fit and primary evaluation are frozen.
+
+- E09 Verified fengyun/seed2/density. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 385.36 km, 2 paired.
+
+- E09 Starting fengyun/seed2/encoder. Outputs results\pilot-compiled-v1\fengyun\seed2\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed2/encoder. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 382.14 km, 2 paired.
+
+- E09 Starting fengyun/seed2/joint. Outputs results\pilot-compiled-v1\fengyun\seed2\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed2/joint. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 380.16 km, 2 paired.
+
+- E09 Starting both2009/seed2/fixed. Outputs results\pilot-compiled-v1\both2009\seed2\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed2/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 393.02 km, 6 paired.
+
+- E09 Starting both2009/seed2/density. Outputs results\pilot-compiled-v1\both2009\seed2\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed2/density. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 387.61 km, 6 paired.
+
+- E09 Starting both2009/seed2/encoder. Outputs results\pilot-compiled-v1\both2009\seed2\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed2/encoder. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 377.46 km, 6 paired.
+
+- E09 Starting both2009/seed2/joint. Outputs results\pilot-compiled-v1\both2009\seed2\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed2/joint. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 369.41 km, 6 paired.
+
+- E09 Starting iridium/seed2/fixed. Outputs results\pilot-compiled-v1\iridium\seed2\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed2/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 216.23 km, 3 paired.
+
+- E09 Starting iridium/seed2/density. Outputs results\pilot-compiled-v1\iridium\seed2\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed2/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 211.12 km, 3 paired.
+
+- E09 Starting iridium/seed2/encoder. Outputs results\pilot-compiled-v1\iridium\seed2\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed2/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 218.87 km, 3 paired.
+
+- E09 Starting iridium/seed2/joint. Outputs results\pilot-compiled-v1\iridium\seed2\joint. Resume via python -m research.seed_sweep.
+- F02 complete, 288 training/validation response curves. F03 python -m research.area2_fit. AdamW (.01), 120 epochs, full-batch, seed 0–4. Cost assigns 20000 km to failed candidates. Predictions geometric means over area choices and seeds. Compare the global training-minimum grid factor, original energy and common training-median predicted area.
+
+- E09 Verified iridium/seed2/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 214.09 km, 3 paired.
+
+- E09 Starting cosmos2251/seed2/fixed. Outputs results\pilot-compiled-v1\cosmos2251\seed2\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed2/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 473.08 km, 3 paired.
+
+- E09 Starting cosmos2251/seed2/density. Outputs results\pilot-compiled-v1\cosmos2251\seed2\density. Resume via python -m research.seed_sweep.
+
+- F03 seed 0 complete, 120 epochs. Grid validation cost 5.82855. results\area-v2\fit\seed0.pt
+
+- F03 seed 1 complete, 120 epochs. Grid validation cost 5.81598. results\area-v2\fit\seed1.pt
+
+- F03 seed 2 complete, 120 epochs. Grid validation cost 5.81672. results\area-v2\fit\seed2.pt
+
+- E09 Verified cosmos2251/seed2/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 465.65 km, 3 paired.
+
+- E09 Starting cosmos2251/seed2/encoder. Outputs results\pilot-compiled-v1\cosmos2251\seed2\encoder. Resume via python -m research.seed_sweep.
+
+- F03 seed 3 complete, 120 epochs. Grid validation cost 5.81633. results\area-v2\fit\seed3.pt
+
+- F03 seed 4 complete, 120 epochs. Grid validation cost 5.81606. results\area-v2\fit\seed4.pt
+- F03 frozen five models, F04 running python -m research.area2_rollout evaluation 3, new 30-day trajectories on 806 cases. Per-ID results under results/area-v2/evaluation. Re-run identical command after interruption.
+
+- E09 Verified cosmos2251/seed2/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 445.38 km, 3 paired.
+
+- E09 Starting cosmos2251/seed2/joint. Outputs results\pilot-compiled-v1\cosmos2251\seed2\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed2/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 432.59 km, 3 paired.
+
+- E09 Starting cosmos1408/seed3/fixed. Outputs results\pilot-compiled-v1\cosmos1408\seed3\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed3/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 7810.99 km, 2 paired.
+
+- E09 Starting cosmos1408/seed3/density. Outputs results\pilot-compiled-v1\cosmos1408\seed3\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed3/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8123.53 km, 2 paired.
+
+- E09 Starting cosmos1408/seed3/encoder. Outputs results\pilot-compiled-v1\cosmos1408\seed3\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed3/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8518.94 km, 2 paired.
+
+- E09 Starting cosmos1408/seed3/joint. Outputs results\pilot-compiled-v1\cosmos1408\seed3\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed3/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8909.20 km, 2 paired.
+
+- E09 Starting fengyun/seed3/fixed. Outputs results\pilot-compiled-v1\fengyun\seed3\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed3/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 386.14 km, 2 paired.
+
+- E09 Starting fengyun/seed3/density. Outputs results\pilot-compiled-v1\fengyun\seed3\density. Resume via python -m research.seed_sweep.
+- F06 robustness check specified after validation selected maximum 4x scalar and before looking at F04 evaluation errors. Retain F04 as primary. For the same 806 cases and later Resurs stress test compute area = prior * exp(w log(proposed/prior)), w = 1 / (1 + (prior_loss_m / 100)^2). Use the existing ridge scale, without choosing a threshold on later outcomes. Apply to both ensemble and scalar. This is a heuristic for drag exposure, not calibrated uncertainty. Report all variants. Do not alter fitted weights.
+
+- E09 Verified fengyun/seed3/density. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 385.57 km, 2 paired.
+
+- E09 Starting fengyun/seed3/encoder. Outputs results\pilot-compiled-v1\fengyun\seed3\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed3/encoder. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 382.69 km, 2 paired.
+
+- E09 Starting fengyun/seed3/joint. Outputs results\pilot-compiled-v1\fengyun\seed3\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed3/joint. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 381.22 km, 2 paired.
+
+- E09 Starting both2009/seed3/fixed. Outputs results\pilot-compiled-v1\both2009\seed3\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed3/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 393.02 km, 6 paired.
+
+- E09 Starting both2009/seed3/density. Outputs results\pilot-compiled-v1\both2009\seed3\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed3/density. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 389.15 km, 6 paired.
+
+- E09 Starting both2009/seed3/encoder. Outputs results\pilot-compiled-v1\both2009\seed3\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed3/encoder. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 379.59 km, 6 paired.
+
+- E09 Starting both2009/seed3/joint. Outputs results\pilot-compiled-v1\both2009\seed3\joint. Resume via python -m research.seed_sweep.
+- F05 input coverage 95 30d labels. 52 IDs with records before January 2021 excluded by the extraction rule. Running F06 python -m research.area2_guard 2. Then F05 python -m research.area2_holdout score, retaining all forecasts. Inputs and fitted weights frozen.
+
+- E09 Verified both2009/seed3/joint. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 374.18 km, 6 paired.
+
+- E09 Starting iridium/seed3/fixed. Outputs results\pilot-compiled-v1\iridium\seed3\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed3/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 216.23 km, 3 paired.
+
+- E09 Starting iridium/seed3/density. Outputs results\pilot-compiled-v1\iridium\seed3\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed3/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 212.19 km, 3 paired.
+
+- E09 Starting iridium/seed3/encoder. Outputs results\pilot-compiled-v1\iridium\seed3\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed3/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 215.78 km, 3 paired.
+
+- E09 Starting iridium/seed3/joint. Outputs results\pilot-compiled-v1\iridium\seed3\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed3/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 211.17 km, 3 paired.
+
+- E09 Starting cosmos2251/seed3/fixed. Outputs results\pilot-compiled-v1\cosmos2251\seed3\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed3/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 473.08 km, 3 paired.
+
+- E09 Starting cosmos2251/seed3/density. Outputs results\pilot-compiled-v1\cosmos2251\seed3\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed3/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 467.01 km, 3 paired.
+
+- E09 Starting cosmos2251/seed3/encoder. Outputs results\pilot-compiled-v1\cosmos2251\seed3\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed3/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 442.96 km, 3 paired.
+
+- E09 Starting cosmos2251/seed3/joint. Outputs results\pilot-compiled-v1\cosmos2251\seed3\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed3/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 431.08 km, 3 paired.
+
+- E09 Starting cosmos1408/seed4/fixed. Outputs results\pilot-compiled-v1\cosmos1408\seed4\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed4/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 7810.99 km, 2 paired.
+
+- E09 Starting cosmos1408/seed4/density. Outputs results\pilot-compiled-v1\cosmos1408\seed4\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed4/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8048.19 km, 2 paired.
+
+- E09 Starting cosmos1408/seed4/encoder. Outputs results\pilot-compiled-v1\cosmos1408\seed4\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed4/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8565.39 km, 2 paired.
+
+- E09 Starting cosmos1408/seed4/joint. Outputs results\pilot-compiled-v1\cosmos1408\seed4\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos1408/seed4/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 8863.57 km, 2 paired.
+
+- E09 Starting fengyun/seed4/fixed. Outputs results\pilot-compiled-v1\fengyun\seed4\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed4/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 386.14 km, 2 paired.
+
+- E09 Starting fengyun/seed4/density. Outputs results\pilot-compiled-v1\fengyun\seed4\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed4/density. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 385.51 km, 2 paired.
+
+- E09 Starting fengyun/seed4/encoder. Outputs results\pilot-compiled-v1\fengyun\seed4\encoder. Resume via python -m research.seed_sweep.
+- E09C extend frozen 5-seed models to the original supplementary cohort only after 100 verification receipts. No tuning. Persistence 30d, all 192 IDs in original folds. Matched intersection across all 15 learned predictions, fixed and reference. Record differences per seed, update counts and dispersion without implying calibrated uncertainty. Require seed-0 parity on common successful cases (100 m limit). F04 and F06 still running separately.
+
+- E09 Verified fengyun/seed4/encoder. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 382.47 km, 2 paired.
+
+- E09 Starting fengyun/seed4/joint. Outputs results\pilot-compiled-v1\fengyun\seed4\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified fengyun/seed4/joint. 36 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 380.92 km, 2 paired.
+
+- E09 Starting both2009/seed4/fixed. Outputs results\pilot-compiled-v1\both2009\seed4\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed4/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 393.02 km, 6 paired.
+
+- E09 Starting both2009/seed4/density. Outputs results\pilot-compiled-v1\both2009\seed4\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed4/density. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 391.26 km, 6 paired.
+
+- E09 Starting both2009/seed4/encoder. Outputs results\pilot-compiled-v1\both2009\seed4\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed4/encoder. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 374.51 km, 6 paired.
+
+- E09 Starting both2009/seed4/joint. Outputs results\pilot-compiled-v1\both2009\seed4\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified both2009/seed4/joint. 22 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 371.66 km, 6 paired.
+
+- E09 Starting iridium/seed4/fixed. Outputs results\pilot-compiled-v1\iridium\seed4\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed4/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 216.23 km, 3 paired.
+
+- E09 Starting iridium/seed4/density. Outputs results\pilot-compiled-v1\iridium\seed4\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed4/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 214.56 km, 3 paired.
+
+- E09 Starting iridium/seed4/encoder. Outputs results\pilot-compiled-v1\iridium\seed4\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed4/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 216.28 km, 3 paired.
+
+- E09 Starting iridium/seed4/joint. Outputs results\pilot-compiled-v1\iridium\seed4\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified iridium/seed4/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 214.13 km, 3 paired.
+
+- E09 Starting cosmos2251/seed4/fixed. Outputs results\pilot-compiled-v1\cosmos2251\seed4\fixed. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed4/fixed. 0 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 473.08 km, 3 paired.
+
+- E09 Starting cosmos2251/seed4/density. Outputs results\pilot-compiled-v1\cosmos2251\seed4\density. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed4/density. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 470.71 km, 3 paired.
+
+- E09 Starting cosmos2251/seed4/encoder. Outputs results\pilot-compiled-v1\cosmos2251\seed4\encoder. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed4/encoder. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 444.19 km, 3 paired.
+
+- E09 Starting cosmos2251/seed4/joint. Outputs results\pilot-compiled-v1\cosmos2251\seed4\joint. Resume via python -m research.seed_sweep.
+
+- E09 Verified cosmos2251/seed4/joint. 34 updates, 0 arc failures, 0 failed endpoints. Both reports saved. Persistence 30d median 439.69 km, 3 paired.
+
+- E09 Aggregated cosmos1408 across all five seeds for persistence and observed weather.
+
+- E09 Aggregated fengyun across all five seeds for persistence and observed weather.
+
+- E09 Aggregated both2009 across all five seeds for persistence and observed weather.
+
+- E09 Aggregated iridium across all five seeds for persistence and observed weather.
+
+- E09 Aggregated cosmos2251 across all five seeds for persistence and observed weather.
+- E09 complete all 100 jobs and 10 aggregates. 29 tests passed, one offline cache warning. E09C running python -m research.seed_report 2, verify receipts then score 192 objects under results/pilot-compiled-v1/supplement. Resume same command.
+
+- E09C Verified 100 jobs and 22 reference comparisons. 2400 updates, 0 failed training arcs, 0 failed forecast endpoints.
+
+- E09C Evaluating cosmos1408 on 64 additional IDs. Resume via python -m research.seed_report 2.
+
+- E09C cosmos1408 complete. 50 cases matched across five seeds, all four variants and SGP4.
+
+- E09C Evaluating fengyun on 64 additional IDs. Resume via python -m research.seed_report 2.
+
+- E09C fengyun complete. 36 cases matched across five seeds, all four variants and SGP4.
+
+- E09C Evaluating both2009 on 64 additional IDs. Resume via python -m research.seed_report 2.
+- F07 planning while forecasts run. python -m research.area2_report will validate results/area-v2 and produce report/coverage.csv, common.csv, contrasts.csv and areas.csv. Contrast each proposal against energy, scalar, shared, original encoder, joint, fixed and SGP4 on pairwise intersections. Include guarded scalar control. Keep failures in coverage.
+
+- E09C both2009 complete. 49 cases matched across five seeds, all four variants and SGP4.
+- E09C complete. 135 of 192 all-method matches (50/36/49). Maximum seed-0 score discrepancy 0.00493 m. Joint event median below fixed on 4/5, 5/5 and 5/5 seeds. Results in results/pilot-compiled-v1/supplement/complete.json. F07 audit script and methods in SEED_AND_ENCODER_STUDY.md prepared. F08 next generate comparison panels with python -m research.area2_plot after F07.
+- F07b after the main report, run python -m research.area2_specificity on the existing 48 validation objects. Swap fitted multiplier distributions within each cloud, keeping each target grid tied to its own prior. Compare exact expected reassignment cost and 5,000 shuffle draws to assigned cost, with no retraining or model selection. Output results/area-v2/report/specificity.csv. F08 follows.
+- F04 complete results/area-v2/evaluation/complete.json n=806. All eight methods scored all cases. Prior replay passed. Median V2 vs 4x (km) CZ-6A 427.26 vs 495.38, NOAA 373.63 vs 373.54, Yunhai 4855.88 vs 4752.12. Awaiting F06 guard and F05 scoring. No tuning on these results.
+- F07 tests/test_area2_analysis.py passed 5/5. Checks fit-only normalization, padding and permutation invariance, guarded area, paired median estimands, exact shuffle expectation and duplicate rejection. Drafting section 12 from E09C.
+- E09C section 12 added to PAPER_DRAFT.md. Section 13 methods and Resurs limitations saved. F06 and F05 remain in progress. F07, F07b then F08 follow.
+- F06 guard complete. Running python -m research.area2_holdout score. Resume the same command under results/area-v2/holdout.
+- F07 join now verifies per-object integration checkpoints, clipped areas, error values, holdout IDs, chronology and table SHA-256 digests. F08 notebook cells and architecture, protocol, execution and provenance notes saved. Validate notebook after F08 plotting.
+- F06 806/806 guarded forecasts in both arms. Guarded scalar outperformed unguarded V2 on CZ-6A, median 367.60 km vs 427.26. F05 scoring active. Independent F06a numerical diagnostic for F04, python -m research.area2_steps, first eight SHA-256 ranked IDs in each F04 event, both V2 and scalar, 60/30/15 s, same 30d labels and daily endpoints. Save results/area-v2/steps by ID and compare positions, replay and win direction. This extends the earlier three-day convergence checks. F07 waits for both.
+- F06a finished all 48 trajectories. Median 60 vs 15 s discrepancy 28.0 m, maximum 1344.65 m. No winner change across 24 pairs. See results/area-v2/steps/complete.json. F05 32/95 complete, replay with python -m research.area2_holdout score. F07 next.
+- F06b post hoc sensitivity prompted by NOAA-17 median gap 0.09 km and sampled step discrepancy up to 0.85 km there. Reuse 8 checked NOAA IDs and extend 60/30/15 s runs to remaining 98 in results/area-v2/noaa-steps. python -m research.area2_noaa 3. No new model selection. F07 after both F05 and F06b.
+- F08 planned python -m research.area2_paper after plot to generate manuscript tables from checked outputs. Validate table counts and all links, then run notebook and test suite. No other tuning.
+- F06b complete 106/106 pairs at 60/30/15 s. Learned minus scalar median differences +0.08746/+0.09333/+0.08745 km, 5 wins each, zero flips. results/area-v2/noaa-steps/complete.json. F05 >64/95. F07 through F08 scripts prepared, execute after F05.
+- F08a running python -m pytest -q tests with PYTHONPATH=.deps. Keep test log results/area2-tests.log. F05 continues independently.
+- F08a complete 34 tests passed. One Astropy remote cache permission warning, offline evaluation unaffected. Final F08b verify notebook, manuscript and receipts via python -m research.verify_area2 after F07, F07b, F08.
+- F05 complete 95 matched JSONs, holdout/complete.json n=95, zero energy failures. F07 running python -m research.area2_report.
+- F07 complete 901/901 intersection across ten methods. No test integration failures. Three failed training candidates recorded. Running F07b python -m research.area2_specificity.
+- F07b complete. 46/48 most probable multiplier 4x. Assigned grid cost beat mean random reassignment in two of three clouds. F08 python -m research.area2_plot.
+- F08 comparison PNG and PDF saved. Running python -m research.area2_paper.
+- F08 tables and narrative saved, figure checked visually and left panel ticks corrected. F08b rerender, verify and run notebook.
+
+- F08b done. 148 local Markdown links, 8 executed notebook code cells, saved report hashes, audit receipts and generated tables verified. Noninteractive Matplotlib warnings reflect the headless validation backend. No external submission or Planner updates.
+
+## Historical resume point · after E09C and F08
+
+Read SEED_AND_ENCODER_STUDY.md and PAPER_DRAFT.md sections 12–14. All seeds 0–4 and all ten aggregates are complete in results/pilot-compiled-v1. Do not restart the pilot or confuse it with the smaller reference under results/pilot. Fit checkpoints, the 901 forecast comparisons, 30-day numerical checks and report are under results/area-v2. All 34 tests passed. The only test warning concerned Astropy remote cache access.
+
+1. On resumption in Z:\Major PowerShell set $env:PYTHONPATH='.deps' and $env:MPLBACKEND='Agg'. Run python -m research.verify_area2. If anything fails, address the first mismatch using the saved manifests and replication commands. Preserve the frozen outputs.
+2. Recheck E06 for newly supplied physical reference data. Still blocked by lack of independent density or area calibration. Never use later TLEs as physical area measurements. If blocked, proceed to the independent next experiment.
+3. G01 next scientific unit. Freeze a protocol in a new file and output tag for a wider scalar search, matched training budgets and context-only versus time-series ablation. The 4× boundary was favoured for 46/48 validation objects. Select settings on training data only, accounting for the already examined validation set. Reserve a fresh confirmation cohort before final evaluation. The four reported later groups are exploratory for any further tuning. Save exact commands, hashes and split counts before fitting. No G01 run has started.
+4. G02 after G01. Run the matched controls and encoder fits sequentially with per-seed checkpoints. Only then compare frozen models. Preserve failures and report both event medians and individual changes. Keep ensemble calibration, force sensitivity and independent tracking validation separately open.
+5. E10 still needs full-text source and claim verification, reproducibility on a second install, team review, venue choice and authorization for any external submission or Planner update. The paper is an internal draft.
+
+## H series · SGP4 correction and uncertainty
+- H00 complete. Rechecked F08 (148 links, 8 notebook cells) and data/raw. E06 still lacks independent calibration. User approved prioritizing adaptive SGP4 and uncertainty. G01/G02 wider standalone encoder experiments above remain deferred, not completed. Preserve all old results and reserve any newly supplied event for confirmation.
+- H01 freeze prospective rolling-origin analysis in ADAPTIVE_SGP4.md. H02 prepare and audit timed features, H03 fit frozen correction and risk model, H04 sequential evaluation, H05 manuscript and tests. Checkpoint each step. Use results/adaptive-sgp4-v1 exclusively.
+- H01 complete ADAPTIVE_SGP4.md. H02 next python -m research.rolling_sgp4 prepare. Hash four results/*-426d/elements.csv inputs, weather and code. Cache group features, attrition and splits before fitting.
+- H02 complete results/adaptive-sgp4-v1/prepared.json. 739 fit rows, 844 nominal calibration and 5,414 test rows. Pre-fit global clock audit identifies two early Resurs windows overlapping other groups. H03 exclude every calibration window starting before last fit label plus five days, preserve audit and use only earlier eligible calibration windows for calibration gating. No test outcomes used. python -m research.rolling_fit.
+
+- H03 history fit saved at results\adaptive-sgp4-v1\history.joblib using 739 rows.
+
+- H03 enhanced fit saved at results\adaptive-sgp4-v1\enhanced.joblib using 739 rows.
+
+- H03 scale fit saved at results\adaptive-sgp4-v1\scale.joblib using 739 rows.
+- H03 complete. Global embargo also removes NOAA day 260 (112 rows) alongside Resurs days 260 and 300 (140). 592 calibration pairs remain. H04 python -m research.rolling_eval. Save per-window decisions before scoring, then per-row forecasts, coverage and radius diagnostics.
+- H04 complete. 5,414 forecast pairs across 736 IDs, 592 calibration pairs. Primary adaptive result negative (257.41 vs 222.38 km). Frozen radius raw coverage 92.19%, median 1048.6 km vs constant 2019.98. H05a post hoc uncertainty audit python -m research.rolling_audit. Compare frozen history-only quantile tree and a simple B-star proxy, conditional coverage, temporal stability and tolerance-based ties. No changes to H04 policy.
+- H05a complete. Replayed 6,006 scored forecasts, selections and scales. Constant vs frozen SGP4 radius quantile loss 353.94 vs 236.74 km. Coverage varied 55.5–99.4%. Exploratory worst-decile recall 291/545 frozen, 298/545 history-only. H05b python -m research.rolling_figure and tests. H05c paper and handoff next.
+- H05a2 before figure. Exploratory issuance check python -m research.rolling_rank. At each CZ-6A cutoff predict radius at exactly +30 days with no future target epoch, include eligible histories without labels, rank top ceil(10%) of issued forecasts by frozen scale, history-only, low altitude and absolute B-star. Assess only after saving blinded ranks, count absent labels, report capture of worst decile among observed errors. No retraining.
+- H05a2 first issuance run stopped on an eligible history with failed propagation. Preserve issuance/. New issuance-v2 records failures as abstentions and reports them outside the ranking denominator. Check which of those histories later had labels. Rerun python -m research.rolling_rank.
+- H05a2 complete issuance-v2. 5,667 eligible histories, 9 unavailable forecasts, 5,658 ranked before label join, 244 without matched outcomes. 570 slots captured 277/545 for frozen scale, 283 history, 263 low altitude, 307 absolute B-star. H05a3 post hoc same-budget one-variable controls for absolute B-star and altitude, python -m research.rolling_simple. H05b figure and tests then H05c handoff.
+- H05a3 complete. Absolute B-star-only tree quantile loss 247.67, altitude-only 782.89. H05b python -m research.rolling_figure and python -m pytest -q tests.
+- H05b plot saved and inspected windows.png and windows.pdf. Testing chronology, selection, radius quantiles and cutoff handling. python -m pytest -q tests.
+- H05b complete 39 passed, one offline Astropy cache warning. H05c integrate manuscript, notebook, reproduction and audit links. Run python -m research.verify_area2 and replay pipeline.
+- H05c draft section 14, ROLLING_RESULTS.md, notebook and README saved. Checkpoint replay in sequence, log results/adaptive-sgp4-v1/replay.log.
+- H05 replay passed research.rolling_sgp4.
+- H05 replay passed research.rolling_fit.
+- H05 replay passed research.rolling_eval.
+- H05 replay passed research.rolling_audit.
+- H05 replay passed research.rolling_rank.
+- H05 replay passed research.rolling_simple.
+- H05 replay passed research.rolling_figure.
+- H05 replay passed research.verify_area2.
+
+## Historical resume point · H06 after rolling SGP4 study
+
+H01–H05 complete. All saved stages replayed successfully. 39 tests passed with one Astropy remote cache warning. 177 local links verified and all 9 code cells executed headlessly. Read ROLLING_RESULTS.md, ADAPTIVE_SGP4.md and PAPER_DRAFT.md section 14. Primary adaptive position comparison failed. Improved pooled quantile loss needs replication. Do not assume operational coverage. Use results/adaptive-sgp4-v1/issuance-v2 for rankings. No running commands.
+
+1. Recheck the workspace in PowerShell with $env:PYTHONPATH='.deps', $env:OMP_NUM_THREADS='1', $env:OPENBLAS_NUM_THREADS='1', $env:MPLBACKEND='Agg'. Run python -m research.rolling_audit and python -m research.verify_area2. Recheck E06 for independent physical data and leave it open if absent.
+2. H06 next bounded unit. Inventory unused debris groups by SATCAT name and launch from data/raw/space-track/satcat.csv before looking at any forecast errors. Verify membership, event dates and archive coverage. Freeze the choice, minimum eligibility and temporal split in a new protocol. Require calibration labels plus five days to precede every new origin. Keep one confirmation group untouched. If unavailable, document the exact missing input. No H06 runs started.
+3. H07 replicate the frozen error-radius and position models on the selected new group with raw SGP4, constant radius, absolute B-star, altitude, history and abstention controls. Report window-level coverage and loss, matched errors, missing labels and review ranking under a fixed budget. Preserve negative results. Only consider fresh model development separately after replication.
+4. G01/G02 remain deferred under the revised priority, including matched budgets and a wider scalar search. Separate unfinished questions include cloud-level dispersion, independent tracking accuracy and empirical coverage under changing weather. E10 source review, second installation, team review and external authorization remain open. Do not silently skip these.
+- H06a starting python -m research.rolling_audit then python -m research.verify_area2. Inventory archives before choosing events. B-star work follows H07.
+- H06a passed 5,414 test and 592 calibration replays, 177 links and 9 notebook code cells. E06 still blocked on independent physical data. H06b python -m research.confirm_inventory, output results/confirm-v1/inventory.csv.
+
+- H06b annual extract results\confirm-v1\tle2022.txt.csv saved with hashes. Resume python -m research.confirm_inventory.
+- H06b inventory and CONFIRM_PROTOCOL.md saved before scoring. NASA dates and launch IDs checked. H06c python -m research.confirm_times after annual extraction. NOAA 16, Cosmos 1275 and Fregat primary. DMSP timing only pending H07.
+
+- H06b annual extract results\confirm-v1\tle2023.txt.csv saved with hashes. Resume python -m research.confirm_inventory.
+- H06c complete. All nine windows meet thresholds in all four groups. 6765 H07 timing matches, 1395 reserved. 142735 same-epoch duplicates excluded. No new download required. H07a run python -m research.confirm_eval primary. Save blinded ranks per group before scoring windows. Resume identical command.
+
+- noaa16 nine issuance files frozen before reference join. Resume python -m research.confirm_eval primary
+
+- noaa16 evaluation complete. 3384 pairs in results\confirm-v1\noaa16\evaluation.
+
+- cosmos1275 nine issuance files frozen before reference join. Resume python -m research.confirm_eval primary
+
+- cosmos1275 evaluation complete. 2678 pairs in results\confirm-v1\cosmos1275\evaluation.
+
+- fregat nine issuance files frozen before reference join. Resume python -m research.confirm_eval primary
+
+- fregat evaluation complete. 703 pairs in results\confirm-v1\fregat\evaluation.
+- H07a complete 6765/6765 timing matches scored. H07b inspect coverage, verify pooled metrics and rank denominators, save results. DMSP outcomes untouched.
+- H07b complete. python -m research.confirm_check primary replayed all 6765 raw errors directly from TLE pairs, checked time embargo, rank hits and quantile losses. results/confirm-v1/primary.csv. Frozen loss improved in three groups. Adaptive discrepancy changes -11.68%, +9.53%, -0.065%. H07 complete. H08 freeze B-star combination now before DMSP.
+- H08a BSTAR_PLAN.md frozen. python -m research.confirm_blend to save DMSP blinded rank fusion and calibration factor then evaluate. python -m research.confirm_check reserved for verification.
+
+- dmsp13 nine issuance files frozen before reference join. Resume python -m research.confirm_blend
+
+- dmsp13 evaluation complete. 1395 pairs in results\confirm-v1\dmsp13\evaluation.
+
+- H08b blended radii and review ranks saved. Check research.confirm_check reserved.
+- H08b verified 1395 DMSP pairs. Adaptive -12.61%. Fusion 93 hits vs B-star 98, enhanced 82. Blended quantile loss 302.64 vs enhanced 296.03 and B-star 395.59. No fusion advantage over best component. H08c run python -m research.confirm_report for descriptive diagnostics, confirmation figure and summary. H08d tests and manuscript.
+- H08c additional diagnostic specified after scores. Recompute policy using raw, smooth and consensus only, unchanged past-window gate. Compare to full policy. Keep primary outcomes and identify as post hoc.
+- H08c complete. results/confirm-v1/gate.csv and transfer.png/pdf checked. No-ML policy had lower median in three groups and tied in Fregat. H08d add tests and reporting. python -m pytest -q tests.
+- H08d tests passed 43/43, nonfatal Astropy cache warning. Updating manuscript, reproduction guide and notebook. Final verification python -m research.verify_area2 and checkpoint replay.
+- H08d checkpoint replay passed confirm_inventory.
+- H08d checkpoint replay passed confirm_times.
+
+- noaa16 nine issuance files frozen before reference join. Resume python -m research.confirm_eval primary
+
+- noaa16 evaluation complete. 3384 pairs in results\confirm-v1\noaa16\evaluation.
+
+- cosmos1275 nine issuance files frozen before reference join. Resume python -m research.confirm_eval primary
+
+- cosmos1275 evaluation complete. 2678 pairs in results\confirm-v1\cosmos1275\evaluation.
+
+- fregat nine issuance files frozen before reference join. Resume python -m research.confirm_eval primary
+
+- fregat evaluation complete. 703 pairs in results\confirm-v1\fregat\evaluation.
+- H08d checkpoint replay passed primary.
+- H08d checkpoint replay passed check1.
+
+- dmsp13 nine issuance files frozen before reference join. Resume python -m research.confirm_blend
+
+- dmsp13 evaluation complete. 1395 pairs in results\confirm-v1\dmsp13\evaluation.
+
+- H08b blended radii and review ranks saved. Check research.confirm_check reserved.
+- H08d checkpoint replay passed confirm_blend.
+- H08d checkpoint replay passed check2.
+- H08d checkpoint replay passed confirm_report.
+
+- H08d completed paper section 15, abstract, conclusion, notebook, protocols and reproduction guide. Replayed annual checkpoints, coverage, forecasts, checks, blends and figure successfully. All 43 tests passed with one offline Astropy cache warning. 222 local links and 10 notebook code cells verified.
+
+## Historical resume point · after H06–H08
+
+Read CONFIRM_RESULTS.md then CONFIRM_PROTOCOL.md and BSTAR_PLAN.md. All four groups have now informed the analysis. Do not present them as fresh confirmation data in new experiments. Results under results/confirm-v1 are complete. No data downloads needed for H06–H08. Do not rerun training. Recheck with PYTHONPATH=.deps, OMP_NUM_THREADS=1, OPENBLAS_NUM_THREADS=1, MPLBACKEND=Agg. Run python -m research.confirm_check primary then python -m research.confirm_check reserved and python -m research.verify_area2.
+
+1. Recheck E06 for independent tracking or drag references. None supplied to date. Keep physical-validation claims open.
+2. H09 next research unit. Freeze a future-calendar test of simple B-star phase smoothing, no-ML selection, history-only uncertainty and enhanced radius. Keep explicit controls and report conditional coverage. Check for data/raw/space-track/tle2024.txt.zip. This optional archive enables a full later calendar year alongside late 2023 prefix records. If unavailable, document the dependency and proceed with independent work. Do not use the same group in another year as evidence of an unseen event.
+3. Independently investigate why Fregat failed nominal coverage. Audit eccentricity, perigee, tracking gaps, invalid histories, missingness and calibration support using existing data before designing a new method. Avoid treating magnitude of B-star as physical area. A future experiment must separate model selection from confirmation.
+4. G01/G02 matched-budget encoder ablations and expanded training-only scalar search remain deferred. E10 still requires source review, independent installation, team review, venue selection and authorization for external actions. No paper submitted.
+- H09a found new TLE archives 2018, 2019, 2024, 2025 in data/raw/space-track. Rechecking H07 primary, reserved and notebook in order. E06 independent physical reference remains absent.
+- H09a complete rechecks (8160 raw, 222 links, 10 cells). Four ZIPs opened, nested 2025 filename recognized. H09b python -m research.calendar_extract. Checkpoint compressed annual subsets and SHA256 receipts under results/calendar-v1. Use H06 membership. No errors examined.
+- H09b 2024/25 receipts complete. Both older extracts stopped on 68-column line 2. Inspected exact rows (2018 index 7283, 2019 index 19651). Keep original .part files and source stamps. H09b2 python -m research.calendar_archives resumes complete years, counts legacy checksum omissions, rejects truncated orbital fields.
+
+- H09b2 2018 {'first_lines': 8821291, 'missing_checksum': 270082, 'selected': 427540, 'orphan': 0}. Resume python -m research.calendar_archives.
+
+- H09b2 2019 {'first_lines': 7885065, 'missing_checksum': 205637, 'selected': 376559, 'orphan': 0}. Resume python -m research.calendar_archives.
+
+- H09b2 2024 verified. Resume python -m research.calendar_archives.
+
+- H09b2 2025 verified. Resume python -m research.calendar_archives.
+- H09c CALENDAR_PROTOCOL.md fixed. Calendar days 40–320, historical 2018 training and 2019 calibration separate from H03. H09d python -m research.calendar_data. Audit all TLE fields and group-year availability, freeze features and labels before fitting.
+- H09d interrupted before first group receipt. CSV writer used the first (absent) record as schema. Switched to full field union with data-inputs-v2 manifests, preserved failed partial files and log. Resume from annual pairs, then H09e python -m research.calendar_fit.
+
+- H09d 2018 audit {'total': 427540, 'kept_ok': 151680, 'outside_year': 394, 'kept_absent': 264182, 'duplicate': 11284}. Resume python -m research.calendar_data.
+
+- H09d 2019 audit {'total': 376559, 'kept_ok': 165448, 'outside_year': 395, 'kept_absent': 202124, 'duplicate': 8592}. Resume python -m research.calendar_data.
+
+- H09d 2024 audit {'total': 512282, 'outside_year': 862, 'kept_ok': 371151, 'duplicate': 140265, 'after_decay': 4}. Resume python -m research.calendar_data.
+
+- H09d 2025 audit {'total': 429659, 'kept_ok': 337365, 'duplicate': 92294}. Resume python -m research.calendar_data.
+- H09d 14 group-years prepared, coverage.csv saved. H09e fitting isolated historical model now. python -m research.calendar_fit.
+- H09e complete 6794 fit, 7169 calibration, 2019 constant radius 99.26 km. H09f run python -m research.calendar_eval. 2024–25 both frozen, 11062 later matches.
+
+- H09f 2018 noaa16 complete, 3024 pairs. Resume python -m research.calendar_eval.
+
+- H09f 2018 cosmos1275 complete, 2367 pairs. Resume python -m research.calendar_eval.
+
+- H09f 2018 dmsp13 complete, 1403 pairs. Resume python -m research.calendar_eval.
+
+- H09f 2019 noaa16 complete, 3300 pairs. Resume python -m research.calendar_eval.
+
+- H09f 2019 cosmos1275 complete, 2376 pairs. Resume python -m research.calendar_eval.
+
+- H09f 2019 dmsp13 complete, 1493 pairs. Resume python -m research.calendar_eval.
+- H09f initial six historical receipts saved. First 2024 window saved. Second stopped on missing raw scale column required by rolling calibration. Preserve initial code and manifest. Recover scale from saved frozen radius divided by the historical calibration factor and verify against frozen predictions. Resume unchanged comparisons on eval-inputs-v2.
+
+- H09f 2024 noaa16 complete, 2559 pairs. Resume python -m research.calendar_eval.
+
+- H09f 2024 cosmos1275 complete, 2169 pairs. Resume python -m research.calendar_eval.
+
+- H09f 2024 fregat complete, 436 pairs. Resume python -m research.calendar_eval.
+
+- H09f 2024 dmsp13 complete, 931 pairs. Resume python -m research.calendar_eval.
+
+- H09f 2025 noaa16 complete, 1976 pairs. Resume python -m research.calendar_eval.
+
+- H09f 2025 cosmos1275 complete, 2005 pairs. Resume python -m research.calendar_eval.
+
+- H09f 2025 fregat complete, 344 pairs. Resume python -m research.calendar_eval.
+
+- H09f 2025 dmsp13 complete, 642 pairs. Resume python -m research.calendar_eval.
+- H09f complete all 14 groups. Verified origin scale from every later-window model prediction against stored frozen radius within 1e-12. H09g python -m research.calendar_report to audit receipts, tabulate and plot paired results. Fregat diagnostics follow.
+- H09g calendar_report verified saved score hashes, window choices and pooled metrics. Outputs positions.csv, radii.csv and comparison.png/pdf. H09h python -m research.fregat_audit. Audit H07 + later Fregat tracking intervals, geometry, support, failures and missingness.
+- H09h complete H07, 2024 and 2025 Fregat checks. 767/780 later cases above calibration eccentricity maximum. Gap and perigee strata saved. H10 post hoc follow-up after H09 results. Compare fixed previous-period per-group 90% radius and ratio recalibration of the frozen tree to original frozen scale. For 2024 use H07 only, for 2025 use 2024 only. No pooling or updating during target year. Include all groups, evaluate full and previously unseen IDs separately. Keep five-day embargo, no claim of independent confirmation. python -m research.calendar_recalibrate.
+- H10 exploratory complete. Lower quantile loss in seven of eight group-years. Fregat coverage 90.1 and 91.3%, but Cosmos 2025 fell to 78.5%. New IDs vs prior period too sparse. H11 verification and documentation. python -m research.calendar_verify, pytest, notebook verification.
+
+- H11 raw replay {'year': 2018, 'n': 6794, 'both_checksums': 1152, 'max_difference_km': 9.094947017729282e-13}
+
+- H11 raw replay {'year': 2019, 'n': 7169, 'both_checksums': 1189, 'max_difference_km': 9.094947017729282e-13}
+
+- H11 raw replay {'year': 2024, 'n': 6095, 'both_checksums': 6095, 'max_difference_km': 3.637978807091713e-12}
+
+- H11 raw replay {'year': 2025, 'n': 4967, 'both_checksums': 4967, 'max_difference_km': 1.8189894035458565e-12}
+- H11 verified raw forecasts 6794 + 7169 + 6095 + 4967. All 11062 later matches have both checksums. Running python -m pytest -q tests. H11b integrate results and verify notebook.
+- H11 tests 46 passed, one nonfatal Astropy cache warning. H11b writing CALENDAR_RESULTS.md, paper, notebook and provenance. Final checks python -m research.verify_area2.
+
+- H11b completed PAPER_DRAFT.md section 16, abstract and conclusion, CALENDAR_RESULTS.md, notebook and reproduction docs. 249 local links resolved and all 11 code cells ran. Headless plotting warnings expected. No downloads needed for H09–H11 and no external submission.
+
+## Historical resume point · after H09–H11
+
+Read CALENDAR_PROTOCOL.md and CALENDAR_RESULTS.md. All four archives are processed with per-year and per-window receipts under results/calendar-v1. Use research.calendar_archives rather than the earlier strict reader. Keep original partials for provenance. The new annual data and evaluation manifests have v2 suffixes. The original models and H06–H08 outputs remain unchanged.
+
+1. From Z:\Major PowerShell set $env:PYTHONPATH='.deps', $env:OPENBLAS_NUM_THREADS='1', $env:OMP_NUM_THREADS='1', $env:MPLBACKEND='Agg'. Run python -m research.calendar_verify followed by python -m research.verify_area2. Check for new independent tracking or physical scale records for E06. Annual TLEs do not meet that requirement.
+2. H12 next bounded unit. Before additional fitting, freeze an independent test of prior-period calibration on unused launch groups. Inventory groups with enough paired history in both 2024 and 2025 and verify breakup association. Preserve holdouts and use only 2024 labels for recalibration. Keep previously examined forecasts out of the confirmation group. If no suitable independent group exists, record the actual blocker. No H12 selection or scoring yet.
+3. Compare frozen history, enhanced, local constant and adjusted radii with a simple B-star baseline. Check tails, minimum window coverage, score by eccentricity and perigee, absence of later matches and repeated IDs. The exploratory adjustment improved loss in seven of eight cases but reduced Cosmos 1275 coverage to 78.5% in 2025. Do not describe it as generally calibrated. Include a sensitivity analysis for missing checksums if relying on historical training.
+4. G01/G02 remain deferred under the revised priority. E10 still requires literature and source review, independent installation, team review and authorization before external action. No running sessions.
+
+- H11 raw replay {'year': 2018, 'n': 6794, 'both_checksums': 1152, 'max_difference_km': 9.094947017729282e-13}
+
+- H11 raw replay {'year': 2019, 'n': 7169, 'both_checksums': 1189, 'max_difference_km': 9.094947017729282e-13}
+
+- H11 raw replay {'year': 2024, 'n': 6095, 'both_checksums': 6095, 'max_difference_km': 3.637978807091713e-12}
+
+- H11 raw replay {'year': 2025, 'n': 4967, 'both_checksums': 4967, 'max_difference_km': 1.8189894035458565e-12}
+- H12a prior calendar and review checks replayed. Existing 2024 and 2025 archives are available. Frozen H12_PROTOCOL.md before cohort screening. H12b next research.h12 prepare, timing-only inventory with per-year receipts.
+
+- H12b 2024 extraction and CRC verified.
+
+- H12b 2025 extraction and CRC verified.
+
+- H12b timing screen complete. Selected ['sl14', 'centaur', 'amc14'].
+- H12b complete. 2025 timing IDs SL-14 92, Centaur 96, AMC-14 57. Arabsat 26 failed minimum of 30. 175012 unique element pairs retained across both years. H12c run python -m research.h12 2024.
+
+- H12 2024 sl14 scored 622 pairs.
+
+- H12 2024 centaur scored 420 pairs.
+
+- H12 2024 amc14 scored 270 pairs.
+- H12c finished. 2024 calibration receipts written before forecast scoring. H12d python -m research.h12 2025.
+
+- H12 2025 sl14 scored 569 pairs.
+
+- H12 2025 centaur scored 340 pairs.
+
+- H12 2025 amc14 scored 180 pairs.
+- H12d finished. H12e python -m research.h12_report to verify embargo, replay raw scores and tabulate methods.
+- H12e complete. 1312 calibration and 1089 test positions independently replayed. Adjusted loss lower than frozen and local constant in all groups. AMC-14 coverage fell to 86.7%. H12f tests and paper updates.
+
+- H12f complete. Added H12_RESULTS.md and manuscript Section 17. All 46 tests passed, with one offline Astropy cache warning. Verified 258 local links and ran all 11 notebook code cells. Raw replay reproduced all 2,401 discrepancies across the calibration and test years.
+
+## Historical resume point · after H12
+
+Read H12_PROTOCOL.md and H12_RESULTS.md. Completed outputs and receipts are under results/h12-v1. From Z:\Major with PYTHONPATH=.deps, run python -m research.h12_report to recheck the embargo, read the score receipts and replay the raw SGP4 comparisons. The optional full sequence is in H12_RESULTS.md. The supplied archives suffice for H12. SL-14, Centaur and AMC-14 were used in the H12 forecasts. Arabsat timing counts were inspected only.
+
+The next documented research phase is H13. Use H12 alongside the earlier Fregat audit to define an orbital-regime-aware calibration experiment. Account for AMC-14 coverage of 86.7%, SL-14's larger loss gain and only 17 test rows from IDs absent in 2024. Reserve fresh launches or later periods before tuning. E06 independent physical validation, G01/G02 and E10 paper review remain open.
+- H13a H12 replay passed. H13_PROTOCOL.md frozen. H13b python -m research.h13 prepare, independent annual extractions and timing screen under results/h13-v1.
+
+- H13b 2024 extraction receipt verified.
+
+- H13b 2025 extraction receipt verified.
+
+- H13b timing screen complete. Selected ['agena', 'delta', 'sl16', 'ablestar', 'centaur14', 'ariane', 'pegasus'].
+- H13b found 573 SATCAT entries with fewer than five digits. Initial H12 extraction assumed five-digit IDs. Preserve h13-v1 inventory only and rerun before scoring in h13-v2 with canonical zero padding.
+
+- H13b 2024 extraction receipt verified.
+
+- H13b 2025 extraction receipt verified.
+
+- H13b timing screen complete. Selected ['agena', 'delta', 'sl16', 'ablestar', 'centaur14', 'ariane', 'pegasus'].
+- H13b corrected timing inventory saved. H13c running python -m research.h13 2024 and python -m research.h13_geometry freeze.
+
+- H13 2024 agena scored 1815 pairs.
+
+- H13 2024 delta scored 1434 pairs.
+
+- H13 2024 sl16 scored 1113 pairs.
+
+- H13 2024 ablestar scored 1352 pairs.
+
+- H13 2024 centaur14 scored 220 pairs.
+
+- H13 2024 ariane scored 197 pairs.
+
+- H13 2024 pegasus scored 334 pairs.
+
+- H13c sealed 2024 factors and geometry implementation before 2025 evaluation.
+- H13d running python -m research.h13 2025. Resume by group from receipts.
+
+- H13 2025 agena scored 1653 pairs.
+
+- H13 2025 delta scored 1265 pairs.
+
+- H13 2025 sl16 scored 952 pairs.
+
+- H13 2025 ablestar scored 1272 pairs.
+
+- H13 2025 centaur14 scored 161 pairs.
+
+- H13 2025 ariane scored 151 pairs.
+
+- H13 2025 pegasus scored 281 pairs.
+- H13d completed 2025 forecasts. 49 tests passed, one offline cache warning. H13e python -m research.h13_report checks raw forecasts, intervals, 5000 paired object bootstraps and strata.
+
+- H13e 2024 verified 6465 raw errors.
+
+- H13e 2025 verified 5735 raw errors.
+- H13e verified 12200 comparisons, all seven joint loss differences negative. Mean loss 165.92 to 149.72. Coverage outcomes mixed. H13f manuscript, plot, handoff, links.
+
+- H13f completed H13_RESULTS.md, paper section 18 and comparison.png/pdf, verified 272 links and 11 notebook code cells. All 49 tests passed with one Astropy cache warning. No further downloads required for H13.
+
+## Current resume point · after H13
+
+Read H13_PROTOCOL.md and H13_RESULTS.md. Use results/h13-v2, which corrected the initial catalogue ID padding issue before forecasting. Run python -m research.h13_report with PYTHONPATH=.deps to replay all 12,200 raw errors. Reproduction commands in the report. Treat all seven launches as examined.
+
+H14 next under the proposed roadmap. Review the existing H08 B-star combination, H13 window failures and previous H12 controls before defining a new comparison. Reserve fresh groups or later data before any further tuning. Joint geometry lowered mean loss by 9.8%, while the mean window minimum fell 4.0 points. Eccentricity alone had the smallest mean absolute coverage gap among the geometry variants. E06, G01/G02 and E10 remain open. No active commands.
+
+## H14 completed
+- [x] H14a Reviewed H08 and H13, fixed H14_PROTOCOL.md and eight new launch groups in research/h14.py.
+- [x] H14b Run python -m research.h14 prepare with PYTHONPATH=.deps. Resume same command on interruption. Then score 2024, freeze residual models and guards, score 2025, replay and document.
+
+
+- H14b 2024 extraction receipt verified.
+
+- H14b 2025 extraction receipt verified.
+
+- H14b timing screen complete. Selected ['ops', 'delta73', 'thorad', 'cz4', 'sl8', 'cosmos970', 'titan', 'sl16b'].
+
+- H14c Running python -m research.h14 2024. All eight passed. Retain small test windows and flag denominators.
+
+- H14 2024 ops scored 732 pairs.
+
+- H14 2024 delta73 scored 1276 pairs.
+
+- H14 2024 thorad scored 872 pairs.
+
+- H14 2024 cz4 scored 964 pairs.
+
+- H14 2024 sl8 scored 656 pairs.
+
+- H14 2024 cosmos970 scored 468 pairs.
+
+- H14 2024 titan scored 137 pairs.
+
+- H14 2024 sl16b scored 269 pairs.
+- [x] H14c All 2024 scores saved. H14d run python -m research.h14_geometry freeze to lock both learners and guards.
+
+- H14d 2024 models and cross-validated guards sealed. Next python -m research.h14 2025.
+- [x] H14d Sealed geometry.json. H14e running python -m research.h14 2025 then python -m research.h14_report.
+
+- H14 2025 ops scored 635 pairs.
+
+- H14 2025 delta73 scored 1198 pairs.
+
+- H14 2025 thorad scored 831 pairs.
+
+- H14 2025 cz4 scored 812 pairs.
+
+- H14 2025 sl8 scored 612 pairs.
+
+- H14 2025 cosmos970 scored 496 pairs.
+
+- H14 2025 titan scored 122 pairs.
+
+- H14 2025 sl16b scored 251 pairs.
+- [x] H14e 2025 tables complete. H14f raw replay and comparisons underway via python -m research.h14_report.
+
+- H14f 2024 verified 5374 raw errors.
+
+- H14f 2025 verified 4957 raw errors.
+- [x] H14f Replayed all 10,331 errors. Sealed primary tables in results/h14-v1. B-star loss 90.45 km, coverage 88.63%. Guard failed absolute-gap criterion. H14g exploratory follow-up only, separate outputs. Then tests and paper.
+- H14g Predefine two exploratory remedies after seeing primary scores. Pool 2024 out-of-fold ratios per launch and cap upward scale at 1.25. Separately apply sequential log-scale feedback from fully matured prior windows with gain 1 and cap 1.25. Compare both against unchanged bstar_ml. No parameter search.
+
+- H14g exploratory sensitivity complete under results/h14-v1/exploratory.
+- [x] H14g Feedback gap 1.15 points. H14h run pytest and verify_area2, then write H14_RESULTS.md and paper.
+- [x] H14h 52 tests passed with one Astropy cache warning. H14i create figure, results and manuscript, then verify links and notebook.
+- [x] H14i Results, figure and reproduction saved in H14_RESULTS.md and results/h14-v1. Integrating manuscript and checking documentation.
+
+- [x] H14j README and PAPER_DRAFT section 19 updated. Verified 286 local links and executed all 11 notebook code cells headlessly. See results/h14-v1/tests.log for 52 passing tests.
+
+## Current resume point after H14
+
+Read H14_RESULTS.md and H14_PROTOCOL.md. All eight launches in research/h14.py are now examined. Keep results/h14-v1 and its exploratory subfolder separate. No download required. Primary B-star loss 90.45 km and coverage 88.63%. The guard failed the coverage criterion. Feedback is exploratory with coverage 89.42% and mean minimum 78.15%. Do not claim calibrated worst windows.
+
+Proposed H15 next. Freeze feedback exactly as implemented in research/h14_followup.py before opening outcomes on unused launch groups. Exclude all previous launches and zero-padded IDs. Compare feedback, unguarded B-star and H12 scaling on matched rows with the same embargo. Check timing eligibility, severity and frequency of misses and sensitivity to sparse windows. Retain all failures. Use the existing archives first. E06, G01/G02 and E10 remain open.
+
+## H15 validation
+- [x] H15a Locked the 12 launch candidates, unchanged H14 feedback and one severity-based comparison in H15_PROTOCOL.md and research/h15_model.py.
+- [x] H15b Run python -m research.h15 prepare. Resume the same command for verified archive extraction and timing eligibility. Existing 2024 and 2025 archives present.
+
+
+- H15b 2024 extraction verified.
+
+- H15b 2025 extraction verified.
+
+- H15b timing complete. Eligible groups ['delta76', 'delta78', 'cosmos1823', 'cz4_90', 'nimbus', 'cosmos2499', 'pslv', 'agena69', 'cosmos839', 'cz3c'].
+- [x] H15b Both archives verified. Ten groups eligible. USA 40 and Meteor excluded by timing screen. See results/h15-v1/inventory.csv.
+- [x] H15c Run python -m research.h15 2024. Resume using per-group receipts.
+
+- H15 2024 delta76 scored 1072 pairs.
+
+- H15 2024 delta78 scored 945 pairs.
+
+- H15 2024 cosmos1823 scored 366 pairs.
+
+- H15 2024 cz4_90 scored 502 pairs.
+
+- H15 2024 nimbus scored 378 pairs.
+
+- H15 2024 cosmos2499 scored 132 pairs.
+
+- H15 2024 pslv scored 262 pairs.
+
+- H15 2024 agena69 scored 459 pairs.
+
+- H15 2024 cosmos839 scored 425 pairs.
+
+- H15 2024 cz3c scored 173 pairs.
+
+- [x] H15d Freeze 2024 calibration, pool anchors and training sources via python -m research.h15_model. The H15 entry point reproduced the H14 OPS radii and feedback exactly.
+
+- H15d Anchors and training sealed before 2025 scoring.
+
+- [x] H15e Run python -m research.h15 2025 with the sealed inputs.
+
+- H15 2025 delta76 scored 1009 pairs.
+
+- H15 2025 delta78 scored 880 pairs.
+
+- H15 2025 cosmos1823 scored 293 pairs.
+
+- H15 2025 cz4_90 scored 468 pairs.
+
+- H15 2025 nimbus scored 356 pairs.
+
+- H15 2025 cosmos2499 scored 88 pairs.
+
+- H15 2025 pslv scored 186 pairs.
+
+- H15 2025 agena69 scored 424 pairs.
+
+- H15 2025 cosmos839 scored 380 pairs.
+
+- H15 2025 cz3c scored 109 pairs.
+
+- [x] H15f Run python -m research.h15_report to replay the raw discrepancies and write coverage and loss tables.
+
+- H15f Replayed 4714 comparisons for 2024.
+
+- H15f Replayed 4193 comparisons for 2025.
+
+- [x] H15g Audit window failures and leave-one-launch-out comparisons. Full test suite, report and manuscript next.
+
+- [x] H15h Write report and manuscript. 53 tests passed. H14 feedback reproduces on ten fresh launches. Worst miss remains Nimbus. Generate figure with python -m research.h15_plot.
+
+- [x] H15i Verified 297 local documentation links, executed all 11 notebook code cells, and retained the 53-test log and 8,907-row replay receipt. Updated README and manuscript.
+
+## Current resume point after H15
+
+Read H15_RESULTS.md and H15_PROTOCOL.md. All twelve H15 candidate launches were screened and must be excluded from future unused-launch cohorts. Ten were eligible. The fixed H14 rule reduced mean coverage gap from 5.12 to 3.14 points and windows below 80% from 13 of 79 to 8 of 79. The H15 miss-size rule returned 89.89% mean coverage, 3.10 points gap and 155.20 km loss. Its coverage-gap advantage over the original feedback was sensitive to which groups were included. Both methods missed severe windows. No download required for H15.
+
+For the next study, investigate the concentration of misses on day 120 with development cohorts. Freeze any shared, time-varying predictor before a fresh temporal and launch-group holdout. Require all predictor information to be available at forecast origin. Retain the current methods as controls and report sparse or missing windows. E06, G01/G02 and E10 remain open.
+
+
+## H16
+All commands use PYTHONPATH=.deps, single OMP and OpenBLAS threads, Agg, results/h16-v1. Fixed H14 learner seed 42, deterministic diagnostics.
+- H16a python -m research.h16_diagnose on H15 2025 scores and GFZ weather. Save diagnosis.csv and paired.csv before locking new test. Then screen fresh launches and staggered dates, calibrate, freeze, score, audit and document.
+- [x] H16a H15 day 120 median age 2.23 days in affected groups. 210 matched IDs at all three dates. H16b save archive counts via python -m research.h16_gap and freeze test in H16_PROTOCOL.md.
+- [x] H16b Verified archive thinning across H13-H15. H16c python -m research.h16 prepare on 2024/25 Space-Track files after freezing H16_PROTOCOL.md and h16_model.py. Use results/h16-v1/selected.json.
+- H16c While extraction runs, test the effect of changing only the H14 learner age input to 0.3 days in the four affected H15 groups with python -m research.h16_age. Save age.csv as a diagnostic.
+
+- H16b 2024 extraction verified.
+
+- H16b 2025 extraction verified.
+
+- H16b timing complete. Eligible groups ['delta77', 'cosmos1375', 'dmsp11', 'cosmos886', 'meteor8', 'meteor17', 'delta72', 'sl14_87', 'sl14_91'].
+- [x] H16c Nine groups qualified. Age-only substitution did not restore coverage. H16d run python -m research.h16 2024 and python -m research.h16_model with receipt checks.
+
+- H16 2024 delta77 scored 385 pairs.
+
+- H16 2024 cosmos1375 scored 437 pairs.
+
+- H16 2024 dmsp11 scored 255 pairs.
+
+- H16 2024 cosmos886 scored 370 pairs.
+
+- H16 2024 meteor8 scored 86 pairs.
+
+- H16 2024 meteor17 scored 79 pairs.
+
+- H16 2024 delta72 scored 243 pairs.
+
+- H16 2024 sl14_87 scored 167 pairs.
+
+- H16 2024 sl14_91 scored 243 pairs.
+- [x] H16d 2024 calibration saved. H16e freezing pooled factors and training hashes in freeze.json.
+
+- H16d Anchors and training sealed before 2025 scoring.
+- [x] H16e Freeze verified. H16f python -m research.h16 2025 then python -m research.h16_report.
+
+- H16 2025 delta77 scored 354 pairs.
+
+- H16 2025 cosmos1375 scored 441 pairs.
+
+- H16 2025 dmsp11 scored 223 pairs.
+
+- H16 2025 cosmos886 scored 368 pairs.
+
+- H16 2025 meteor8 scored 103 pairs.
+
+- H16 2025 meteor17 scored 96 pairs.
+
+- H16 2025 delta72 scored 244 pairs.
+
+- H16 2025 sl14_87 scored 173 pairs.
+
+- H16 2025 sl14_91 scored 244 pairs.
+- [x] H16f Scores saved. H16g replay and produce macro.csv and complete.json.
+
+- H16f Replayed 2265 comparisons for 2024.
+
+- H16f Replayed 2246 comparisons for 2025.
+- [x] H16g 4511 errors replayed and primary tables sealed. H16h python -m research.h16_timing for exploratory timing control using the geometric mean of the eight joint multipliers and seven circular shifts. Save sensitivity.csv. Then pytest and paper.
+- [x] H16h Two of seven shifts outperformed the aligned rule. H16i python -m pytest -q tests with output in results/h16-v1/tests.log. Then plot, manuscript, links and handoff.
+- [x] H16i 54 tests pass, one Astropy cache warning. H16j python -m research.h16_plot, write H16_RESULTS.md, update manuscript and run python -m research.verify_area2.
+
+- [x] H16j H16_RESULTS.md, README, manuscript section 21 and figure saved. Verified 314 local links and 11 notebook cells. Primary complete.json and replay.csv under results/h16-v1.
+
+## Current resume point after H16
+
+Read H16_PROTOCOL.md and H16_RESULTS.md. Retire all twelve H16 candidates for future unused-launch screens. Nine qualified. The shifted 2025 dates overlap prior 30-day intervals. Combined coverage 88.17%, gap 3.15 points. Solar alone minimized loss. Removing day 260 reversed the combined advantage. No causal attribution for the archive thinning.
+
+H17 proposed next. Check data/raw/space-track/tle2026.txt.zip for January through December 1 coverage. Verify clean weather coverage and extend from GFZ as needed in a versioned location. Freeze the H16 rules for a later-year test, retaining original feedback and a constant multiplier estimated in advance from H16. Reuse eligible cohorts for temporal transfer and label any additional unused launch screen separately. Preserve all receipts. E06, G01/G02 and E10 remain open.
+- H17a Check Space-Track annual availability and prepare an unsent bulk-data request for the H16 eligible cohort. Use results/h16-v1/members.csv and selected.json.
+- [x] H17a User could not locate 2026 in the annual folder. The listing was not independently readable. Space-Track documentation recommends bulk archives for many objects or long date ranges. Prepared results/h17-inputs/request.txt and norad-ids.txt for Contact Us, unsent. Verified H16 membership against freeze.json and selected 406 distinct IDs across nine eligible launches after excluding recorded decays before 2026. Actual 2026 availability remains unknown. Keep any subset export distinct from a complete annual ZIP. H17 temporal validation awaits an approved 2026 source. Existing project work can proceed independently.
+
+- [x] H17b Space-Track Contact Us routes questions about available ephemerides to SPOC.SPACE.CustomerService@spaceforce.mil. ODR covers information outside normal offerings or redistribution. Request remains unsent.
+- H17c Run python -m research.h17_diagnose on results/h16-v1 with .deps and single-thread OMP and OpenBLAS. Save results/h17-dev-v1/diagnosis.csv, paired.csv and weather.csv before model development. Then freeze a candidate, score additional dates, replay and document. 2026 pending.
+- [x] H17c 186 common IDs, 104 covered at day 260 versus 168 and 174 at adjacent dates. Prior flux trough and subsequent rebound. H17d lock three staggered 2025 schedules and a peak-to-recent solar adjustment before scoring. python -m research.h17 freeze then python -m research.h17 score.
+
+- H17d Model and schedules sealed. Next python -m research.h17 score.
+
+- H17e 2025 delta77 scored 1086 pairs.
+
+- H17e 2025 cosmos1375 scored 1312 pairs.
+
+- H17e 2025 dmsp11 scored 709 pairs.
+
+- H17e 2025 cosmos886 scored 1067 pairs.
+
+- H17e 2025 meteor8 scored 270 pairs.
+
+- H17e 2025 meteor17 scored 238 pairs.
+
+- H17e 2025 delta72 scored 723 pairs.
+
+- H17e 2025 sl14_87 scored 496 pairs.
+
+- H17e 2025 sl14_91 scored 716 pairs.
+- [x] H17e All nine score receipts present. H17f python -m research.h17 report for replay, per-schedule checkpoints and macro.csv. Resume same command.
+- H17f First report stopped before metrics due to duplicate group column. Preserved original code and receipt under results/h17-dev-v1. Renamed only the output launch identifier to launch and updated the script digest. Reusing score receipts.
+
+- H17f Schedule 25 complete with 2230 matched outcomes.
+
+- H17f Schedule 35 complete with 2212 matched outcomes.
+
+- H17f Schedule 45 complete with 2175 matched outcomes.
+- [x] H17f 6,617 predictions replayed. Peak rule affected day 265 only, gap 4.19 to 4.07 points with higher loss. H17g exploratory follow-up after seeing shifted results. Run python -m research.h17_learn. Fit one absolute-error boosting model on H14 and H15 2024 residuals relative to frozen H14 B-star learning. Include flux variation and fragment features. Bound multiplier to [0.5,2] relative to training median. Recalibrate with 2024 H16 geometry then apply original feedback and the fixed H16 mean multiplier. Evaluate the same dates plus the original day 260. Save learned/ results. Retain failures. No parameter search.
+- [x] H17g New learner worsened shifted gap to 5.76 points. Keep as negative result. H17h check weather through December 1 and prepare versioned inputs. Test model chronology and generate figure.
+- [x] H17h All 311 weather dates needed for H16-style 2026 origins available. No weather extension required. H17i create and rehearse 2026 scoring with python -m research.h17_transfer rehearse on 2025, freeze 2025 anchors, compare 2025 replay to H16 outputs. Future run requires 2026 archive.
+- [x] H17i All 2,246 H16 predictions reproduced across seven methods. Frozen 2025 anchors and constant in results/h17-transfer-v1/freeze.json. H17j python -m pytest -q tests, python -m research.h17_plot then manuscript and python -m research.verify_area2.
+
+- [x] H17j 56 tests passed with one Astropy cache warning. 330 local links verified and 11 notebook cells executed. Verified all development and schedule complete.json hashes and transfer inputs. Manuscript section 22, H17_RESULTS.md and figure ready. Contact draft updated, unsent.
+
+## Current resume point after H17 development
+
+H17 temporal test remains open. Read H17_RESULTS.md first. Existing weather is sufficient. Await standard January through December 1, 2026 TLE history for the 406 IDs. Confirm format and coverage before running. Keep a subset distinct from the annual archive, adapt its importer if needed. For an annual archive use data/raw/space-track/tle2026.txt.zip and python -m research.h17_transfer run with PYTHONPATH=.deps and OMP_NUM_THREADS=OPENBLAS_NUM_THREADS=1. Inspect results/h17-transfer-v1/inventory.csv, each timing status, replay and complete.json. Report any sparse dates and missing groups. Preserve the primary joint versus constant comparison in freeze.json. The rehearsal tested 2025 predictions only. No active commands.
+
+Development runs in results/h17-dev-v1 reused overlapping dates. Peak correction helped the diagnostic failure but triggered on one shifted date. Additional ML fit worsened shifted loss. Retain both findings. E06, G01/G02 and E10 remain open.
+
+## Pending work after H17
+- [x] E06 inventory rechecked. data/raw/zenodo-density-files.json lists an HDF5 file only. No independent density, mass or area readings for matched objects. ESA conjunction training rows cannot supply that anchor. Physical calibration remains open. No 2026 TLE archive.
+- G01 freeze G_PROTOCOL.md and python -m research.g_grid with .deps, single OMP and OpenBLAS threads. Use results/g-v1. Next G02 matched training, E10 checks, H18 uncertainty ML comparison. Preserve H17 inputs.
+
+- G01 inputs sealed. 240 fit, 48 validation, 72 reserved. Building the fixed 8-factor grid.
+- G01 grid ongoing. G02 code ready, waiting on grid-complete.json. E10 independent source verification during propagation. Check references 1, 2 and 8 and local reproduction environment.
+- E06 resumed after literature review. Published Table 1 of doi:10.1029/2025AV002079 supplies independent ratios for 12388, 14483, 23278. Run python -m research.g_anchor using 2025 zip, fixed monthly intervals, first two calibrate and last tests. Results in results/g-anchor-v1. Independent of G selection.
+
+- G01 grid.csv saved. Preparing held-out prefix features.
+
+- G01 complete. G02 run python -m research.g_fit for five paired seeds and frozen evaluation.
+
+- G02 context seed 0 complete, 120 epochs. results\g-v1\fit\context-0.pt
+
+- G02 context seed 1 complete, 120 epochs. results\g-v1\fit\context-1.pt
+
+- G02 context seed 2 complete, 120 epochs. results\g-v1\fit\context-2.pt
+
+- G02 context seed 3 complete, 120 epochs. results\g-v1\fit\context-3.pt
+
+- G02 context seed 4 complete, 120 epochs. results\g-v1\fit\context-4.pt
+
+- G02 full seed 0 complete, 120 epochs. results\g-v1\fit\full-0.pt
+
+- G02 full seed 1 complete, 120 epochs. results\g-v1\fit\full-1.pt
+
+- G02 full seed 2 complete, 120 epochs. results\g-v1\fit\full-2.pt
+
+- G02 full seed 3 complete, 120 epochs. results\g-v1\fit\full-3.pt
+
+- G02 full seed 4 complete, 120 epochs. results\g-v1\fit\full-4.pt
+
+- G02 decisions frozen. Scalar 4.0x. Evaluating 72 reserved IDs.
+- E10 reproducibility: create isolated .repro-g environment using python -m venv .repro-g, install requirements-research.txt, run tests and H17 rehearsal without .deps.
+
+- E06 sphere check complete. 12 windows, medians {'factor': 0.6798135637995182, 'original_abs_m': 334.0031791146316, 'adjusted_abs_m': 69.99197931186183}.
+
+- G02 complete. Check summary.csv, individual.csv, choices.csv and training.csv.
+- [x] G02 full 202.25 km vs 260.88 km scalar and 92.70 km SGP4. E06 same-period factor available. Run python -m research.g_audit to check lagged reference and clipping, verify grid receipts. H18 next.
+- [x] G02 audit verified 10 model weights and 72 reserved decisions. E06 lagged scale improved 6 of 11 intervals. H18 run python -m research.h18 with .deps and one OMP/BLAS thread, results/h18-v1. Compare new model to frozen 1.093159 on shifted schedules and additional dates. E10 pip retry still installing.
+
+- H18 direct learner fitted. Scoring day 50 schedule using cached H16 tracks.
+
+- H17e 2025 delta77 scored 335 pairs.
+
+- H17e 2025 cosmos1375 scored 416 pairs.
+
+- H17e 2025 dmsp11 scored 207 pairs.
+
+- H17e 2025 cosmos886 scored 333 pairs.
+
+- H17e 2025 meteor8 scored 67 pairs.
+
+- H17e 2025 meteor17 scored 60 pairs.
+
+- H17e 2025 delta72 scored 223 pairs.
+
+- H17e 2025 sl14_87 scored 146 pairs.
+
+- H17e 2025 sl14_91 scored 225 pairs.
+
+- H18 schedule 50 saved, 2012 pairs.
+
+- H18 schedule 25 saved, 2230 pairs.
+
+- H18 schedule 35 saved, 2212 pairs.
+
+- H18 schedule 45 saved, 2175 pairs.
+
+- [x] H18 four schedules saved and primary 2012 errors replayed. H17e log entries after H18 training are the shared scoring routine on H18. E10 isolated install succeeded. Run .repro-g/Scripts/python.exe -m pytest -q tests and -m research.h17_transfer rehearse without .deps. H18 paired audit next.
+- [x] E10 second local install passed 56 tests and reproduced H16 seven-method predictions exactly. H18 audit python -m research.h18_audit using seed 42, repeat independently with .repro-g, verify primary and development metrics, dates and plot.
+- [x] H18 audit reduced mean loss in 9/9 groups and all single-date omissions. Isolated refit and bootstrap exactly reproduced. G02 sensitivity: selecting by training mean of cloud medians favors 8x. Run python -m research.g_sensitivity on the same 72 IDs and keep primary unchanged.
+
+- G02 alternative scalar 8.0x mean of medians 221.956 km.
+- [x] G02 stronger 8x control 221.96 km. H18 next freeze independent companion using python -m research.h18_transfer rehearse. Keep H17 protocol fixed. E10 paper and source ledger follow.
+- [x] H18 transfer rehearsal exactly reproduced 2012 blend predictions. Write G_RESULTS.md, H18_RESULTS.md, E10 verification notes and manuscript. Check source references, run python -m research.verify_area2 and tests.
+- [x] E10 source ledger and revised manuscript saved. Run python -m research.verify_area2 and python -m pytest -q tests for closing checks.
+
+- [x] Final checks. 353 local documentation links verified, 11 review notebook cells executed, 56 tests passed in each installation. Nonfatal Astropy cache warning. No commands running.
+
+## Current resume point after H18
+
+Read H18_RESULTS.md, G_RESULTS.md and E10_REVIEW.md. Preserve results/g-v1, results/g-anchor-v1, results/h18-v1 and all H17 receipts. G01/G02 complete on 72 within-cloud reserved IDs. H18 blend reduced primary loss 13.2% and development loss 6.6%, with worse average absolute coverage gaps. Do not claim improved calibration or new-year generalization. The fixed 1.093159 control and H16 comparison remain frozen.
+
+1. H17 awaits 2026 TLE records. For an approved full archive check data/raw/space-track/tle2026.txt.zip for January through December 1. Treat any 406-ID subset as a separate input and adapt ingestion explicitly. Review H17_RESULTS.md. Use PYTHONPATH=.deps, OMP_NUM_THREADS=OPENBLAS_NUM_THREADS=1, MPLBACKEND=Agg. Run python -m research.h17_transfer run first, verify inventory, raw replay, missing windows and complete.json.
+2. Only after that run python -m research.h18_transfer run. Check results/h18-v1/transfer/complete.json and report blend versus fixed loss and coverage alongside H17. This additional comparison was frozen before the 2026 outcomes. Rehearsal on 2025 passed.
+3. E06 still needs measured sizes or a validated mapping to a size-dependent prior and independent matched density or precise tracking for the debris clouds. Preserve same-period versus lagged scale limitations. E10 team review, venue selection and authorized college Planner changes or submission remain with authors. No message or external submission was sent. A fresh-event encoder test would need a genuinely unexamined cohort.
+
+## H19 coverage reliability
+- [x] H19a Rechecked H18 receipts and raw directory. 2026 archive absent. Prior blend passed loss comparison but had larger absolute group gap.
+- [x] H19b Fix H19_PROTOCOL.md before evaluating calibration changes. Run python -m research.h19 with .deps, single OMP and OpenBLAS threads, Agg, output results/h19-v1. Reuse H18 and H17 receipts; score additional day-30 and day-40 schedules, then audit and document.
+
+- H17e 2025 delta77 scored 679 pairs.
+
+- H17e 2025 cosmos1375 scored 863 pairs.
+
+- H17e 2025 dmsp11 scored 441 pairs.
+
+- H17e 2025 cosmos886 scored 704 pairs.
+
+- H17e 2025 meteor8 scored 134 pairs.
+
+- H17e 2025 meteor17 scored 113 pairs.
+
+- H17e 2025 delta72 scored 455 pairs.
+
+- H17e 2025 sl14_87 scored 305 pairs.
+
+- H17e 2025 sl14_91 scored 468 pairs.
+
+- H18 schedule 30 saved, 2123 pairs.
+
+- H18 schedule 40 saved, 2039 pairs.
+
+- H19 schedule 30 calibration saved (2123 matched rows).
+
+- H19 schedule 40 calibration saved (2039 matched rows).
+
+- H19 schedule 50 calibration saved (2012 matched rows).
+
+- H19 schedule 25 calibration saved (2230 matched rows).
+
+- H19 schedule 35 calibration saved (2212 matched rows).
+
+- H19 schedule 45 calibration saved (2175 matched rows).
+- [x] H19b Replayed 4,162 new matches. Signed calibration widened absolute gap and increased loss beyond fixed. Fallback retained loss gain, but gap grew.
+- [x] H19c Exploratory after H19b. Run python -m research.h19_guard on the same six schedules. Test a fixed 15% lower bound relative to the fixed control, two-sided bounds [0.85,1.15] and geometric pooling with 25% weight on fixed. Primary descriptive candidate uses two-sided bounds. Report all outcomes using the H19 metrics and scope. No search over limits or weights.
+- [x] H19c Lower bound met the objectives on both pooled sets. Two-sided bounds met them on the additional schedules, with more low windows on earlier ones. H19d audit and freeze exploratory floor for 2026 using python -m research.h19_transfer rehearse. Then full suite and manuscript.
+- [x] H19d Floor replayed exactly on 4,162 cached rows and frozen as an additional 2026 comparison. 58 tests passed. H19e documentation, manuscript, link and receipt audit.
+
+- [x] H19e H19_RESULTS.md, README and manuscript section 25 updated. Verified 363 local links, executed 11 notebook cells, verified stored hashes and all embargo ledgers. No active commands.
+
+## Current resume point after H19
+
+Read H19_RESULTS.md and H19_PROTOCOL.md. H19 development complete. The chronology-based adjustments did not meet the objective. The exploratory floor max(blend, 0.85 times fixed) reduced gap and severe misses across pooled sets while preserving 3.1% and 6.3% lower loss than fixed. It gave up some of the blend's loss gain and did not improve calibration on every schedule. Preserve all comparisons.
+
+Await verified 2026 history for the same 406 objects and confirm matching and input format. See H17_RESULTS.md. Under PYTHONPATH=.deps with single BLAS and OMP threads, run python -m research.h17_transfer run, then python -m research.h18_transfer run, then python -m research.h19_transfer run. The H19 companion is frozen in results/h19-v1/transfer/inputs.json. Audit each completion receipt and report fixed, blend and floor with gaps, loss, worst-window coverage, and sub-80% windows. Keep E06 and E10 dependencies from the H18 checkpoint.
+
+## H20 | Unused launch groups
+- [x] H20a Checked H19 handoff, prior launches, available archive counts and frozen H19 floor. No 2026 archive. Locked H20_PROTOCOL.md before screening smaller groups.
+- H20b Run python -m research.h20 prepare with PYTHONPATH=.deps, single OMP/BLAS threads, Agg. Preserve results/h20-v1. Next score 2024, freeze model, score 2025, replay, evaluate both schedules and audit.
+
+- H20b 2024 extraction verified.
+
+- H20b 2025 extraction verified.
+
+- H20b timing complete. Eligible groups ['titan68', 'titan65', 'cosmos397', 'delta75', 'sl14_78', 'cosmos249', 'cosmos252', 'ariane86'].
+- [x] H20b Eight of 21 groups passed. H20c run python -m research.h20 2024 then python -m research.h20_report freeze. Resume same commands on interruption.
+
+- H20 2024 titan68 scored 159 pairs.
+
+- H20 2024 titan65 scored 248 pairs.
+
+- H20 2024 cosmos397 scored 240 pairs.
+
+- H20 2024 delta75 scored 232 pairs.
+
+- H20 2024 sl14_78 scored 181 pairs.
+
+- H20 2024 cosmos249 scored 189 pairs.
+
+- H20 2024 cosmos252 scored 182 pairs.
+
+- H20 2024 ariane86 scored 165 pairs.
+- [x] H20c Calibration saved. H20d verify IDs and freeze model inputs.
+
+- H20d Verified disjoint training IDs and sealed 2024 calibration. Next python -m research.h20 2025.
+- [x] H20d Frozen. H20e python -m research.h20 2025 then python -m research.h20_report report.
+
+- H20 2025 titan68 scored 325 pairs.
+
+- H20 2025 titan65 scored 473 pairs.
+
+- H20 2025 cosmos397 scored 463 pairs.
+
+- H20 2025 delta75 scored 460 pairs.
+
+- H20 2025 sl14_78 scored 330 pairs.
+
+- H20 2025 cosmos249 scored 355 pairs.
+
+- H20 2025 cosmos252 scored 329 pairs.
+
+- H20 2025 ariane86 scored 284 pairs.
+- [x] H20e Scores saved. H20f replay and H20g comparison underway.
+
+- H20f Replayed 1596 discrepancies for 2024.
+
+- H20f Replayed 3019 discrepancies for 2025.
+
+- H18 schedule 20 saved, 1545 pairs.
+
+- H20g Schedule 20 complete with 384 method-window rows.
+
+- H18 schedule 40 saved, 1474 pairs.
+
+- H20g Schedule 40 complete with 384 method-window rows.
+- [x] H20f/g Raw replay verified 1,596 calibration and 3,019 test comparisons. Floor mean minimum 60.73%, solar-adjusted floor 62.84%, fixed 63.38%. Primary candidate passed against floor and fixed loss. Day 260 still critical.
+- H20h Exploratory after inspecting results. Combine H17 peak factor with H20 solar correction, testing both 85% and 95% floors and the 95% solar-only control. No adjustment of coefficients. Cross-check the same rules on the six older H19 schedules. Run python -m research.h20_stress and retain all comparisons, including worst-window counts and dates outside day 260.
+- [x] H20h Peak85 improved H20 minima but needs date sensitivity and held-out evaluation. Solar95 improved minima across both sets. H20i freeze companion via python -m research.h20_transfer rehearse then run tests. Future H20 transfer reads H19 transfer only after H17-H19 completion.
+- H20i Rehearsal detected differing CSV group order. Align by launch, object and day before comparing predicted radii. Titan 1968 is high-altitude, include leave-out check.
+- [x] H20i Rehearsal passed. H20j python -m pytest -q tests, manuscript and link audit.
+
+- [x] H20j 58 tests passed with one Astropy cache warning. 376 documentation links checked, 11 notebook cells executed. Updated README, manuscript section 26, H20_RESULTS.md and coverage figure. No commands running.
+
+## Current resume point after H20
+
+Read H20_RESULTS.md. Retire all 21 H20 candidates from future unused-launch screens. Eight qualified under the 20-ID rule, three under 30. The 85% floor plus solar adjustment met the prespecified objectives against H19 floor minimum and fixed loss. The exploratory 95% floor plus solar adjustment exceeded fixed mean minimum and lowered loss on both pooled sets. Peak protection depended heavily on day 260. No later-year outcome is available.
+
+Await approved 2026 data for the previously requested 406 IDs. See H17_RESULTS.md for input handling. Run python -m research.h17_transfer run then research.h18_transfer run, research.h19_transfer run and research.h20_transfer run as Python modules in that order, with .deps, single OMP/BLAS threads and Agg. Verify each inventory, score, missingness and completion receipt before advancing. H20 transfer is a supplemental test on the nine H16 groups. E06 and E10 dependencies in the H18 checkpoint remain open.
+
+## H21 solar-adjusted 95% radius floor
+- [x] H21a Verified prior prediction hashes and saved results/h21-v1/audit.csv via python -m research.h21_audit. Peak recovered 53 misses on day 260 and 22 elsewhere, increasing loss on four of five other triggers. 2026 archive still absent.
+- [x] H21b Freeze a bounded alternative and new schedules before scoring.
+- [x] H21c Score H20 then H16 with replay and per-start checkpoints.
+- [x] H21d Compare outside peak period, full schedules and sensitivity.
+- [x] H21e Rehearse transfer, test and document.
+- [x] H21b Sealed H21_PROTOCOL.md and both cohorts with python -m research.h21 freeze. Run python -m research.h21 H20 then H16. H17e and H18 entries below are reused checkpoint writers under H21.
+
+- H17e 2025 titan68 scored 647 pairs.
+
+- H17e 2025 titan65 scored 947 pairs.
+
+- H17e 2025 cosmos397 scored 934 pairs.
+
+- H17e 2025 delta75 scored 897 pairs.
+
+- H17e 2025 sl14_78 scored 678 pairs.
+
+- H17e 2025 cosmos249 scored 722 pairs.
+
+- H17e 2025 cosmos252 scored 650 pairs.
+
+- H17e 2025 ariane86 scored 557 pairs.
+
+- H18 schedule 22 saved, 1539 pairs.
+
+- H18 schedule 32 saved, 1522 pairs.
+
+- H18 schedule 42 saved, 1473 pairs.
+
+- H18 schedule 48 saved, 1498 pairs.
+
+- H21c H20 complete, replay {'year': 2025, 'pairs': 6032, 'max_error_difference_km': 1.8189894035458565e-12}. All four schedules cached.
+
+- H17e 2025 delta77 scored 1387 pairs.
+
+- H17e 2025 cosmos1375 scored 1750 pairs.
+
+- H17e 2025 dmsp11 scored 909 pairs.
+
+- H17e 2025 cosmos886 scored 1407 pairs.
+
+- H17e 2025 meteor8 scored 286 pairs.
+
+- H17e 2025 meteor17 scored 290 pairs.
+
+- H17e 2025 delta72 scored 950 pairs.
+
+- H17e 2025 sl14_87 scored 614 pairs.
+
+- H17e 2025 sl14_91 scored 950 pairs.
+
+- H18 schedule 22 saved, 2240 pairs.
+
+- H18 schedule 32 saved, 2133 pairs.
+
+- H18 schedule 42 saved, 2085 pairs.
+
+- H18 schedule 48 saved, 2085 pairs.
+
+- H21c H16 complete, replay {'year': 2025, 'pairs': 8543, 'max_error_difference_km': 1.8189894035458565e-12}. All four schedules cached.
+- [x] H21c Replayed all 14,575 historical comparisons to within 2e-12 km. Next python -m research.h21_report.
+- [x] H21d Primary passed both cohorts. Outside 240-280 minimum gains 1.50 and 0.62 points vs solar95, but higher loss vs solar95 and worse late loss vs fixed. Saved macro, windows, predictions, availability and omissions. Diagnose by date before any further development.
+- [x] H21d.1 Sealed H21_FOLLOWUP.md after providing the required audit copy. Use python -m research.h21_gate with arguments H20, H16, report in sequence. Post hoc gate based on flux strength. Reused H17e/H18 and H21c log names below refer to results/h21-v1/gate (three schedules).
+
+- H17e 2025 titan68 scored 482 pairs.
+
+- H17e 2025 titan65 scored 709 pairs.
+
+- H17e 2025 cosmos397 scored 684 pairs.
+
+- H17e 2025 delta75 scored 661 pairs.
+
+- H17e 2025 sl14_78 scored 518 pairs.
+
+- H17e 2025 cosmos249 scored 528 pairs.
+
+- H17e 2025 cosmos252 scored 491 pairs.
+
+- H17e 2025 ariane86 scored 412 pairs.
+
+- H18 schedule 27 saved, 1537 pairs.
+
+- H18 schedule 37 saved, 1499 pairs.
+
+- H18 schedule 47 saved, 1449 pairs.
+
+- H21c H20 complete, replay {'year': 2025, 'pairs': 4485, 'max_error_difference_km': 1.8189894035458565e-12}. All four schedules cached.
+
+- H21 follow-up H20 starts 27, 37, 47 saved.
+
+- H17e 2025 delta77 scored 1064 pairs.
+
+- H17e 2025 cosmos1375 scored 1302 pairs.
+
+- H17e 2025 dmsp11 scored 673 pairs.
+
+- H17e 2025 cosmos886 scored 1030 pairs.
+
+- H17e 2025 meteor8 scored 238 pairs.
+
+- H17e 2025 meteor17 scored 220 pairs.
+
+- H17e 2025 delta72 scored 703 pairs.
+
+- H17e 2025 sl14_87 scored 463 pairs.
+
+- H17e 2025 sl14_91 scored 706 pairs.
+
+- H18 schedule 27 saved, 2199 pairs.
+
+- H18 schedule 37 saved, 2144 pairs.
+
+- H18 schedule 47 saved, 2056 pairs.
+
+- H21c H16 complete, replay {'year': 2025, 'pairs': 6399, 'max_error_difference_km': 1.8189894035458565e-12}. All four schedules cached.
+
+- H21 follow-up H16 starts 27, 37, 47 saved.
+- [x] H21d.2 Replayed 10,884 additional comparisons (three starts per cohort). Gate failed late loss against bounded for H16. Bounded beat solar95 minimum and fixed loss outside the peak on both. Investigate zero coverage. H21e initial tests 61 passed, one exact float equality differed by 3e-14. Changed cap test to absolute tolerance 1e-12.
+- [x] H21e.1 62 tests passed, Astropy cache warning. Day 317 titan65 missed all 30. Removing start 37 reverses H16 follow-up loss advantage by 0.066 km. Check lagged weather and preserve diagnostics before rehearsal.
+- [x] H21e.2 Saved post hoc stress and weather diagnostics via python -m research.h21_diagnostics. Lagged Ap + solar rise recovered 4/30 Titan 65 cases. Of six changed dates, only two improved loss. Keep exploratory.
+- [x] H21e.3 Sealed python -m research.h21_transfer rehearse after 25,459 historical matches plus 8 weather checks. Actual 2026 TLEs still pending.
+- [x] H21e.4 63 tests passed including lagged Ap and clock tests, one Astropy cache warning. Saved dates.png and dates.svg.
+- [x] H21e.5 Updated H21_RESULTS.md, README and PAPER_DRAFT section 27. Verified 385 links and 11 review notebook code cells. H21 output receipts are local files.
+
+## Current resume point after H21
+
+Read H21_RESULTS.md and H17_RESULTS.md. Keep all historical results. The initial H21 experiment used four starts, the gate follow-up used three (ignore inherited four-schedule log wording in that follow-up). Bounded met both outside-period objectives but has unresolved individual failures. The absolute-flux gate failed its joint objective. The stress rule is exploratory. No confirmation from a later year yet.
+
+- [ ] When approved 2026 TLEs arrive for the 406 H16 IDs, follow H17 input checks. Run python -m research.h17_transfer run then h18_transfer, h19_transfer, h20_transfer and h21_transfer with the same module prefix and run argument, one at a time. Check inventory, missingness and receipts before advancing. Use H21_RESULTS.md environment settings. Never overwrite a failed seal.
+- [x] H22 historical audit, separate rules and supplemental late schedules completed below.
+- [ ] Keep E06 and E10 dependencies in the H18 checkpoint open.
+
+## H22 | Origin-time reliability
+- [x] H22a Traced calendar_data.sample, rolling_sgp4.inputs and sgp4_states.features. Eligible age 0-3 days, 14-day B-star history and 30 +/-3 day propagation ending at origin. No future weather or target state in proposed adjustment. 2026 archive absent.
+- [x] H22b Audit matched and missing rows across 56 dates, compare both failures.
+- [x] H22c Freeze training, controls, shifted tests and future dates.
+- [x] H22d Score and replay. Assess failures, ablations and loss tradeoffs.
+- [x] H22e Verify, document and hand off.
+- [x] H22b Verified 25,459 joins, matching ages and baseline errors. python -m research.h22_audit saved windows and availability. Day 317 median signed B-star revision +0.614 vs 0 elsewhere. Day 122 -0.013 with fresher observations. Median hindcast errors 99/137 km vs 134 km elsewhere. Next test different mechanisms.
+
+- H22 history results\h22-v1\history/H20 verified 10517 prefix rows.
+
+- H22 history results\h22-v1\history/H16 verified 14942 prefix rows.
+- [x] H22b.2 python -m research.h22_history replayed available 30-day historical errors and added seven-day errors, 28-day revisions and B-star perturbation estimates using only prior elements. Titan 65 day 317 median 7-day mismatch +0.474, day 122 -0.108. 28-day comparison also quiet on 122.
+
+- H22c Sealed protocol, model and shifted schedules. Next python -m research.h22 train.
+
+- H22c 2024 titan68 saved 1122 labels.
+
+- H22c 2024 titan65 saved 1834 labels.
+
+- H22c 2024 cosmos397 saved 1748 labels.
+
+- H22c 2024 delta75 saved 1702 labels.
+
+- H22c 2024 sl14_78 saved 1314 labels.
+
+- H22c 2024 cosmos249 saved 1433 labels.
+
+- H22c 2024 cosmos252 saved 1324 labels.
+
+- H22c 2024 ariane86 saved 1209 labels.
+
+- H22c 2024 delta77 saved 2794 labels.
+
+- H22c 2024 cosmos1375 saved 3241 labels.
+
+- H22c 2024 dmsp11 saved 1887 labels.
+
+- H22c 2024 cosmos886 saved 2768 labels.
+
+- H22c 2024 meteor8 saved 607 labels.
+
+- H22c 2024 meteor17 saved 642 labels.
+
+- H22c 2024 delta72 saved 1814 labels.
+
+- H22c 2024 sl14_87 saved 1222 labels.
+
+- H22c 2024 sl14_91 saved 1789 labels.
+
+- H22c Trained 5 models. {'n': 28450, 'latest': 1734805939.235904, 'days': [35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190, 195, 200, 205, 210, 215, 220, 225, 230, 235, 240, 245, 250, 255, 260, 265, 270, 275, 280, 285, 290, 295, 300, 305, 310, 315, 320, 325]}
+- [x] H22c 28,450 matched 2024 training rows for 17 groups. H17e, H18, H21c entries below belong to H22 shifted replay. Resume python -m research.h22 H20 then H16 if interrupted. Run python -m research.h22_report development and shifted.
+
+- H17e 2025 titan68 scored 620 pairs.
+
+- H17e 2025 titan65 scored 949 pairs.
+
+- H17e 2025 cosmos397 scored 919 pairs.
+
+- H17e 2025 delta75 scored 903 pairs.
+
+- H17e 2025 sl14_78 scored 684 pairs.
+
+- H17e 2025 cosmos249 scored 711 pairs.
+
+- H17e 2025 cosmos252 scored 647 pairs.
+
+- H17e 2025 ariane86 scored 548 pairs.
+
+- H18 schedule 24 saved, 1522 pairs.
+
+- H18 schedule 34 saved, 1516 pairs.
+
+- H18 schedule 44 saved, 1519 pairs.
+
+- H18 schedule 49 saved, 1424 pairs.
+
+- H21c H20 complete, replay {'year': 2025, 'pairs': 5981, 'max_error_difference_km': 1.8189894035458565e-12}. All four schedules cached.
+
+- H22 history results\h22-v1\shifted\history/H20 verified 5981 prefix rows.
+
+- H22d H20 shifted forecasts, replay and history saved.
+
+- H22d development 25459 comparisons and ablations sealed.
+
+- H17e 2025 delta77 scored 1396 pairs.
+
+- H17e 2025 cosmos1375 scored 1716 pairs.
+
+- H17e 2025 dmsp11 scored 918 pairs.
+
+- H17e 2025 cosmos886 scored 1399 pairs.
+
+- H17e 2025 meteor8 scored 301 pairs.
+
+- H17e 2025 meteor17 scored 272 pairs.
+
+- H17e 2025 delta72 scored 930 pairs.
+
+- H17e 2025 sl14_87 scored 623 pairs.
+
+- H17e 2025 sl14_91 scored 926 pairs.
+
+- H18 schedule 24 saved, 2221 pairs.
+
+- H18 schedule 34 saved, 2181 pairs.
+
+- H18 schedule 44 saved, 2112 pairs.
+
+- H18 schedule 49 saved, 1967 pairs.
+
+- H21c H16 complete, replay {'year': 2025, 'pairs': 8481, 'max_error_difference_km': 1.8189894035458565e-12}. All four schedules cached.
+
+- H22 history results\h22-v1\shifted\history/H16 verified 8481 prefix rows.
+
+- H22d H16 shifted forecasts, replay and history saved.
+- [x] H22d.1 Replayed 14,462 shifted pairs. Development guard recovered both failures partially. Standalone tree lower loss, base guard surprisingly competitive. Before reading shifted outcomes add separate post hoc comparison of direct ablations, dense vs sparse training and direct + shock.
+
+- H22d.2 Direct controls frozen before reading shifted metrics.
+
+- H22d shifted 14462 comparisons and ablations sealed.
+
+- H22d development 25459 comparisons and ablations sealed.
+
+- H22 standalone controls saved for development.
+
+- H22d shifted 14462 comparisons and ablations sealed.
+
+- H22 standalone controls saved for shifted.
+- [x] H22d.3 Shifted primary guard passed both criteria even deleting any single start or launch. H16 minimum 70.94 to 80.03%, H20 66.77 to 78.50%. Coverage about 94.5%, wider than target. Standalone learner loss 100.20 and 93.23 km.
+- [x] H22d.4 Direct controls saved. Dense 28,450 vs sparse 3,861 labels. Removing revisions or history worsened direct loss on both pools, removing age mixed. Reinforced day 317 coverage 90.32%, Titan 65 24/30. Simpler direct base achieved stronger minima but wider radii.
+
+- H22e Reproduced 4229 weather-free historical rows on starts 37 and 42.
+- [x] H22e.1 Supplemental rehearsal reproduced 4,229 matches on starts 37 and 42. 2026 weather ends October 31. This direct-only supplemental path uses no weather. Found a potential timestamp type mismatch in the pending primary transfer, add an end-to-end primary rehearsal before handoff.
+
+- H22e Primary transfer replayed 2221 joins and forecasts.
+
+- H22e Reproduced 4229 weather-free historical rows on starts 37 and 42.
+- [x] H22e.2 transfer-v2/inputs.json is authoritative. Original supplemental-only rehearsal source archived under transfer/. Fixed timestamp representation, verified 2,221 primary and 4,229 supplemental predictions.
+- [x] H22e.3 67 tests passed including future-epoch isolation, missing history, age, guard bounds and ablation inputs. One Astropy cache warning. Next cross-check 2024 training labels and build paper table.
+- [x] H22e.4 python -m research.h22_summary reproduced 3,861 training labels within 2e-12 km, checked identical direct and primary standalone predictions, saved comparison and failure tables plus PNG/SVG.
+- [x] H22e.5 Updated H22_RESULTS.md, README.md and PAPER_DRAFT.md section 28. Verified 398 local links and executed all 11 review notebook code cells.
+
+## Current resume point after H22
+
+Read H22_RESULTS.md and H17_RESULTS.md. Preserve H22 evidence and transfer-v2 inputs. Guard lowered loss and improved minima in both shifted cohorts but overcovered late dates. Dense standalone models reduced loss further. The simple control achieved stronger minima with wider radii. Day 122 cause unresolved. Never interpret shifted dates as independent years.
+
+- [ ] Once the approved annual 2026 archive arrives for the H16 cohort, follow H17 input checks then run python -m research.h17_transfer run, followed by h18_transfer, h19_transfer, h20_transfer, h21_transfer, h22_transfer in that order with the same research prefix and run argument. Check receipts and missingness after each. Then python -m research.h22_transfer supplement for offsets 122 and 317. Check label completeness through offset 353. No additional weather file needed. See H22_RESULTS.md for environment and resume commands.
+- [x] H23 tested training density and launch familiarity, date-balanced sampling, past-only scaling and uncertainty reduction. H22 preserved.
+- [ ] E06 and E10 dependencies from H18 remain open.
+
+## H23 | Transfer to unfamiliar launch groups
+- [x] H23a Read H22/H17 handoff. 2026 annual archive absent. Located 2025 elements for H12–H15. These groups appeared in prior research but can test H22 standalone trees trained only on H16/H20. H21 is not a clean comparator for these groups.
+- [x] H23b Verify launch and object separation and freeze folds.
+- [x] H23c Freeze past-only calibration, controls and evaluation. Run folds with checkpoints.
+- [x] H23d Score additional launch groups and check failure dates, coverage, size and loss.
+- [x] H23e Verify, document and record next steps.
+
+- H23b Sealed 45 disjoint launches, 8133 unique member IDs. 28 external groups.
+
+- H23c Protocol, sources, model and policies sealed. Run python -m research.h23 folds then external.
+
+- H23c 0 fit on 22786 pairs. Past width factor 0.8974.
+
+- H23c 1 fit on 20735 pairs. Past width factor 0.9339.
+
+- H23c 2 fit on 24886 pairs. Past width factor 0.9336.
+
+- H23c 3 fit on 23312 pairs. Past width factor 0.9163.
+
+- H23c 4 fit on 22081 pairs. Past width factor 0.8972.
+
+- H23 H20/titan68 cached 937 pairs.
+
+- H23 H20/titan65 cached 1415 pairs.
+
+- H23 H20/cosmos397 cached 1379 pairs.
+
+- H23 H20/delta75 cached 1348 pairs.
+
+- H23 H20/sl14_78 cached 1021 pairs.
+
+- H23 H20/cosmos249 cached 1064 pairs.
+
+- H23 H20/cosmos252 cached 969 pairs.
+
+- H23 H20/ariane86 cached 820 pairs.
+
+- H23 H16/delta77 cached 2091 pairs.
+
+- H23 H16/cosmos1375 cached 2583 pairs.
+
+- H23 H16/dmsp11 cached 1356 pairs.
+
+- H23 H16/cosmos886 cached 2098 pairs.
+
+- H23 H16/meteor8 cached 436 pairs.
+
+- H23 H16/meteor17 cached 416 pairs.
+
+- H23 H16/delta72 cached 1405 pairs.
+
+- H23 H16/sl14_87 cached 925 pairs.
+
+- H23 H16/sl14_91 cached 1400 pairs.
+
+- H23 0 predictions and checksums complete.
+
+- H23 1 predictions and checksums complete.
+
+- H23 2 predictions and checksums complete.
+
+- H23 3 predictions and checksums complete.
+
+- H23 4 predictions and checksums complete.
+
+- H23 folds report sealed. 21663 matches, 0 empty windows.
+
+- H23c external fit on 28450 pairs. Past width factor 0.9184.
+
+- H23 H12/sl14 cached 3536 pairs.
+
+- H23 H12/centaur cached 1945 pairs.
+
+- H23 H12/amc14 cached 1257 pairs.
+- [x] H23c Five folds and 21,663 held matches complete. Pooled guard mean minimum 78.71% vs 77.23%, loss 98.18 vs 100.75 but only 0.03% smaller radius. Uniform reduction cost 2.27 points. External scoring in progress. Next diagnose size by predicted radius on folds only.
+
+- H23 H13/agena cached 9983 pairs.
+
+- H23 H13/delta cached 7874 pairs.
+
+- H23 H13/sl16 cached 5809 pairs.
+
+- H23d.1 Sealed secondary taper before reading external results.
+
+- H23 H13/ablestar cached 7691 pairs.
+
+- H23 H13/centaur14 cached 974 pairs.
+
+- H23 H13/ariane cached 970 pairs.
+
+- H23 H13/pegasus cached 1751 pairs.
+
+- H23d.2 folds taper and flat comparison sealed.
+
+- H23 H14/ops cached 3878 pairs.
+
+- H23 H14/delta73 cached 7377 pairs.
+
+- H23 H14/thorad cached 5112 pairs.
+
+- H23 H14/cz4 cached 4997 pairs.
+
+- H23 H14/sl8 cached 3738 pairs.
+
+- H23 H14/cosmos970 cached 3038 pairs.
+
+- H23 H14/titan cached 793 pairs.
+- [x] H23d.3 Taper on folds reduced mean radius 3.33% and loss 4.27 km, mean minimum fell 0.13 percentage points, sub-80 windows rose from 57 to 63. Evaluate half of this taper as a coverage-first compromise, preserve original tests. External feature extraction ongoing.
+
+- H23 H14/sl16b cached 1524 pairs.
+
+- H23 H15/delta76 cached 6190 pairs.
+
+- H23 H15/delta78 cached 5341 pairs.
+
+- H23 H15/cosmos1823 cached 1874 pairs.
+
+- H23 H15/cz4_90 cached 2853 pairs.
+
+- H23 H15/nimbus cached 2218 pairs.
+
+- H23 H15/cosmos2499 cached 622 pairs.
+
+- H23 H15/pslv cached 1159 pairs.
+
+- H23 H15/agena69 cached 2543 pairs.
+
+- H23 H15/cosmos839 cached 2372 pairs.
+
+- H23 H15/cz3c cached 722 pairs.
+
+- H23 external predictions and checksums complete.
+
+- H23d.4 Locked 50% taper sensitivity before reading external scores.
+
+- H23 external report sealed. 98141 matches, 0 empty windows.
+
+- H23d.5 folds halfway sensitivity saved.
+
+- H23d.2 external taper and flat comparison sealed.
+
+- H23d.5 external halfway sensitivity saved.
+
+- H23 verification H20 replayed 8953 pairs.
+
+- H23 verification H16 replayed 12710 pairs.
+
+- H23 verification H12 replayed 6738 pairs.
+
+- H23 verification H13 replayed 35052 pairs.
+
+- H23 verification H14 replayed 30457 pairs.
+
+- H23 verification H15 replayed 25894 pairs.
+- [x] H23d.6 External 98,141 total matches. Primary pool minimum 76.34 vs 75.30%, radius 918 vs 938 km, but coverage 89.62% and loss worse by 0.85 km. Failed joint target. Investigate poor transfer using orbital regimes and historical error scales, keep exploratory results separate.
+- [x] H23d.7 Independently replayed all 119,804 forecast errors within 4e-12 km. Half taper reduced external coverage to 89.26%. High eccentricity (e>0.1) accounted for only 24/3861 sparse source cases vs 1417/17865 additional. Next exploratory broader training with whole-cohort exclusions.
+
+- H23d.8 Sealed exploratory augmentation before broad model fitting.
+
+- H23 broad H12 historical features complete.
+
+- H23 broad H13 historical features complete.
+
+- H23 broad H14 historical features complete.
+
+- H23 broad H15 historical features complete.
+
+- H23 broad fit excluding 0, 40651 rows.
+
+- H23 broad fit excluding 1, 38600 rows.
+
+- H23 broad fit excluding 2, 42751 rows.
+
+- H23 broad fit excluding 3, 41177 rows.
+
+- H23 broad fit excluding 4, 39946 rows.
+
+- H23 broad folds report sealed.
+- [x] H23e.1 All 71 tests passed, one Astropy cache warning. Fold and external reports preserved. Broader training using 17,865 additional 2024 labels in progress. Plan held-launch 2026 companion for H16 IDs after H22.
+
+- H23 broad fit excluding H12, 45003 rows.
+
+- H23 broad fit excluding H13, 39850 rows.
+
+- H23 broad fit excluding H14, 40941 rows.
+
+- H23 broad fit excluding H15, 41601 rows.
+
+- H23 broad external report sealed.
+- [x] H23d.9 Broader models complete. Equal log blend met four aggregate goals in folds and rotated external, reductions in mean minima 1.20 and 0.28 points. External mean size saving only 0.24%, sensitive to omissions. Support variant improved minima but cost 6% more radius externally. No blanket improvement.
+
+- H23e.2 Extra date comparison frozen. No subsequent tuning.
+
+- H23 extra starts saved for titan68.
+
+- H23 extra starts saved for titan65.
+
+- H23 extra starts saved for cosmos397.
+
+- H23 extra starts saved for delta75.
+
+- H23 extra starts saved for sl14_78.
+
+- H23 extra starts saved for cosmos249.
+
+- H23 extra starts saved for cosmos252.
+
+- H23 extra starts saved for ariane86.
+
+- H23 extra starts saved for delta77.
+
+- H23 extra starts saved for cosmos1375.
+
+- H23 extra starts saved for dmsp11.
+
+- H23 extra starts saved for cosmos886.
+
+- H23 extra starts saved for meteor8.
+
+- H23 extra starts saved for meteor17.
+
+- H23 extra starts saved for delta72.
+
+- H23 extra starts saved for sl14_87.
+
+- H23 extra starts saved for sl14_91.
+
+- H23 folds extra schedules scored.
+
+- H23 extra starts saved for sl14.
+
+- H23 extra starts saved for centaur.
+
+- H23 extra starts saved for amc14.
+
+- H23 extra starts saved for agena.
+
+- H23 extra starts saved for delta.
+
+- H23 extra starts saved for sl16.
+
+- H23 extra starts saved for ablestar.
+
+- H23 extra starts saved for centaur14.
+
+- H23 extra starts saved for ariane.
+
+- H23 extra starts saved for pegasus.
+
+- H23 extra starts saved for ops.
+
+- H23 transfer matched 4229 H16 historical rows.
+
+- H23 extra starts saved for delta73.
+
+- H23 extra starts saved for thorad.
+
+- H23 extra starts saved for cz4.
+
+- H23 extra starts saved for sl8.
+
+- H23 extra starts saved for cosmos970.
+
+- H23 extra starts saved for titan.
+
+- H23 extra starts saved for sl16b.
+
+- H23 extra starts saved for delta76.
+
+- H23 extra starts saved for delta78.
+
+- H23 extra starts saved for cosmos1823.
+
+- H23 extra starts saved for cz4_90.
+
+- H23 extra starts saved for nimbus.
+
+- H23 extra starts saved for cosmos2499.
+
+- H23 extra starts saved for pslv.
+
+- H23 extra starts saved for agena69.
+
+- H23 extra starts saved for cosmos839.
+
+- H23 extra starts saved for cz3c.
+
+- H23 external extra schedules scored.
+
+- H23e Summary tables and figures complete. Historical receipts verified.
+- [x] H23e.3 Extra dates yielded 40,378 pairs. No method met strict criteria everywhere. Meteor 8 offset 238 missed all five. Compromise lowered primary loss for 14/17 and 26/28 launches. H23 transfer rehearsed 4,229 H16 predictions.
+
+- H23e Extra replay 40378 pairs, max difference 1.8189894035458565e-12 km. Small-window checks saved.
+- [x] H23e.4 Independent SGP4 replay verified all 40,378 extra pairs within 2e-12 km. Size sensitivity saved. 72 tests passed, one Astropy cache warning.
+- [x] H23e.5 Updated README, H23_RESULTS.md and manuscript section 29. Verified 411 local links and 11 notebook cells. Historical results remain under results/h23-v1.
+
+## Current resume point after H23
+
+Read H23_RESULTS.md and H22_RESULTS.md. No rule met the strict smaller-radius and coverage objectives on both panels and both schedule sets. Preserve the full, pooled, broader average, support and compromise predictions. H23 historical checks complete, including the frozen 4,229-row transfer rehearsal. The supplemental 28 launches were held out of their own fits but previously used in research. Do not present this as independent later-year evidence.
+
+- [ ] When 2026 data arrives follow H17_RESULTS.md and H22_RESULTS.md. Run python -m research.h17_transfer run through h22_transfer run in order, verify each receipt and missingness, then python -m research.h22_transfer supplement followed by python -m research.h23_transfer run. Inspect availability and all methods. The 406-ID request supports the H16 later-year test only. Keep E06 and E10 dependencies from H18 open.
+- [x] H24 audited Meteor 8, tested eccentric transfer and completed source-year calibration and paired resampling. H23 preserved.
+
+## H24 | Failure analysis, eccentric orbits and paired uncertainty
+- [x] H24a Read handoff and H22/H23 reports. The 2026 archive is still absent. H23 remains fixed. Its source split and 2024–25 element histories are available.
+- [x] H24b Reconstruct Meteor 8 offset 238, including missing cases and signed error components. Audit eccentric training support.
+- [x] H24c Lock models, past-only validation and paired resampling before evaluating candidates.
+- [x] H24d Score held groups, ablations and date sensitivity. Preserve original H23 comparisons.
+- [x] H24e Compute paired launch and time-block intervals and influence checks.
+- [x] H24f Test, document findings and hand off.
+
+- H24b Meteor replayed and support audited. {'absent': 12, 'stale': 15, 'missing': 18, 'matched': 5, 'short': 2}
+- [x] H24b Verified all five signed residuals, 47 unavailable cases and H23 geometry support. Median day-238 error 922 km, all five predominantly positive along track. Only two had seven-day hindcasts. Both Centaur groups have zero B-star. Next save broader RTN and weather diagnostics.
+
+- H24b.2 Retrospective flux, signed directions and B-star sensitivity saved separately.
+
+- H24c Frozen protocol and feature/model sources. Run h24_data 2024, h24_model train, h24_data 2025.
+
+- H24d 2024 centaur prefix features saved, 3059 matches.
+
+- H24d 2024 amc14 prefix features saved, 1977 matches.
+
+- H24d 2024 centaur14 prefix features saved, 1515 matches.
+
+- H24d 2024 ariane prefix features saved, 1451 matches.
+
+- H24d 2024 titan prefix features saved, 1082 matches.
+
+- H24d 2024 cz3c prefix features saved, 1314 matches.
+
+- H24d H12 excluded, 5362 source rows, 2024-only factor 1.1218.
+
+- H24d H13 excluded, 7432 source rows, 2024-only factor 1.2541.
+
+- H24d H14 excluded, 9316 source rows, 2024-only factor 1.2684.
+
+- H24d H15 excluded, 9084 source rows, 2024-only factor 1.3223.
+- [x] H24c 10,398 source matches. Four outer cohort exclusions completed, calibration multipliers 1.122 to 1.322. Run python -m research.h24_report after all 2025 features. Original prediction files untouched.
+
+- H24d 2025 centaur prefix features saved, 2631 matches.
+
+- H24d 2025 amc14 prefix features saved, 1665 matches.
+
+- H24d 2025 centaur14 prefix features saved, 1295 matches.
+
+- H24d 2025 ariane prefix features saved, 1296 matches.
+
+- H24d 2025 titan prefix features saved, 1055 matches.
+
+- H24d 2025 cz3c prefix features saved, 967 matches.
+
+- H24d amc14 verified 1665 matched rows and H23 average.
+
+- H24d centaur verified 2631 matched rows and H23 average.
+
+- H24d ariane verified 1296 matched rows and H23 average.
+
+- H24d centaur14 verified 1295 matched rows and H23 average.
+
+- H24d titan verified 1055 matched rows and H23 average.
+
+- H24d cz3c verified 967 matched rows and H23 average.
+
+- H24d Scores, ablations and omissions sealed.
+
+- H24e eccentric paired resampling complete, 10 contrasts.
+
+- H24e folds paired resampling complete, 3 contrasts.
+
+- H24e external paired resampling complete, 3 contrasts.
+- [x] H24d/e Scored 8,909 matched eccentric pairs (4,379 primary). Calibrated model reduced primary loss in all six launches, but radius rose 18.3%. Crossed cluster coverage interval includes zero. Worst 1/4 Centaur14 day 244. Preserve all results.
+
+- H24f.1 Locked 2022 to 2023 backtest for 696 listed members.
+
+- H24f 2022 verified 100542 archived elements.
+
+- H24f 2022 amc14 archived 2255 rows.
+
+- H24f 2025 paired calibration H12 saved.
+
+- H24f 2022 centaur archived 3874 rows.
+
+- H24f 2025 paired calibration H13 saved.
+
+- H24f 2022 ariane archived 1997 rows.
+
+- H24f 2025 paired calibration H14 saved.
+
+- H24f 2022 centaur14 archived 1947 rows.
+
+- H24f 2025 paired calibration H15 saved.
+
+- H24f 2025 historical replication and resampling complete.
+
+- H24f 2022 titan archived 1489 rows.
+
+- H24f 2022 cz3c archived 1393 rows.
+- [x] H24f.2 All 2022 source caches complete. 2025 replication and 77 tests passed with one Astropy cache warning. 2023 extraction interrupted because H12 expects one ZIP member. Resume at extraction with verified archive selection, preserving sources.json and 2022 outputs.
+
+- H24f 2023 verified 86917 archived elements.
+
+- H24f 2023 amc14 archived 976 rows.
+
+- H24f 2023 centaur archived 1900 rows.
+
+- H24f 2023 ariane archived 918 rows.
+
+- H24f 2023 centaur14 archived 908 rows.
+
+- H24f 2023 titan archived 570 rows.
+
+- H24f 2023 cz3c archived 625 rows.
+
+- H24f 2023 paired calibration H12 saved.
+
+- H24f 2023 paired calibration H13 saved.
+
+- H24f 2023 paired calibration H14 saved.
+
+- H24f 2023 paired calibration H15 saved.
+
+- H24f 2023 historical replication and resampling complete.
+
+- H24f 2026 companion replayed 4379 2025 predictions. 696-ID list saved.
+- [x] H24f.3 h24_zip accepted only tle2023.txt plus its AppleDouble companion. 5,897 earlier test pairs scored. Equal-calibration loss changes -48.56 km in 2023 and -21.27 in 2025. Coverage gain intervals overlap zero. Keep years separate.
+
+- H24f Paired figure, 28-group conditional policy and final evidence receipts verified.
+- [x] H24f.4 Conditional 28-group result preserved separately. Transfer rehearsal reproduced 4,379 forecasts. The 696-ID eccentric panel needs a full archive or separate coverage beyond the prior 406 IDs.
+- [x] H24f.5 Updated README, manuscript sections 30–31 and H24_RESULTS.md. 79 tests passed with one Astropy cache warning. Verified 433 local links and executed 11 review notebook cells. All H24 outputs are under results/h24-v1.
+
+## Current resume point after H24
+
+Read H24_RESULTS.md, H24_PROTOCOL.md and H24_BACKTEST.md. Preserve existing fits and evidence. Six-launch loss reductions were more consistent than coverage gains. Mean radius rose 18.3% vs H23 broad. Meteor 8 day 238 is nearly circular and remains unresolved. H12 coverage is below 90%. Use research.h24_zip for the 2023 archive, which contains AppleDouble metadata.
+
+- [ ] When data arrives, follow the earlier H17 to H23 transfer sequence with input and receipt checks. H24 separately needs the six eccentric launches (results/h24-v1/transfer/norad-ids.txt, 696 listed IDs). A full annual archive covers both panels. A 406-ID subset does not. Retain subset exports separately. Verify raw coverage through offset 360 before interpreting late outcomes. Run python -m research.h24_transfer run for H24 only when its inputs are present. 2026 results have not been measured.
+- [x] H25 historical radius budgets, cohort exclusions and missing-label sensitivity completed below. E06 and E10 dependencies from H18 remain open.
+
+## H25 | Radius efficiency and failure audit
+- [x] H25a Reviewed H24 handoff, protocols and artifacts. 2026 archive absent. Preserve H24 fits and use source-year selection and cohort exclusions.
+- [x] H25b Diagnose Centaur 14 and AMC 14 errors, timing, missing targets and window size.
+- [x] H25c Freeze budget, methods and evaluation rules. Main fits used 2022 and 2024 only. Separate bridge used 2023 to predict 2024.
+- [x] H25d Compare held-out forecasts against calibrated and blended controls, including missing-label sensitivity.
+- [x] H25e Paired statistics, verification, documentation and resume point.
+
+- H25b 2025 matched identities, timing and focus-group residuals verified.
+
+- H25b 2023 matched identities, timing and focus-group residuals verified.
+- [x] H25b Day 244 Centaur 14 had 1/4 covered with 10 missing eligible targets. AMC 14 day 194 had 18/28 and 12 missing. Actual endpoint speeds differed from nominal 30-day speeds. Use earlier TLE speeds only. Saved geometry, timing bounds and object-level errors.
+
+- H25c.1 Protocol, splits and prefix feature code frozen. Prepare 2024, 2022, 2025, 2023 in order.
+
+- H25c 2024 amc14 1977 speed histories cached.
+
+- H25c 2024 centaur 3059 speed histories cached.
+
+- H25c 2024 ariane 1451 speed histories cached.
+
+- H25c 2024 centaur14 1515 speed histories cached.
+
+- H25c 2024 titan 1082 speed histories cached.
+
+- H25c 2024 cz3c 1314 speed histories cached.
+
+- H25c 2022 amc14 2255 speed histories cached.
+
+- H25c 2022 centaur 3874 speed histories cached.
+
+- H25c 2022 ariane 1997 speed histories cached.
+
+- H25c 2022 centaur14 1947 speed histories cached.
+
+- H25c 2022 titan 1489 speed histories cached.
+
+- H25c 2022 cz3c 1393 speed histories cached.
+
+- H25c 2025 amc14 1665 speed histories cached.
+
+- H25c 2025 centaur 2631 speed histories cached.
+
+- H25c.2 Frozen model and historical budget implementation. Run h25_model 2024 then 2022.
+
+- H25c 2025 ariane 1296 speed histories cached.
+
+- H25c 2025 centaur14 1295 speed histories cached.
+
+- H25c 2025 titan 1055 speed histories cached.
+
+- H25c 2025 cz3c 967 speed histories cached.
+
+- H25c 2023 amc14 976 speed histories cached.
+
+- H25c 2023 centaur 1900 speed histories cached.
+
+- H25c 2023 ariane 918 speed histories cached.
+
+- H25c 2024 excluded H12. Source mean budget 1633.49 km, H24 scale reproduced.
+
+- H25c 2023 centaur14 908 speed histories cached.
+
+- H25c 2023 titan 570 speed histories cached.
+
+- H25c 2023 cz3c 625 speed histories cached.
+
+- H25c 2024 excluded H13. Source mean budget 2679.24 km, H24 scale reproduced.
+
+- H25c 2024 excluded H14. Source mean budget 1933.46 km, H24 scale reproduced.
+
+- H25c 2024 excluded H15. Source mean budget 1824.73 km, H24 scale reproduced.
+
+- H25c 2022 excluded H12. Source mean budget 1058.45 km, H24 scale reproduced.
+
+- H25d 2025 replayed H24 on 8909 rows. Paired comparisons saved.
+
+- H25c 2022 excluded H13. Source mean budget 1841.94 km, H24 scale reproduced.
+
+- H25c 2022 excluded H14. Source mean budget 1321.38 km, H24 scale reproduced.
+- [x] H25d.1 Primary joint on 2025 lowered mean radius 3.1%, but missed joint goal. Phase-only cut radius 7.46%, modestly lower loss, mean minimum down 0.22 points. Joint protected AMC 14 while phase helped Centaur 14. Freeze a separate exploratory pooling sensitivity before reading 2023 outcomes.
+
+- H25c 2022 excluded H15. Source mean budget 1162.85 km, H24 scale reproduced.
+
+- H25d.2 Exploratory combination frozen before 2023 scoring.
+
+- H25d 2023 replayed H24 on 5897 rows. Paired comparisons saved.
+
+- H25d.3 2025 pooling and budget sensitivity saved.
+
+- H25d.3 2023 pooling and budget sensitivity saved.
+- [x] H25d.4 Standard comparisons and cluster resampling complete. H25 joint reduced 2023 loss but coverage fell to 85.49%. Repaired a missing sensitivity-module import before running the separate two-day check.
+
+- H25d 2025 ±2-day sensitivity added 438 pairs, all earlier radii reproduced.
+
+- H25d 2023 ±2-day sensitivity added 406 pairs, all earlier radii reproduced.
+- [x] H25d.5 ±2-day sensitivity complete, 438 extra cases in 2025 and 406 in 2023. Original radii reproduced. Unconstrained pool met four aggregate goals only in 2025. Next 2023 to 2024 sensitivity with rules unchanged. Keep years separate due to source overlap.
+
+- H25 bridge locked for chronological 2023–24 check, no changes to pooling rules.
+
+- H25 bridge 2023 amc14 1778 pairs generated and replayed.
+
+- H25 bridge 2023 centaur 3396 pairs generated and replayed.
+
+- H25 bridge 2023 ariane 1678 pairs generated and replayed.
+
+- H25 bridge 2023 centaur14 1626 pairs generated and replayed.
+
+- H25 bridge 2023 titan 1063 pairs generated and replayed.
+
+- H25 bridge 2023 cz3c 1181 pairs generated and replayed.
+
+- H25 bridge 2024 amc14 1072 pairs generated and replayed.
+
+- H25 bridge 2024 centaur 1773 pairs generated and replayed.
+
+- H25 bridge 2024 ariane 797 pairs generated and replayed.
+
+- H25 bridge 2024 centaur14 845 pairs generated and replayed.
+
+- H25e Reproduced 4379 2025 rows, all variants. 2026 companion sealed.
+
+- H25 bridge 2024 titan 588 pairs generated and replayed.
+
+- H25 bridge 2024 cz3c 699 pairs generated and replayed.
+
+- H25 bridge H12 calibration and held predictions saved.
+
+- H25 bridge H13 calibration and held predictions saved.
+- [x] H25e.1 83 tests passed including target independence, temporal and cohort assertions, source budgets, matching and pooling. Astropy cache warning persists. H25 2026 companion reproduced 4,379 historical rows for all variants.
+
+- H25 bridge H14 calibration and held predictions saved.
+
+- H25 bridge H15 calibration and held predictions saved.
+
+- H25 bridge 2024 sensitivity sealed, models unchanged.
+- [x] H25e.2 2024 bridge replay complete, 5,774 held matches. Pool reduced loss and mean radius in each historical year, but 2024 minimum marginally declined and 2023 coverage fell. No universal replacement. Preserve separate results.
+
+- H25e Verified 52 source budgets, all paired point estimates and report receipts. Chart saved.
+- [x] H25e.3 Verified 52 source-budget calculations, paired estimates, 83 tests, 450 local links and 11 notebook cells. Updated README, H25_RESULTS.md and PAPER_DRAFT.md section 31. Results and receipts under results/h25-v1.
+
+## Current resume point after H25
+
+Read H25_RESULTS.md, H25_PROTOCOL.md and H25_FOLLOWUP.md. Preserve H24 as the reference. The exploratory pool met all objectives in 2025 but did not preserve all coverage measures in 2023 and 2024. Keep the failed prespecified combination and the missing-label sensitivity in the paper. Historical analyses are not prospective confirmation.
+
+- [ ] When the 2026 annual archive is available, follow H17 through H24 in order, including the H22 supplement, then python -m research.h25_transfer run. Verify H24 completeness through offset 360 and H25 receipts. Same 696 H24 IDs, separate from 406 H16 IDs. H25 has no additional data requirement. Do not replace an annual archive with a subset export.
+- [ ] While waiting, H26 can evaluate phase and sampling bias using a fixed 30-day endpoint constructed from bracketing catalogue references. Quantify disagreement between the two propagated references and audit missingness by orbit phase. Keep this diagnostic separate from the original matched endpoint scores, avoid treating interpolation as truth, and freeze comparisons before reading outcomes. Retain E06 and E10 dependencies from H18.
+
+## H26 | Exact-horizon reference and phase audit
+- [x] H26a Read handoff, H25 results, protocols and source contracts. 2026 archive still absent. Keep existing forecasts and all H23–H25 artifacts unchanged.
+- [x] H26b Seal comparisons, clock, phase bins and source hashes before outcome analysis.
+- [x] H26c Replay original comparisons and save bracketing references for all three historical years by launch.
+- [ ] H26d Quantify selection, phase, disagreement, coverage, loss, sensitivity and paired uncertainty.
+- [ ] H26e Test edge cases, verify artifacts, prepare later-year companion and update paper and handoff.
+
+- H26b Protocol, clocks, phase bins, sources and prior outputs frozen. Run h26 2023, 2024, 2025.
+
+- H26c 2023 amc14 replayed 976 H25 labels and cached brackets.
+
+- H26c 2023 centaur replayed 1900 H25 labels and cached brackets.
+
+- H26c 2023 ariane replayed 918 H25 labels and cached brackets.
+
+- H26c 2023 centaur14 replayed 908 H25 labels and cached brackets.
+
+- H26c 2023 titan replayed 570 H25 labels and cached brackets.
+
+- H26c 2023 cz3c replayed 625 H25 labels and cached brackets.
+
+- H26c 2023 panel and availability receipts complete.
+
+- H26c 2024 amc14 replayed 1072 H25 labels and cached brackets.
+
+- H26c 2024 centaur replayed 1773 H25 labels and cached brackets.
+
+- H26c 2024 ariane replayed 797 H25 labels and cached brackets.
+
+- H26c 2024 centaur14 replayed 845 H25 labels and cached brackets.
+
+- H26c 2024 titan replayed 588 H25 labels and cached brackets.
+
+- H26c 2024 cz3c replayed 699 H25 labels and cached brackets.
+
+- H26c 2024 panel and availability receipts complete.
+
+- H26c 2025 amc14 replayed 836 H25 labels and cached brackets.
+
+- H26c 2025 centaur replayed 1251 H25 labels and cached brackets.
+
+- H26c 2025 ariane replayed 656 H25 labels and cached brackets.
+
+- H26c 2025 centaur14 replayed 639 H25 labels and cached brackets.
+
+- H26c 2025 titan replayed 513 H25 labels and cached brackets.
+
+- H26c 2025 cz3c replayed 484 H25 labels and cached brackets.
+
+- H26c 2025 panel and availability receipts complete.

@@ -1,0 +1,1 @@
+{"counts": {"paired": 43, "missing": 16, "short_prefix": 5}, "reference": {"ok": 43, "missing": 16, "short_prefix": 5}, "pairs": 43, "wins": 20, "sgp4": 3985.826955039486, "energy": 3885.5693871562853, "delta": 108.22609139392716, "p90_sgp4": 12343.78348708855, "p90_energy": 11832.275158099932, "difference_of_medians_interval": [-1895.036273885995, 1969.0455854923798]}

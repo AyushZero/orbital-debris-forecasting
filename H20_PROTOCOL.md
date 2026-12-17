@@ -1,0 +1,9 @@
+# H20 | Worst-window coverage on unused launches
+
+Use the previously unscreened SATCAT associations in research/h20.py. Exclude all H12–H16, earlier launch designators and previously used IDs. H17–H19 reuse H16. Retain all groups with 20 distinct matched IDs and four windows of at least ten matches in each of 2024 and both 2025 schedules. Smaller unused groups motivate lowering the previous 30-ID cutoff before inspecting the timing screen. Also report the original 30-ID subset where available. Selection uses match availability only. Prior groups share weather periods with this experiment.
+
+Use H18 models, 2024 local geometry calibration and the 1.093159 multiplier from H17. Use 2024 days 40 through 320 and two 2025 schedules starting on days 20 and 40 with eight cutoffs 40 days apart. Restart feedback independently. Verify training IDs, five-day embargo and raw errors. Keep the unadjusted blend, fixed inflation and H19 floor max(blend, 0.85 times fixed). Compare to a uniform 95% floor as a sensitivity check.
+
+The primary new candidate multiplies the H19 floor by the H16 solar factor. Use the square root of the ratio of the preceding 21-day to latest seven-day mean solar flux, clipped to [1,1.15], ending four days before cutoff. All methods use established components. Test the solar adjustment alone on the blend to measure the contribution of the floor.
+
+Average each group's minimum window coverage equally across launches and schedules. Require a higher mean minimum than the H19 floor and lower equal-weight 90th percentile pinball loss than fixed. Also compare floor versus blend and fixed. Report absolute worst window, minimum for windows with ten or more outcomes, fraction below 80%, mean absolute group coverage gap, mean median radius and mean excess. Report single-launch and single-window-position omissions with forecasts held fixed. Report all methods, including failures. No 2026 outcomes enter this analysis.

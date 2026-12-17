@@ -1,0 +1,17 @@
+# H09 temporal transfer protocol
+
+Fixed before computing new outcomes. Use the same four [launch groups and names](CONFIRM_PROTOCOL.md) with the annual Space-Track archives for 2018, 2019, 2024 and 2025. Earlier records predate the principal Fregat event, so historical estimation uses NOAA 16, Cosmos 1275 and DMSP F13 only. Retain all four groups for each later year. The calendar is new, but IDs and groups can recur. We make no claim of testing an unseen breakup, operational availability, or independent physical accuracy.
+
+## Quality and sampling
+
+Verify ZIP checksums and file digests. Capture year-specific rows by ID, using only epochs in the corresponding UTC calendar year and at most the day of recorded decay. Keep the first observation of a given ID and epoch. Require paired IDs, parseable orbital fields including mean motion and B-star, valid eccentricity and a finite reference state at the epoch used. Log missing checksum digits and mismatches separately. The older TLE files omit some checksums. Retain parseable missing-checksum records, reject present invalid checksums, and report the share of historical forecast origins affected.
+
+Independently within each calendar year schedule days 40, 80, …, 320 after 1 January UTC. This allows the 30-day hindcast and forward target within the same file. As in H07 use the latest element no more than three days old, at least three observations within 14 days, and the closest 30 ± 1 day target. Record all absence, age, prefix, label and invalid-propagation exclusions. Compare positions in TEME at the exact matched epoch. Assume immediate availability by element epoch. Report every window with data, flag fewer than 20 matches. Use only closed prior windows and require a five-day gap between labels and next origins.
+
+## Comparisons
+
+- Use raw SGP4, median B-star phase, consensus and the restricted selector (no learned candidate) throughout. The selector resets at the start of each group-year. Use at most two prior windows and the earlier minimum of 20 pairs, 5% median gain and non-increasing 90th percentile criterion. Primary position comparison is restricted selector versus raw by group-year. Use H03 learned candidates and the original full gate only for 2024 and 2025.
+- Primary uncertainty comparison is frozen H03 enhanced versus constant 90th-percentile radius on raw SGP4 errors, with the original 592 calibration pairs. Also replay the history-only, absolute B-star, altitude and rolling controls. Report quantile loss, median radius, empirical coverage and window extremes. The nominal target is 90%. Score each year separately, without selecting on 2024 results.
+- Additional historical benchmark. Train a separate history-only tree on 2018 raw errors, calibrate with the 2019 empirical ratio order statistic and evaluate unchanged in 2024 and 2025. Use identical features and hyperparameters to the prior history model. Compare with a constant calibrated on 2019 only. Historical groups are familiar and the data source, object mix and training volume vary. Differences cannot be attributed to training year alone.
+- Report descriptive performance for all eight later group-years. Repeated fragments and shared weather mean pooled rows are dependent. Inspect Fregat separately for eccentricity, perigee, tracking gaps, missingness and historical calibration support. Use those diagnostics for hypothesis generation only. Leave the earlier studies and frozen weights intact.
+

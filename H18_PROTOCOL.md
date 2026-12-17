@@ -1,0 +1,7 @@
+# H18 | Direct quantile learning against fixed inflation
+
+Use the same nine H16 launch groups. Train a 90th percentile gradient boosting model directly on log(1 + 30-day catalogue error in km) from H13, H14 and H15 2024 rows only. Use prefix geometry, observation and B-star features, historical propagation disagreement and hindcasts. Add absolute disagreement and a perigee-weighted B-star proxy. The latter is a feature with an assumed 65 km scale height. Clip the learned radius to 1–15,000 km. Use 160 iterations, learning rate 0.05, 15 leaves, 50 minimum samples per leaf, L2 penalty 1, seed 42 and no early stopping.
+
+Use H16 groups' 2024 records to calibrate the learner by the existing joint geometry rule. Apply the same original feedback and fixed 1.093159 multiplier to both learners. Also evaluate the direct learner with feedback alone. The primary candidate is the geometric mean of the fixed baseline and the new scaled learner, with no tuned blend weights. Compare equal-launch 90th percentile pinball loss against the fixed baseline. Report absolute coverage gap, minimum coverage and radius. Record all groups, missing matches and individual paired changes.
+
+Primary schedule uses eight additional 2025 cutoffs from day 50 to 330 spaced 40 days apart. Reuse H17's three schedules as development checks. Dates overlap previous forecast intervals, and group membership is known. Only the 2026 test can examine later-year transfer. Leave the H17 frozen comparison intact.

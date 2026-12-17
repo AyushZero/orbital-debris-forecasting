@@ -1,0 +1,40 @@
+{
+  "inputs": "22fe320903b10c54e54fd0e0d418333f62f17d8905dfb343fc5c765c11c79077",
+  "anchors": {
+    "delta77": 1.0627482825587569,
+    "cosmos1375": 1.0,
+    "dmsp11": 1.0,
+    "cosmos886": 1.0,
+    "meteor8": 1.0,
+    "meteor17": 1.1471375642539035,
+    "delta72": 1.1023054513697825,
+    "sl14_87": 1.1524511041191883,
+    "sl14_91": 1.0362016252429522
+  },
+  "training": {
+    "sources": {
+      "agena": "ef66febf2b2d5b8e382c9691c565fdb7fa17683f6fc42a2d0b5812a446ede67a",
+      "delta": "289a0632e35dc7bf50c902d491d3b06167337ab9c4df1db2d873794e719d044f",
+      "sl16": "0d7fe708dece6674c2b9b4c1cd5b8176478bb4e859c7527dd18b61af56b2fd05",
+      "ablestar": "a003ea126ea2d4c7b6f90c1fe1d7888c2c72b3233d3ee5c3c3d33d38392867f5",
+      "centaur14": "a980ae55ce80b01b314c41bf337383953a08dde9971ea4ef174da0757a31e365",
+      "ariane": "80b2034e7df7da7bde8a7dd3988f4e8841e93b9e49b8d275baa262b35b4a1454",
+      "pegasus": "a0ed6948ef80f21edf969ed790ac6a8a807c4cab071d13c9f6eb48b4b4af2049"
+    },
+    "n": 6465,
+    "latest": 1734392129.433119
+  },
+  "constant": 1.0931591407299475,
+  "dates": [
+    20,
+    60,
+    100,
+    140,
+    180,
+    220,
+    260,
+    300
+  ],
+  "primary": "equal-launch absolute gap from 90 percent, joint versus constant",
+  "rehearsed": 2246
+}

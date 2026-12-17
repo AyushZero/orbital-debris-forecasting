@@ -1,0 +1,1 @@
+{"duplicates": {"same_motion": 219827, "different_motion": 633}, "distinct_conflicted_epochs": 621, "affected_tracks": 582, "scored_original": 4202, "affected_scored": 2, "new_failures": [], "median_abs_change_km": 0.43432630044327913, "max_abs_change_km": 0.8567818259034636}
