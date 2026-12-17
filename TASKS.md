@@ -1,13 +1,13 @@
 # Resume here | Physics-Informed Neural ODE Modeling Of Satellite Collision Debris
 
-**Checkpoint 2026-12-17. Public GitHub release in progress.** H26a–c complete. Resume H26d after publishing. Later-year validation awaits 2026 TLEs.
+**Checkpoint 2026-12-17. [Public GitHub release](https://github.com/AyushZero/orbital-debris-forecasting) verified.** H26a–c complete. Resume H26d in the original workspace with the sealed panels. For a new clone start with [GETTING_STARTED.md](GETTING_STARTED.md). Later-year validation awaits 2026 TLEs.
 
 ## Public GitHub release
 
 - [x] GIT1 Verify GitHub identity, initialize main and confirm H26 receipts for 2023–25.
 - [x] GIT2 Reviewed code and linked results. Added GETTING_STARTED.md and tools for inspecting results and creating a separate run. Excluded raw archives, private draft, local logs with user paths, ESA event labels and model caches.
 - [x] GIT3 Isolated source and report copy passed 83 tests with the existing Python 3.11 research environment. One Astropy cache warning. Verified summary reader, fresh workspace and refusal to overwrite. Reviewed 537 paths including provenance and checked report links.
-- [ ] GIT4 Create a new public repository, push and verify remote HEAD.
+- [x] GIT4 Created AyushZero/orbital-debris-forecasting. Verified PUBLIC visibility and main at 7f13bb1, with all 537 files matching the reviewed bytes. Future uploads must review changed files, including previously tracked results. Do not force-add whole directories.
 
 ## Instructions to the next agent
 
