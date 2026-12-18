@@ -1,0 +1,7 @@
+# S08 supplement | Archive sensitivity and new sampling order
+
+Written after the first 2009 and 2024 panels, before the supplemental runs and MICROSAT-R scores. All original results remain. No change to the seven estimators or donor rule.
+
+The original 2009 panel had zero 30-day matches. Earlier projects took the first matched objects in the same SHA-256 order. Removing those IDs and taking the first remaining histories without conditioning on matches preferentially selects missing outcomes. The 2024 selection is susceptible to the same mechanism. Audit historical rank and availability across the remaining pool. For an exploratory replication, exclude both original S08 panels in addition to all original exclusions, then take the first 48 prefix-eligible IDs per 2009 parent and 64 for 2024 in ascending SHA-256 order of the UTF-8 string S08-independent-order-v1/ followed by the ID. No seeds or counts will be tried until a favorable match rate occurs. Do not pool these results with the first panels.
+
+For 2019 retain the initial strict 69-column import as primary. Re-run all estimators with the complete 68-column fields included as an input sensitivity. When the same ID and epoch occur, prefer a valid full-length row. No checksum imputation. Report membership and timing changes, availability, extreme errors, failures and primary contrasts. Treat these paired archives as a single event. Do not infer that missing observations represent physical decay.

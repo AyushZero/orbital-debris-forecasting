@@ -2,7 +2,9 @@
 
 ## Inspect results immediately
 
-From the repository root, run `python tools/show_results.py` with Python 3.11. It uses only the standard library. It reads [H25 metrics](results/h25-v1/comparison.csv) and H26 availability counts for [2023](results/h26-v1/2023/counts.csv), [2024](results/h26-v1/2024/counts.csv) and [2025](results/h26-v1/2025/counts.csv). The latter count all valid brackets within 48 hours on either side. The 24-hour primary analysis is still pending.
+Start with the [project review](PROJECT_REPORT.md), [S13 results](S13_RESULTS.md) and [S14 results](S14_RESULTS.md). Selected tables are included. Full runs require local inputs and prior-stage artifacts. The historical calibration reader below covers the earlier H-series.
+
+From the repository root, run `python tools/show_results.py` with Python 3.11. It uses only the standard library. It reads [H25 metrics](results/h25-v1/comparison.csv) and H26 availability counts for [2023](results/h26-v1/2023/counts.csv), [2024](results/h26-v1/2024/counts.csv) and [2025](results/h26-v1/2025/counts.csv). The latter count all valid brackets within 48 hours on either side. See H26_RESULTS.md for the completed 24-hour primary analysis.
 
 | Question | Start here |
 | --- | --- |

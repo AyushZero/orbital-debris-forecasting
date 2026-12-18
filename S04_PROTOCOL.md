@@ -1,0 +1,11 @@
+# S04 | Fragment-specific drag on real catalogue trajectories
+
+Local research. Stop work on visualization and H-series calibration. Freeze this comparison before scoring new outcomes.
+
+Use the original G grid, retaining fit rows only and excluding every original pilot train/test ID and extension n64 ID. Require 146 distinct training fragments. No validation or reserved rows enter training. In each early cloud take the first 24 eligible 30-day objects in SHA-256 ID order outside the full G selection, pilots and extensions. Report parent counts. This is conditional on available paired labels and within known clouds. SGP4 reference scores for the population already exist. No independent-event claim.
+
+Train two eight-output Deep Sets selectors with the same fit-only normalization, architecture, optimizer, 120 epochs and five seeds as G. Control uses log(1 + error in km) + 0.05 log²(factor). The new selector adds error / 1000 km to penalize large absolute misses. Constrain both to the eight existing grid factors and 0.002–0.2 m²/kg. Use argmax of mean probabilities. Include training-selected scalar under original cost and the best scalar by equal-cloud training median. Do not optimize on evaluation data.
+
+Freeze decisions before integration. Compare against fixed 0.02, pilot encoder and joint seed 0 from the fold excluding the target cloud (both2009 for Iridium and Cosmos 2251), and SGP4. Pilot networks have different fit budgets. Treat these as contextual comparisons. Use identical origin, actual target, persistence weather and 60 s full-force propagation for numerical models. Retain failed integrations at 20,000 km and disclose counts.
+
+Primary contrast is new versus control selector. Report equal-cloud means of within-cloud median and 90th percentile position discrepancy, paired wins/ties/losses, and paired 95% percentile ranges from 10,000 object resamples within each cloud (seed 401). Only advance the new selector if both point metrics decrease and failures do not increase. Also report the comparisons with fixed and scalar controls. Ranges condition on three clouds, fitted models and observed targets. Decompose errors into target RTN components to guide future training. Save checkpoints by seed and fragment.

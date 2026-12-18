@@ -1,6 +1,6 @@
 # Resume here | Physics-Informed Neural ODE Modeling Of Satellite Collision Debris
 
-**Checkpoint 2026-12-17. [Public GitHub release](https://github.com/AyushZero/orbital-debris-forecasting) verified.** H26a–c complete. Resume H26d in the original workspace with the sealed panels. For a new clone start with [GETTING_STARTED.md](GETTING_STARTED.md). Later-year validation awaits 2026 TLEs.
+**Checkpoint 2026-12-18. Read the final log and [S14 findings](S14_RESULTS.md).** Resume S15a on training coverage for high drag. Real breakup validation remains blocked by tracking cadence. The first review prioritizes actual trajectory results. Defer visualization, leave H calibration parked, and do not commit or push unless explicitly requested. See the [guide report](PROJECT_REPORT.md) through S14.
 
 ## Public GitHub release
 
@@ -2412,8 +2412,8 @@ Read H25_RESULTS.md, H25_PROTOCOL.md and H25_FOLLOWUP.md. Preserve H24 as the re
 - [x] H26a Read handoff, H25 results, protocols and source contracts. 2026 archive still absent. Keep existing forecasts and all H23–H25 artifacts unchanged.
 - [x] H26b Seal comparisons, clock, phase bins and source hashes before outcome analysis.
 - [x] H26c Replay original comparisons and save bracketing references for all three historical years by launch.
-- [ ] H26d Quantify selection, phase, disagreement, coverage, loss, sensitivity and paired uncertainty.
-- [ ] H26e Test edge cases, verify artifacts, prepare later-year companion and update paper and handoff.
+- [x] H26d Quantify selection, phase, disagreement, coverage, loss, sensitivity and paired uncertainty.
+- [x] H26e Test edge cases, verify artifacts, prepare later-year companion and update paper and handoff.
 
 - H26b Protocol, clocks, phase bins, sources and prior outputs frozen. Run h26 2023, 2024, 2025.
 
@@ -2458,3 +2458,610 @@ Read H25_RESULTS.md, H25_PROTOCOL.md and H25_FOLLOWUP.md. Preserve H24 as the re
 - H26c 2025 cz3c replayed 484 H25 labels and cached brackets.
 
 - H26c 2025 panel and availability receipts complete.
+
+## Local closeout and simulator transition
+No commits or pushes unless requested. H26d1 verify sealed panels and score all clocks. H26d2 paired intervals and interpretation. H26e tests, future entry point and report. Then S01 own-model error analysis, S02 synthetic breakup and orbit simulator, S03 validation and next fitting plan. Stop expanding the calibration branch.
+
+H26d1 2023 receipt checks and original metric replay passed. Saved phase, comparison, agreement and window tables. Next add intervals and run all three years.
+
+- H26d 2023 verified panels, phase, clocks, sensitivities and paired intervals.
+
+- H26d 2024 verified panels, phase, clocks, sensitivities and paired intervals.
+
+- H26d 2025 verified panels, phase, clocks, sensitivities and paired intervals.
+
+H26d2 Complete. All original metrics replayed within 1e-9. Retained 2746, 2685 and 1809 common rows. The three H24 40-day crossed clock-loss ranges include zero. No new calibration proposed.
+
+H26e Historical branch closed. H26_RESULTS.md and manuscript updated. Two edge tests, 466 links and 11 notebook cells passed before report addition. Guarded 2026 entry point prepared, no future data scored. S01 next.
+
+S01 research.own_orbit saved results/simulator-v1/orbit.csv. Joint better on every seed for 107/135, worse for 27. Cosmos 1408 90th percentile paired deterioration +2914.74 km. Fit only on training objects in future. S02 use existing Hybrid equations, injected impulse and individual areas, explicitly synthetic atmosphere.
+
+S02 Implemented research.simulator. Running default synthetic scenario, seed 7, 12 fragments, 10 m/s RMS. Per-fragment checkpoints under results/simulator-v1/seed7-n12-rms10. Reissue python -m research.simulator to resume.
+
+S03 Default synthetic run completed and viewer generated. 87 tests passed, one cache warning. Median 24h errors 6335.63 m fixed and 164.31 m individual. Wrong density left error nearly unchanged but median absolute ratio error rose from 1.73% to 25.39%. Verify resume and viewer before handoff.
+
+S03 verified. Replayed all H26 annual receipts, restored 12 fragment checkpoints, exercised 144 viewer steps in Node with simulated controls, verified 479 links and 11 notebook cells. No commit or push.
+- [x] S04a–f Own-model tuning, sealed evaluation and report. Use results/s04-v1 locally.
+- [x] S04g Test prefix-only initial-state estimation jointly with the existing fragment selector. Follow the final handoff below before S05.
+- [x] S05 Synthetic breakup and tracking sensitivity across seeds, release uncertainty and observation schedules.
+- [x] S06 Controlled encounter simulator and closest-approach tests before any probability claim.
+
+S04a Protocol written. Exclude 94 overlapping historical IDs. Fit 146, reserve 24 new objects per early cloud. Defer all visualization. Local research only, no git operations requested.
+
+- S04b Verified G inputs, isolated 146 fit and 72 test IDs. Extracting prefixes.
+
+- S04c control seed 0 complete, 120 epochs. results\s04-v1\fit\control-0.pt
+
+- S04c control seed 1 complete, 120 epochs. results\s04-v1\fit\control-1.pt
+
+- S04c control seed 2 complete, 120 epochs. results\s04-v1\fit\control-2.pt
+
+- S04c control seed 3 complete, 120 epochs. results\s04-v1\fit\control-3.pt
+
+- S04c control seed 4 complete, 120 epochs. results\s04-v1\fit\control-4.pt
+
+- S04c tail seed 0 complete, 120 epochs. results\s04-v1\fit\tail-0.pt
+
+- S04c tail seed 1 complete, 120 epochs. results\s04-v1\fit\tail-1.pt
+
+- S04c tail seed 2 complete, 120 epochs. results\s04-v1\fit\tail-2.pt
+
+- S04c tail seed 3 complete, 120 epochs. results\s04-v1\fit\tail-3.pt
+
+- S04c tail seed 4 complete, 120 epochs. results\s04-v1\fit\tail-4.pt
+
+- S04c Both selectors trained. Ten checkpoints and choices frozen before propagation.
+
+- S04d Verified 12/72 fragment checkpoints.
+
+- S04d Verified 24/72 fragment checkpoints.
+
+- S04d Verified 36/72 fragment checkpoints.
+
+- S04d Verified 48/72 fragment checkpoints.
+
+- S04d Verified 60/72 fragment checkpoints.
+
+- S04d Verified 72/72 fragment checkpoints.
+
+- S04e Saved equal-cloud metrics, component diagnostics and paired 10,000-draw ranges.
+
+S04e Decision retained control. Tail penalty reduced average cloud p90 but increased average median. 89 tests passed. Audit common failure 29745, normalization, frozen seed replay and concentration before report.
+
+- S04f Verified frozen sources, fit-only statistics and all ten seed decisions. Saved launch geometry audit.
+
+S04f handoff complete. S04_RESULTS.md and internal manuscript updated. Verified ten saved seeds, fit-only normalization and 576 scores. 89 tests, 486 links and 11 notebook cells passed before final README/task links. No active runs. Local only. The control selector is retained. Do not choose a new loss using the 72 scored outcomes.
+
+### New-chat handoff
+- Read TASKS.md first, then README.md, ARCHITECTURE.md, S04_PROTOCOL.md and S04_RESULTS.md. Source of truth is Z:\Major with local caches. Use Python 3.11 with PYTHONPATH=.deps and OMP_NUM_THREADS=1. No new downloads needed for S04g.
+- S04g1 audit prefix state, timing, conditioning and along-track residuals on training data. Freeze an initialization ablation before scoring. Keep G, pilots, extensions and S04 evaluation IDs excluded from fresh evaluation. Keep all held-out objects out of fitting. Reserve an independent event for later. Use a new output directory and preserve sealed S04 sources.
+- S04g2 compare physical prefix state fitting, existing learned area and their combination with unchanged initialization. Use identical targets and weather, paired statistics, extreme errors, failures and selection counts. Save intermediate outputs and log each milestone here. Then assess transfer, S05 breakup and S06 encounter work sequentially. No new visual work, commits or pushes unless requested.
+
+S04g1 started. From Z:\Major use $env:PYTHONPATH='.deps'; $env:OMP_NUM_THREADS='1' throughout. python -m research.s04g_state on results/s04-v1/train.csv (146 fit IDs, all early clouds, deterministic fixed area) and clean tracks/weather. Save results/s04g-v1/audit/{id}.json, audit.csv and audit/complete.json. Reserve final two days for prefix validation. Compare full versus seven-day backward linearized orbital fits. No fresh scores until protocol freeze.
+
+S04g1 complete. Receipt verified for 146 x 2 prefix tests, no forward failures. Median gap 2.48 days. Raw median 17.350 km, longer history 14.951, seven days 13.714. Seven-day median scaled condition 9.75, 89/135 usable hit a limit, 6 sparse and 5 unstable. Choose seven days for lower median and fewer fallbacks. Longer window had better p90. See S04G_PROTOCOL.md.
+S04g2a freeze via python -m research.s04g_freeze using results/s04-v1 control 0–4 and pilot joint 0 on catalogue-reference/events-30d.csv and data/raw/gp-annual CSVs. Expect results/s04g-v1/frozen.json and choices.csv, 32 per early cloud plus 48 Cosmos 1408 transfer. No transfer tuning.
+
+S04g2a complete. 144 features and choices sealed. Available 1417/222/743/1292 respectively. S04g2b python -m research.s04g_score uses those choices, sequential early and transfer panels, eight variants including joint seed 0, same control seeds, expect results/s04g-v1/{early,transfer}/complete.json and individual.csv. Resume same command.
+
+- S04g2b early verified 24/96 checkpoints.
+
+S04g2c after both receipts run python -m research.s04g_report on results/s04g-v1, paired seed 407, all folds. Expect summary.csv, contrasts.csv, audit of extreme cases and report.json. Test via python -m pytest -q tests.
+
+- S04g2b early verified 48/96 checkpoints.
+
+- S04g2b early verified 72/96 checkpoints.
+
+S04g tests 3/3 pass (reverse replay, scale/bounds, sparse/domain and driver cutoff). S04g2d exploratory diagnostics after report via python -m research.s04g_diagnose on both panels, deterministic control and fixed. Save results/s04g-v1/diagnostics.csv and diagnostics.json. Inspect sign changes of fitted p under area changes, paired changes by clipping, and extreme geometries. No tuning.
+
+- S04g2b early verified 96/96 checkpoints.
+
+- S04g2b early complete 768 scores, 0 forward failures.
+S04g regression suite 92 passed, one offline Astropy cache permission warning.
+
+- S04g2b transfer verified 24/48 checkpoints.
+
+- S04g2b transfer verified 48/48 checkpoints.
+
+- S04g2b transfer complete 384 scores, 8 forward failures.
+
+S04g2c–d complete. Verified 1152 scores. Failed gate, retain original selector within early clouds only. Primary median change +20.09 km [-45.02,62.11], transfer +53.07 [0,124.44]. S04g2e run python -m research.s04g_failure on transfer failures 50052 and 50064 with frozen control areas and fixed, 60/30 s. Save results/s04g-v1/replay.csv and replay.json. Post hoc mechanism check only.
+
+S04g2e complete. All eight replay paths checked. Both large areas approached the altitude floor at both step sizes while fixed completed. S04G_RESULTS.md saved. S04g complete for this protocol. No transfer deployment. Keep later force/state work separate.
+S05a–b synthetic sensitivity only, justified by the inability to identify state and drag on real catalogue histories. See S05_PROTOCOL.md. python -m research.s05_release, seeds 11–13 x 12 fragments, no fitted catalogue weights, clean/index.json timing audit. Expected results/s05-v1/timing.csv, individual.csv, summary.csv, complete.json. No collision probability claims.
+S05a timing.csv saved. Zero of 5896 indexed objects had three observations in 30 h from event date midnight. Six had three within six hours of first record. Physical validation blocked by missing early measurement histories. Continue synthetic stress tests only.
+S05b checkpoints ongoing. Verify known recovery via python -m pytest -q tests/test_s05.py (noiseless synthetic, fixed inputs).
+S05b noiseless recovery test passed. Seed 11 checkpoints present. Require complete.json before interpreting. S06 contingent on a separate geometric benchmark with prescribed states, independent of S04g forecasts and S05 catalogue validation.
+
+S05b complete. Receipt and counts verified, 216 fits, 0 optimizer failures and 9 area limits (all delayed). Median endpoint 171.8 m dense, 296.8 hourly, 1258.2 late, 6741.2 wrong release. No real-cloud recovery claim. S06a deterministic benchmark only under S06_PROTOCOL.md. python -m research.s06_encounter, no seeds/folds, known circular states, expect results/s06-v1/encounters.csv and complete.json. Verify all tests via python -m pytest -q tests.
+S06a completed 11/11 known-geometry tests, nine interior and two boundary. All three geometric contacts missed by 60 s sampling and recovered by refinement. See S06_RESULTS.md. No operational screening or probability claim.
+
+S06b / final verification. 95 tests passed, one Astropy cache permission warning. README, S04G_RESULTS.md, S05_RESULTS.md, S06_RESULTS.md and PAPER_DRAFT.md updated. Verify links and SHA256 receipts for audit, both score panels, report, diagnostics, replay, S05 and S06. No uploads or commits.
+
+### Handoff after S06
+- [x] S07a Return to the own numerical model. First use the 146 training histories only. Audit forward and reverse residual curvature versus altitude and effective area, finite-difference stability, projected phase wrapping and drag-state conditioning. Compare a regularized joint force/state estimator against unchanged control with independent validation segments. Freeze the next protocol before new outcomes. Keep the S04g panels out of fitting and fresh selection. Do not assume the clipping subgroup predicts improvement.
+- [x] S07b Reserve additional unused objects and a distinct event for further transfer. Prioritize reducing the extreme low-altitude errors over deployment. Cosmos 1408 is already inspected. Preserve the negative results. No additional downloads needed for S07a.
+- [ ] S05 real verification requires early time-tagged observations, parent state, release uncertainty and selection information, unavailable in current catalogue histories. S06 beyond geometry requires validated relative-state uncertainty, independent encounter data and radii before probability claims. E06 physical scale, E10 literature and review tasks remain open. No visual work, H-series tuning, commits or pushes unless requested.
+Closeout verified all eight output receipts by SHA256 and links in README, TASKS and all three new reports. No active runs. Resume S07a with a new tag and record the command before execution.
+
+S07a1 started. Z:\Major with $env:PYTHONPATH='.deps'; $env:OMP_NUM_THREADS='1'. python -m research.s07_crossfit using results/s04-v1/train.csv and results/area-v2/features only for the 146 training IDs. Three stratified object folds, S04 control seeds 0–4 each. Expect results/s07-v1/crossfit/complete.json and choices.csv, 15 checkpoints. No S04 or S04g evaluation objects.
+
+- S07a1 fold 0 trained on 96, held 50.
+
+- S07a1 fold 1 trained on 97, held 49.
+
+- S07a1 fold 2 trained on 99, held 47.
+
+S07a1 complete, 50/49/47 held rows and 15 checkpoints. S07a2 python -m research.s07_orbit on results/s07-v1/crossfit/choices.csv, same folds, deterministic propagation. Save results/s07-v1/orbit/{id}.json and complete.json, individual.csv and audit.csv. Reissue to resume.
+
+- S07a2 25/146 forecasts and grid replays checked.
+
+- S07a2 50/146 forecasts and grid replays checked.
+
+S07b0 independent data preparation while S07a2 runs. No forecast outcomes. python -m research.s07_reserve using data/raw/space-track/satcat.csv and tle2024.txt.zip, 2024-140 CZ-6A, first 120 days only, deterministic hash order. Save results/s07-v1/reserve/complete.json. Keep first 48 eligible, plus 24 new per early cloud outside prior exclusions. Freeze comparison after training audit and before scoring.
+
+- S07a2 75/146 forecasts and grid replays checked.
+
+- S07a2 100/146 forecasts and grid replays checked.
+
+S07a3 python -m research.s07_report after orbit/complete.json. Paired seed 707 across 146 validation objects, horizons 7 and 30. Expect results/s07-v1/orbit/report.json, summary.csv, paired.csv and strata.csv. Tests via python -m pytest -q tests/test_s07.py.
+
+- S07a2 125/146 forecasts and grid replays checked.
+
+- S07a2 verified 1064 forecasts and 4 failures.
+
+- S07b0 sealed 72 early and 48 CZ-6A 2024 objects. No outcomes scored.
+
+S07a3 complete. Tests 3 passed. 146 exact grid replays within tolerance. Primary median delta −93.36 km [−130.46,−19.52], p90 +764.41 [−1766.02,+978.43]. Low-perigee n=10. Regressions after area reductions on 33985,34288,34336,33812,34278. State alone met point nomination criteria, coupled missed tail criterion. S07b1 python -m research.s07_freeze on reserve/selected.csv, original S04 full control seeds 0–4, save results/s07-v1/frozen/complete.json. See S07B_PROTOCOL.md.
+
+- S07b1 120 prefix choices and protocol frozen.
+
+S07b2 python -m research.s07_validate on frozen/choices.csv. Unchanged seeds and propagation, descriptive fixed comparator and 550 km guard, paired seed 707. Expect early and transfer complete.json and report.json under results/s07-v1. Reissue identical command on interruption.
+
+- S07b2 early 24/72 checked.
+
+- S07b2 early 48/72 checked.
+
+S07c after forecasts run python -m research.s07_audit. Verify 15 fold checkpoints and 5 original controls, normalization, selected IDs and branch identity. Replay control and coupled on worst successful guarded miss per fresh panel and every failed validation ID with independent fast_forecast 30 s implementation. Save results/s07-v1/checks/{id}.json, replay.csv, complete.json. Diagnostic only. Full suite python -m pytest -q tests.
+
+- S07b2 early 72/72 checked.
+
+- S07b2 early 804 scores, 0 failures.
+
+- S07b2 transfer 24/48 checked.
+
+- S07b2 transfer 48/48 checked.
+
+- S07b2 transfer 558 scores, 5 failures.
+
+S07b2 and S07c complete. 804 + 558 validation scores, zero early failures and 5 on transfer ID 61342. All 20 weights and normalized decisions verified. Independent 30/60 s replay both fail after day 27 on that ID. 100 tests passed (one offline cache warning). Guard fails early, passes 2024 panel only against selector. S07d post hoc python -m research.s07_sensitivity, inputs early and transfer individual.csv, paired seed 707 plus origin-week blocks seed 708, save results/s07-v1/sensitivity/complete.json. Compare fixed and area-only directly to avoid overinterpreting weak control. No retuning.
+S07d complete. Against fixed the 2024 guarded median difference −361.1 km [−1080.6,+880.6]. Seven origin-week range also crosses zero. No universal replacement. S07_RESULTS.md written. S07e verify linked local results and all stage receipts, update manuscript and handoff.
+
+S07e complete. Verified hashes for 18 input, completion and report receipts. All local links in the two protocols, results, README and TASKS resolve. Latest transfer origin plus 31 days predates the 120-day cut. 100 tests passed, one offline Astropy cache warning. All work local. No running jobs.
+
+### Resume after S07
+- [x] S08a Own-model development. Read S07_PROTOCOL.md, S07B_PROTOCOL.md and S07_RESULTS.md. Compare the incremental value of individual area correction against common scale correction on training objects only, using time-safe controls and out-of-fold predictions. Include state-only and fixed drag, matched force and optimizer budgets. Track area saturation, low perigee, high curvature, phase ambiguity and extreme errors. Save a protocol and log exact commands before execution. Use a new tag. No manual download required.
+- [x] S08b Freeze before new tests. Exclude G, pilot, extensions, S04, S04g and all S07 validation IDs. August 2024 CZ-6A has now been inspected. Additional objects there can test within-event replication only. Keep genuinely independent event testing separate. No probability inference, H calibration or visual work. Earlier real breakup validation and physical identifiability dependencies remain open. Do not commit or push without explicit user direction.
+
+S08a1 started. From Z:\Major set $env:PYTHONPATH='.deps'; $env:OMP_NUM_THREADS='1'. python -m research.s08_fit dev on results/s04-v1/train.csv and area-v2/features. Forward fold 41 Fengyun to 105 combined 2009 fragments, seeds 0–4. Expect results/s08-v1/dev/model/complete.json and choices.csv. See S08_PROTOCOL.md.
+
+- S08a1 control seed 0 complete, 120 epochs. results\s08-v1\dev\model\fit\control-0.pt
+
+- S08a1 control seed 1 complete, 120 epochs. results\s08-v1\dev\model\fit\control-1.pt
+
+- S08a1 control seed 2 complete, 120 epochs. results\s08-v1\dev\model\fit\control-2.pt
+
+- S08a1 control seed 3 complete, 120 epochs. results\s08-v1\dev\model\fit\control-3.pt
+
+- S08a1 control seed 4 complete, 120 epochs. results\s08-v1\dev\model\fit\control-4.pt
+
+- S08 dev 41 training and 105 chronological decisions verified.
+
+S08a1 complete. Five weights and 105 out-of-time decisions verified. S08a2 python -m research.s08_prefix dev on dev/model/choices.csv and clean tracks. Same seeds, deterministic prefix solves. Expect results/s08-v1/dev/prefix/complete.json and decisions.json. Reissue on interruption.
+
+- S08 dev 32/105 prefix checkpoints verified.
+S08a3 after prefix receipt run python -m research.s08_score dev, same forward fold, seven variants at 7 and 30 days. Expect results/s08-v1/dev/scores/complete.json and coverage.csv. Check selector against held grid costs.
+
+- S08 dev 64/105 prefix checkpoints verified.
+S08a checks python -m pytest -q tests/test_s08.py, synthetic clock, shared correction and constraints.
+
+- S08 dev 96/105 prefix checkpoints verified.
+
+- S08 dev froze 105 prefix fits, 91 with 3+ donors.
+
+- S08 dev 24/105 forecast checkpoints checked.
+
+- S08 dev 48/105 forecast checkpoints checked.
+
+S08a2 done, 105 prefixes, 91 with 3+ donors, 2 tests passed. S08a4 python -m research.s08_report dev after score receipt. Object bootstrap 808 and shared calendar-week resampling 809 on both clouds. Expect results/s08-v1/dev/report/complete.json.
+
+- S08 dev 72/105 forecast checkpoints checked.
+
+- S08 dev 96/105 forecast checkpoints checked.
+
+- S08 dev 1372 scores, 6 failures.
+
+- S08 dev summaries, strata and paired intervals verified.
+
+S08a3–4 complete. All 105 selector grid replays passed. 1372 development scores, six 30-day penalties on 34444. Individual minus shared median −11.63 km [−127.91,+57.30], no advance. S08b protocol frozen before preparation. S08b0 python -m research.s08_micro using data/raw/space-track/satcat.csv and tle2019.txt.zip, deterministic 2019-006 cohort. Expect results/s08-v1/micro_source/complete.json. No training on 2019 or 2024 objects.
+
+S08b0 interrupted by strict transfer_data.extract rejecting a malformed member pair. Preserve micro_source/inputs.json and .part. Retry python -m research.s08_import with same source and dates, new micro_checked directory, audit rejected records using short-pair rule in debris/import_spacetrack.py. Keep malformed records out and account for every first line.
+
+- S08b0 MICROSAT-R 129 SATCAT members, 120 tracks.
+
+S08b0 checked import completed. 19040 pairs, 4927 both lines 68 characters (checksum field absent), 120 tracks. Before scoring micro audit impact of checksum exclusion. S08b1–3 python -m research.s08_run collision then python -m research.s08_run transfer. Inputs 2009/2010 GP, S07 reserve, S08 dev and S04 weights, seeds 0–4, protocol S08B. Outputs results/s08-v1/{collision,transfer}/{selection,model,prefix,scores,report}/complete.json. Reissue corresponding command to resume.
+
+- S08 results\s08-v1\collision 64 prefixes selected independently of endpoint availability.
+
+- S08 collision 41 training and 64 chronological decisions verified.
+
+- S08 collision 32/64 prefix checkpoints verified.
+S08b0.1 before micro scoring run python -m research.s08_lengths using the same tle2019.txt.zip, include 68-column observations with intact fields as sensitivity. Compare epochs to strict import, keep both variants separate. Save results/s08-v1/micro_inclusive/complete.json and changes.csv. No fill or inferred measurements.
+
+- S08 collision 64/64 prefix checkpoints verified.
+
+- S08 collision froze 64 prefix fits, 50 with 3+ donors.
+
+- S08 collision 24/64 forecast checkpoints checked.
+
+- S08 collision 48/64 forecast checkpoints checked.
+
+- S08 collision 119 scores, 0 failures.
+
+- S08 collision summaries, strata and paired intervals verified.
+
+- S08b0.1 4927 short rows, 367 duplicated strict epochs.
+
+- S08 results\s08-v1\transfer 64 prefixes selected independently of endpoint availability.
+
+- S08 transfer 146 training and 64 chronological decisions verified.
+
+- S08 transfer 32/64 prefix checkpoints verified.
+
+- S08 transfer 64/64 prefix checkpoints verified.
+
+- S08 transfer froze 64 prefix fits, 54 with 3+ donors.
+
+- S08 transfer 24/64 forecast checkpoints checked.
+
+- S08 transfer 48/64 forecast checkpoints checked.
+
+- S08 transfer 756 scores, 0 failures.
+
+- S08 transfer summaries, strata and paired intervals verified.
+
+S08b1–3 original runs complete. 2009 17 seven-day matches and no 30-day matches. CZ-6A 51 matches at 30 days, −711.8 km interval crossing zero. Original rank re-use risks selection bias. See S08_SUPPLEMENT.md. S08c1 run python -m research.s08_extra strict then python -m research.s08_extra inclusive. Same 146 fit weights seeds 0–4, MICROSAT-R first 240 days, results/s08-v1/{strict,inclusive}/transfer/report/complete.json. S08c2 run python -m research.s08_extra reordered then python -m research.s08_extra repeat2024, new salted hash, same chronological collision and transfer weights. Expect results/s08-v1/reordered/collision/report/complete.json and repeat2024/transfer/report/complete.json.
+
+- S08 results\s08-v1\strict\transfer 89 prefixes selected independently of endpoint availability.
+
+- S08 transfer 146 training and 89 chronological decisions verified.
+
+- S08 transfer 32/89 prefix checkpoints verified.
+
+- S08 transfer 64/89 prefix checkpoints verified.
+
+- S08 results\s08-v1\reordered\collision 96 prefixes selected independently of endpoint availability.
+
+- S08 transfer froze 89 prefix fits, 48 with 3+ donors.
+S08c3 python -m research.s08_rank on original S08 panels, all viable prefix tracks by prior rank, no forecasting. Expect results/s08-v1/rank/complete.json and coverage.csv. Compare prior exclusions among early ranks versus entire risk set.
+
+- S08 transfer 24/89 forecast checkpoints checked.
+
+- S08c3 verified original rank and match depletion in three clouds.
+
+- S08 transfer 48/89 forecast checkpoints checked.
+S08c2 interrupted before model inference. Loader resolves dev/model as one key in the isolated folder. Preserve sealed source. Stage identical norm.json and five control weights in reordered/dev/model, compare SHA256 to dev/model, reissue same commands. No refitting or reselection.
+
+- S08 transfer 72/89 forecast checkpoints checked.
+
+- S08 collision 41 training and 96 chronological decisions verified.
+
+- S08 transfer 910 scores, 123 failures.
+
+- S08 transfer summaries, strata and paired intervals verified.
+
+- S08 collision 32/96 prefix checkpoints verified.
+
+- S08 results\s08-v1\inclusive\transfer 92 prefixes selected independently of endpoint availability.
+
+- S08 transfer 146 training and 92 chronological decisions verified.
+
+- S08 collision 64/96 prefix checkpoints verified.
+S08c4 strict MICROSAT-R 61 thirty-day matches, 11 individual failures. Run python -m research.s08_failures using frozen strict individual parameters, all failed 30-day IDs. Independent fast_forecast at 60 and 30 seconds, track last successful radius. Expect results/s08-v1/failures/replay.csv and complete.json. No parameter changes.
+
+- S08 transfer 32/92 prefix checkpoints verified.
+
+- S08 collision 96/96 prefix checkpoints verified.
+
+- S08 collision froze 96 prefix fits, 86 with 3+ donors.
+
+- S08 transfer 64/92 prefix checkpoints verified.
+
+- S08 collision 24/96 forecast checkpoints checked.
+
+- S08 transfer froze 92 prefix fits, 51 with 3+ donors.
+
+- S08 collision 48/96 forecast checkpoints checked.
+
+- S08 collision 72/96 forecast checkpoints checked.
+
+- S08 transfer 24/92 forecast checkpoints checked.
+
+- S08 collision 96/96 forecast checkpoints checked.
+
+- S08 collision 966 scores, 0 failures.
+
+- S08 transfer 48/92 forecast checkpoints checked.
+
+- S08 collision summaries, strata and paired intervals verified.
+
+- S08 transfer 72/92 forecast checkpoints checked.
+
+- S08 results\s08-v1\repeat2024\transfer 64 prefixes selected independently of endpoint availability.
+
+- S08 transfer 146 training and 64 chronological decisions verified.
+
+- S08 transfer 973 scores, 121 failures.
+
+- S08 transfer summaries, strata and paired intervals verified.
+
+- S08 transfer 32/64 prefix checkpoints verified.
+
+S08c2 reordered complete: 96 prefixes, 70 matches at 30d, no failures, individual minus shared −89.18 km [−179.66,+55.69]. Retain original zero-match result. Added python -m research.s08_reordered as reproducible wrapper staging identical checkpoints. S08d audit all panels after completion via python -m research.s08_check. Replay normalized seed decisions, verify donor timestamps, conditional states and all receipts, save results/s08-v1/checks/complete.json. Full regression python -m pytest -q tests.
+
+- S08 transfer 64/64 prefix checkpoints verified.
+
+- S08 transfer froze 64 prefix fits, 51 with 3+ donors.
+
+- S08 transfer 24/64 forecast checkpoints checked.
+
+- S08 transfer 48/64 forecast checkpoints checked.
+
+- S08 transfer 756 scores, 1 failures.
+
+- S08 transfer summaries, strata and paired intervals verified.
+
+S08c1 done. 2019 strict and inclusive 89/92 prefixes, 61/63 30-day matches, neither supports individual advantage. S08e retrospective weather check after outcome inspection. python -m research.s08_weather, all 61 strict 30-day pairs, unchanged individual, shared, fixed states and areas, recorded drivers only as diagnostic, same penalty. Expect results/s08-v1/weather/complete.json. No model tuning.
+
+- S08e 61 strict MICROSAT-R cases, recorded-weather sensitivity saved separately.
+S08c2 repeat2024 complete. 53 30-day matches. Individual −246.7 km vs shared but +342.8 where supported. One neutral failure 60640. All 104 tests passed with one Astropy cache warning. S08d includes separate S08e weather and S08c4 receipts.
+S08e complete. Future weather lowered individual median but retained all 11 failures and added one. No operational weather claim. S08d verifying sealed artifacts.
+
+- S08d verified 5852 scores across seven panels including sensitivity runs.
+
+S08c4 complete. All 11 strict MICROSAT-R 30-day individual failures reproduced at 60 and 30 s. Ten lower-bound trajectories, one high apogee (44154). Nine angle fallbacks. S08d complete. 5852 method-horizon scores including repeated archives and 251 failure penalties. No pooled inference. All 104 tests passed with one cache warning. S08_RESULTS.md, paper and README updated. No commit or push.
+
+### Resume after S08
+- [x] S09a Prioritize physical validity at low altitude. Read S08_RESULTS.md, S08_PROTOCOL.md, S08B_PROTOCOL.md and S08_SUPPLEMENT.md. Keep all S08 scores and both imports. Begin with training histories and controlled synthetic eccentric orbits. Test whether density averaging and fixed effective area explain the early simulated altitude exits. Compare pointwise versus current orbit-averaged density, perigee sampling and relative-velocity assumptions. Separate high-apogee domain exits from rapid simulated decay. Predeclare tests and log exact commands before execution. Avoid optimizing to MICROSAT-R failures.
+- [x] S09b Test a causal estimator using shorter historical intervals for phase-ambiguous tracks, with independent prefix validation and identical force budgets. Keep original and supplemental S08 objects excluded from new selection. Use a new hash namespace and audit coverage before scoring. Do not confuse catalogue censoring with decay. 2019 MICROSAT-R and both CZ-6A samples have been inspected. E06 identification, S05 real verification and S06 uncertainty remain open. No H calibration, visual work, Git commits or pushes unless requested. No downloads needed for S09a.
+
+S09a1 started. Z:\Major, $env:PYTHONPATH='.deps'; $env:OMP_NUM_THREADS='1'. Run python -m research.s09_physics using results/s07-v1/orbit/audit.csv rows from results/s04-v1/train.csv below 500 km, clean tracks and weather, and deterministic synthetic fixtures. No held evaluation IDs, fitting or random seeds. Expect results/s09-v1/physics/{id}.json, impulse.csv, trajectories.csv, complete.json. See S09_PROTOCOL.md.
+
+- S09a1 5/23 physics checkpoints verified.
+
+- S09a1 10/23 physics checkpoints verified.
+
+- S09a1 15/23 physics checkpoints verified.
+S09a2 check coordinate accuracy, orbit geometry and energy via python -m pytest -q tests/test_s09.py. Analyze after first receipt via python -m research.s09_summary, same ten and 13 orbits, paired object seed 909, results/s09-v1/diagnostics/complete.json.
+
+- S09a1 20/23 physics checkpoints verified.
+
+- S09a1 verified 164 trajectories, 30 domain exits.
+
+S09a1–2 complete. 164 runs, 30 exits including repeated controls. Profile replay max 0.71 mm. Local density at frozen selector areas reduced median 3369 to 1874 km but increased p90, interval on median crossed zero. Fixed worsened on 9/10. All synthetic local statuses agreed, but endpoint changes reached 37.4 km and exit shift 81 min. S09a3 exploratory numerical check python -m research.s09_refine. Repeat 20 local training trajectories at 30 s and half blocks, plus 24 in-domain synthetic local at 30 s original blocks to isolate effects. Same drivers, no tuning, save results/s09-v1/refine/complete.json.
+
+S09b1 frozen S09B_PROTOCOL.md. python -m research.s09_arcs dev with neutral 0.08 and 146 S04 training tracks only, last two days withheld, no neural inputs. Save results/s09-v1/dev/{id}.json and complete.json. Fixed physical driver and deterministic solver. Prepare fresh panels separately, no new outcomes for tuning.
+
+- S09b dev 32/146 arc fits checked.
+
+- S09b dev 64/146 arc fits checked.
+
+- S09b dev 96/146 arc fits checked.
+
+- S09b dev 128/146 arc fits checked.
+
+- S09b dev 146 decisions saved. Development scores in this run 730.
+
+S09a3 complete. All 44 checks kept status, 30 s training medians 1873 and 5781 km; synthetic fixed-step block sensitivity up to 4980 s in exit time. No local density deployment. S09b2 python -m research.s09_select, 32+32 2009 and 64 CZ-6A 2024 per S09B_PROTOCOL.md, chronological S08 seeds 0–4. Save results/s09-v1/selection/ids.json before coverage.csv then complete.json. S09b3 run python -m research.s09_arcs collision and python -m research.s09_arcs transfer, identical frozen validation filters, per-panel complete.json before scoring.
+
+- S09b2 128 IDs locked. Matches 7d 103, 30d 103.
+
+- S09b collision 32/64 arc fits checked.
+
+S09b1 complete. 730 dev scores, no failures. Raw/full/last/segmented pooled medians 16.20/7.53/6.05/6.43 km. S09b2 locked 128 IDs, 103 labels at each horizon before scoring. S09b4 after both panel fits run python -m research.s09_score, same seeds and weather. Save results/s09-v1/{collision,transfer}/scores/complete.json with all failures. Resume same command.
+
+- S09b collision 64/64 arc fits checked.
+
+- S09b collision 64 decisions saved. Development scores in this run 0.
+
+- S09b transfer 32/64 arc fits checked.
+
+- S09b transfer 64/64 arc fits checked.
+
+- S09b transfer 64 decisions saved. Development scores in this run 0.
+
+S09b5 python -m research.s09_report, paired seed 909 using frozen dev, collision and transfer scores, osculating perigee subset, phase and domain failures. Expect results/s09-v1/report/complete.json. S09 checks python -m pytest -q tests.
+
+- S09b4 collision 32/64 checked.
+
+- S09b4 collision 64/64 checked.
+
+- S09b4 collision verified 450 scores with 7 failures.
+
+- S09b4 transfer 32/64 checked.
+
+- S09b4 transfer 64/64 checked.
+
+- S09b4 transfer verified 580 scores with 11 failures.
+
+- S09b5 receipts, exclusions, arc fallback, matched coverage and paired differences verified.
+S09 tests 109 passed, one new fixture expected the wrong singleton index when scanning backwards over the four-day gap. Confirmed the singleton is index 3 at day 6, not index 2 at day 2. Corrected the test only, added explicit duration check. Rerun python -m pytest -q tests.
+
+S09b3–5 complete. 450 and 580 scores, 7 and 11 penalties across horizons. Neither panel met the advance criterion. 110 tests passed, one offline cache warning. S09c retrospective diagnostic only. python -m research.s09_failures on all five IDs with any failed validation run. Reproduce full and segmented, cross profile and local density at 60 s with raw fixed 0.02 and recheck the local full branch at 30 s, no refitting. Verify S07 full estimator equivalence on failed cases. Save results/s09-v1/exits/complete.json.
+
+S09c complete. All 35 replays checked. Four full fits still exit with local density, one completes above 12000 km. Fixed raw controls all complete. No model changes. S09d post hoc along-track audit with python -m research.s09_along on locked collision and transfer scores at both horizons, common full and segmented successes only. Save pooled absolute transverse errors and transverse fraction by chord length under results/s09-v1/along. Deterministic. Verify SHA-256 receipts and report links and run python -m pytest -q tests before handoff.
+
+## S09 closeout and next research step
+
+- [x] S09c Replayed all five failed object-horizon pairs. Preserve results/s09-v1/exits. No post hoc fallback.
+- [x] S09d Common-success along-track audit saved to results/s09-v1/along/transverse.csv. Checked 1,228 SHA-256 entries in 23 receipts, report links and 110 tests (one Astropy cache warning). See [S09 results](S09_RESULTS.md). Keep the full estimator as reference. Neither density replacement nor segmentation advances. S09 used existing learned weights and saved per-object estimation checkpoints.
+- [x] S10a Read S09 protocols, results, research/s09_arcs.py, s09_density.py and S07 orbit implementation. Predeclare a training-only factorial comparison separating state-only, area-only and coupled updates, with known perturbations on synthetic histories and withheld prefix tails on the 146 training IDs. Measure signed phase drift, radial and normal errors, conditioning, total distance and domain exits. Check whether nonlinear re-evaluation with a bounded trust region helps before adding learned corrections. Keep a common force budget, weather cutoff and causal features. Log exact commands, decisions and checkpoints before and after each run.
+- [x] S10b Only after development, freeze the candidate and criteria before any fresh evaluation. Exclude every prior panel including all 128 IDs in results/s09-v1/selection/ids.json even without labels. Audit event independence and availability. No new download needed to begin S10a. E06 physical identification, S05 real breakup verification and S06 uncertainty remain open. Keep H and presentation work parked.
+
+S10a1 protocol recorded in S10_PROTOCOL.md before execution. Z:\Major with $env:PYTHONPATH='.deps'; $env:OMP_NUM_THREADS='1'. Run python -m research.s10_fit synthetic then python -m research.s10_fit dev. Deterministic 27 controls and 146 S04 training IDs on S09 withheld tails. Expect results/s10-v1/{synthetic,dev}/inputs.json, per-ID JSON estimates, individual.csv, audit.csv and complete.json. No fresh evaluation.
+
+- S10a synthetic 162 scores verified.
+
+S10a2 run python -m pytest -q tests/test_s10.py and python -m research.s10_report after both fit receipts. Compare to results/s09-v1/dev/individual.csv and save results/s10-v1/report/{summary,paired,changes}.csv and complete.json. Paired pooled bootstrap with within-cloud sampling seed 1010.
+
+- S10a dev 32 checked.
+
+- S10a dev 64 checked.
+
+- S10a dev 96 checked.
+
+- S10a dev 128 checked.
+
+- S10a dev 876 scores verified.
+
+- S10a2 verified S09 equivalence, loss checks, fallback and paired reports.
+
+S10a2 complete. 4 targeted tests passed, 1038 scores, no domain failures. Refinement median change −0.00496 km [−0.04804, +0.07813] fails advance. S10b preserve fresh labels. Post hoc python -m research.s10_audit on the same dev rows only. Inspect active constraints and consecutive osculating semimajor axis differences at the origin versus history and held tail. Verify exclusion list and remaining counts using prior manifests only. Save results/s10-v1/audit and run python -m pytest -q tests.
+
+- S10b audited existing manifests and development constraints only.
+
+## S10 closeout
+
+- [x] S10a and S10b complete under the conditional development rule. No candidate qualified for fresh evaluation. Preserve results/s10-v1 including audit/blocked.json. 114 tests passed with one Astropy cache warning. Verified 562 SHA-256 entries. No fresh labels or new weights. See [S10 results](S10_RESULTS.md).
+- [x] S11a Predeclare training-only final observation sensitivity. Compare the coupled baseline with leave-last-out prediction to the origin and a robust initialization using historical innovations only. Keep forecast origin and weather cutoff identical. Include uncontaminated controls, injected isolated errors and genuine drag changes. Test short and sparse cases, bound saturation, phase ambiguity, and common-budget alternatives. Preserve penalties. Log commands and checkpoints before each run.
+- [x] S11b Require a frozen candidate and decision rule before fresh evaluation. Carry forward S10 exclusions, verify independence and target availability separately. The reserve is within familiar events. E06 physical identification, S05 real tracking and S06 uncertainty remain open. No manual download needed for S11a.
+
+S11a1 predeclared S11_PROTOCOL.md. From Z:\Major with $env:PYTHONPATH='.deps'; $env:OMP_NUM_THREADS='1' run python -m research.s11_origin synthetic then python -m research.s11_origin dev. Inputs are 42 deterministic controls and 146 training IDs only. Save results/s11-v1/{synthetic,dev}/{inputs.json, per-ID JSON, audit.csv, individual.csv, complete.json}. No fresh targets.
+
+S11a2 verification. Run python -m pytest -q tests/test_s11.py and python -m research.s11_report after both fit receipts. Use results/s10-v1/dev and audit, results/s11-v1/dev and synthetic. Save paired bootstrap seed 1111, per-object changes, decision, summaries and hashes to results/s11-v1/report. Check whether requiring a valid full fit affects any sparse guard decisions.
+
+- S11a synthetic 32 checked.
+
+- S11a synthetic 210 scores verified.
+
+- S11a dev 32 checked.
+
+- S11a dev 64 checked.
+
+- S11a dev 96 checked.
+
+- S11a dev 128 checked.
+
+S11a2 gate and weather unit checks passed (10). S11b run python -m pytest -q tests including a paired sampling regression. Check all S11 receipts and freeze the decision without retuning on 36082.
+
+- S11a dev 730 scores verified.
+
+S11a2 first report stopped before aggregation due to duplicate prior field name for status and score. Keep partial report/inputs.json. Rename status to prior_status and rerun python -m research.s11_report into report-v2 on unchanged scores and thresholds.
+
+- S11 verified prior baseline and decision. Advance False.
+
+S11a2 report-v2 complete. Primary guard fails on median interval and p90. 125 tests passed with one Astropy cache warning. S11b diagnostic only. Run python -m research.s11_replay for the sole switch 29908 and the previously observed worst case 36082, deterministic 3 stored starts × 2 areas at the same target time from dev. Verify original scores on the diagonal. Save results/s11-v1/replay/individual.csv and receipts. No threshold adjustment or new selection.
+
+S11b replay complete. Verified 419 SHA-256 entries across eight current receipts. Final post-report check python -m pytest -q tests and report link check. No new evaluations warranted.
+
+## S11 closeout
+
+- [x] S11a and S11b complete. [S11 results](S11_RESULTS.md) and paper updated. 125 tests passed, one Astropy cache warning. Retain S10 coupled baseline and results/s10-v1/audit/blocked.json. Use results/s11-v1/report-v2, ignore incomplete report/. No threshold retuning or fresh labels.
+- [x] S12a Prioritize actual integrated ML training. Review S04 encoder, original joint pilot, differentiable propagator and S10/S11 baselines. Predeclare train-only split, causal features and drivers, physical parameter bounds, multi-horizon loss, seeds, gradient checks and checkpoint/restart tests. Implement and train a fragment encoder through the propagator with matched fixed and single-head ablations. Save optimizer state, metrics and receipts. Start with local data.
+- [x] S12b Compare training validation and tails, ablate learned state and drag contributions, and check leakage and stability before freezing any fresh evaluation. S10 reserve events are familiar. E06 identification, S05 tracking and S06 uncertainty remain open. Keep H and presentations deferred.
+
+S12a1 predeclared S12_PROTOCOL.md. Z:\Major, $env:PYTHONPATH='.deps'; $env:OMP_NUM_THREADS='1'. Run python -m research.s12_data on S04 train IDs using cached area-v2 prefix features, clean tracks and weather. New salted within-cloud 116/30 development split. Save results/s12-v1/data/{split.csv, per-ID json, coverage.csv, inputs.json, complete.json}. No previous cost columns, weights or fresh labels.
+
+S12a2 run python -m research.s12_model to check normalized three-direction complex-step endpoint Jacobian against centered finite differences and the production RK4 solver on the first train ID with both matches, no optimization. Save results/s12-v1/check/{inputs.json,gradient.json,complete.json}. Require <0.5% relative error per column, <1 mm real position disagreement and horizon-independent earlier outputs.
+
+- S12a1 split and coupled starts verified for 146 training histories.
+
+S12a2 gradient check passed for 33812, maximum relative error 5.88e-7, position agreement better than 1 mm. 107/116 train IDs have a day 1 or 3 label. S12a3 run python -m research.s12_train on results/s12-v1/data and check receipts, joint/state/area seeds 12,13, six epochs, 7 batches/epoch. Save fit/{arm}-{seed}/epoch-{1..6}.pt including optimizer, history, norm and fixed choices before scoring. Require exact optimizer reload and next update equality. No validation model selection.
+
+S12a4 first checkpoints saved. Run python -m pytest -q tests/test_s12.py for mask, pooled sequence padding, split order, causal normalization, correction bounds and gradient flow. S12b1 after completion of all six fit receipts run python -m research.s12_score. Verify frozen choices from saved weights, compare both seeds and parameter ensembles to fixed and coupled on train and held IDs at 1, 3, 7 days, real solver. Save results/s12-v1/score/{inputs.json, per-ID JSON, individual.csv, complete.json}. No changes to models.
+
+- S12a3 six models trained and choices frozen. Verified first post-restart update per run.
+
+S12a4 seven new tests passed. S12b2 run python -m research.s12_report after score completion to check availability, choices, tails, training/validation differences and within-cloud paired intervals seed 1212. Save results/s12-v1/report/{summary,paired,changes}.csv, decision.json and receipts. Run python -m pytest -q tests and verify all hashes.
+
+- S12b1 32 score checkpoints verified.
+
+- S12b1 64 score checkpoints verified.
+
+- S12b1 96 score checkpoints verified.
+
+- S12b1 128 score checkpoints verified.
+
+- S12b1 all six networks reproduced frozen choices. 3993 scores verified.
+
+- S12b2 verified paired scores. Advance False.
+
+S12b2 complete. 3993 scores, 132 tests passed, one Astropy cache warning, 967 hash entries checked. Primary interval crosses zero. S12b3 post hoc python -m research.s12_audit. Mask all valid features and compare training normalization and inference, verify saved series endpoints, test the actual learned output-layer gradient on a train object, remove only the largest gain per horizon as sensitivity and report cloud medians. Save audit/gradient.json, sensitivity.csv and receipts. No model or gate changes.
+
+## S12 closeout
+
+- [x] S12a/b [results](S12_RESULTS.md) saved. Six trained models, 36 optimizer checkpoints under results/s12-v1/fit, 252 updates total. 132 tests passed with one Astropy cache warning. All 980 receipt entries verified. Validation masking left train outputs identical. Trained bias gradient relative error 2.18e-6. Median day-3 change −2.12 km [−4.44,+1.10]. No fresh labels opened. Keep coupled reference and preserve S10 exclusions.
+- [x] S13a Predeclare event-separated validation on the same development population. Treat both 2009 parents as one event. Check chronology from actual fit target epochs, use earlier Fengyun training to forecast 2009, label reverse-time tests retrospective only. Compare joint and single-head learning at matched budgets, fit normalization in each fold, preserve all failed fits and coverage. Check sensitivity to dominant fragments, phase fallbacks and seed variability. Save model and optimizer states and receipts. Log exact commands before execution.
+- [x] S13b Predeclare longer-horizon training and ablations if justified. Preserve fresh fragments until a frozen rule passes. S05 real breakup validation, S06 uncertainty and E06 physical identification remain open. No manual downloads required for S13a. No H, presentation, commit or push.
+
+S13a1 + S13b1 protocols frozen together before fitting. Z:\Major with $env:PYTHONPATH='.deps'; $env:OMP_NUM_THREADS='1'. Run python -m research.s13_train on S12 cached development prefixes. Fengyun only, 2009 held together, no reverse fold. Short and long × joint/state/area × seeds 12/13. Expect results/s13-v1/fit/{split.csv, chronology.json, inputs.json, per-run epoch checkpoints with optimizer and frozen choices, history.csv, complete.json}. No fresh labels.
+
+S13a1/b1 chronology passed. 35 gradient contributors, 61 versus 90 labels, latest normalized origin 2007-10-02 and latest training target 2007-06-06 before 2009-03-03. S13a2/b2 run python -m research.s13_score after fit receipt, 105 development collision IDs only. Verify trained choices and S12 coupled agreement. Save results/s13-v1/score/{inputs.json, individual.csv, per-ID JSON, coverage.csv, complete.json}. No random sampling.
+
+- S13a1/b1 all 12 fits and collision choices frozen before scoring.
+
+S13a3/b3 run python -m research.s13_report after score receipt. Use only the sealed 105-ID panel with within-parent seed 1313 paired resampling and 97.5% intervals. Save report/{summary,paired,changes}.csv, decision.json, complete.json under results/s13-v1. Run python -m pytest -q tests and recheck all S13 receipt digests.
+
+- S13a2/b2 25 collision checkpoints checked.
+
+- S13a2/b2 50 collision checkpoints checked.
+
+- S13a2/b2 75 collision checkpoints checked.
+
+- S13a2/b2 100 collision checkpoints checked.
+
+- S13a2/b2 replay and S12 comparison passed, 6300 scores.
+
+- S13 decisions verified. Short False, long False.
+
+S13a3/b3 complete. Both primary tests failed. 135 tests passed with one Astropy cache warning. S13c post hoc only. Run python -m research.s13_audit to check fit support, normalization isolation, sensitivity to retaining the coupled estimate after rejected fits, and short-joint crossed outputs for all held fallback IDs at all matched horizons. Use existing score and fit receipts, no retuning or fresh labels. Save results/s13-v1/audit/{support,crossed,sensitivity}.csv and receipts.
+
+## S13 closeout
+
+- [x] S13a/b/c complete. [Results](S13_RESULTS.md) and draft updated. 12 models, 72 epoch checkpoints, 6300 scores, 135 tests passed with one Astropy cache warning, 487 hashes verified. Neither planned contrast passed. Preserve S10 blocked IDs and all prior panels. Failure audit is post hoc.
+- [x] S14a Predeclare training experiments on robustness to failed initialization and weak support. Compare a conservative no-correction fallback for unsupported fits against physically plausible training perturbations and separate state/area corrections. Keep chronological controls, report coverage, mean and extremes as well as medians. Require evidence on cases beyond the two observed regressions. No tuning on fresh panels. Save commands, checkpoints and decisions.
+- [x] S14b Assess whether later-event validation is justified under a frozen protocol. Keep E06 identification, real S05 verification and S06 uncertainty open. No downloads needed to begin. No H work, visuals, commits or pushes.
+
+S14a1 predeclared S14_PROTOCOL.md. Z:\Major with $env:PYTHONPATH='.deps'; $env:OMP_NUM_THREADS='1'. Run python -m research.s14_train on S12 prefix data, S13 chronological split, seeds 12/13, combined joint/state/area and drop-only/jitter-only joint, clean S13 weights as controls. Save results/s14-v1/fit/{inputs.json,history.csv,cycle.csv, per-arm epoch checkpoints with optimizer and receipts, complete.json}. No unused IDs.
+
+S14a2 after fit completion run python -m research.s14_score on S13 collision prefixes only. Seal all native and stressed parameters before scoring, check clean S13 and coupled reproduction, include both joint seeds. Save results/s14-v1/score/{inputs.json,choices.json,locked.json, per-ID JSON, individual.csv,complete.json}. Reuse S13 target windows. No new selection.
+
+- S14a1 ten fits sealed on the Fengyun training histories.
+
+- S14a2 native and perturbed predictions frozen before scoring.
+
+S14a3/b run python -m research.s14_report after score receipt. Use locked predictions and S13 coverage. Paired within-parent bootstrap seed 1414 and per-object sign averages. Save results/s14-v1/report/{summary,paired,changes,fallback}.csv, decision.json and complete.json. Run python -m pytest -q tests, verify receipts and decision. No later-event labels unless separately justified.
+
+- S14a2 25 collision checkpoints checked.
+
+- S14a2 50 collision checkpoints checked.
+
+- S14a2 75 collision checkpoints checked.
+
+- S14a2 100 collision checkpoints checked.
+
+- S14a2 S13 controls replicated. 7326 scores sealed.
+
+- S14 comparisons checked. Advance False.
+
+S14a3/b primary failed (+0.576 km, paired 95% interval −0.617 to +1.722 km), 7326 scores. 140 tests passed with one cache warning. S14c post hoc support audit python -m research.s14_support using S12 starts, S13 training split and sealed S14 scores. Compare osculating perigee, eccentricity and estimated exposure from energy prior against optimizer range. Save results/s14-v1/support/{objects,ranges}.csv and receipts. No model changes.
+
+## S14 closeout
+
+- [x] S14a/b/c complete. [S14 results](S14_RESULTS.md) and draft updated. 10 trained networks, 60 checkpoints, 7326 scores. 140 tests passed, one Astropy cache warning. 432 hash entries verified. Do not advance combined augmentation. Keep S13 guarded reference for development. No later-event labels opened.
+- [ ] S15a Audit available pre-2009 source histories for broader high-drag coverage before further model changes. Preserve S10 exclusions for validation, distinguish training-only expansion from unused targets, verify chronology and provenance. Predeclare a matched intervention on training coverage if suitable data exist. If coverage is inadequate, evaluate controlled synthetic high-drag histories with force mismatch and held regimes. No tuning on the two known phase failures. Log exact commands and checkpoints.
+- [ ] S15b Reassess evidence for later-event validation, E06 physical identification, S05 real breakup verification and S06 uncertainty. Keep H calibration and presentations deferred. No manual download needed for the local audit. No commits or pushes.
+
+S15a1 local coverage audit. Z:\Major with $env:PYTHONPATH='.deps'; $env:OMP_NUM_THREADS='1'. Run python -m research.s15_audit for all Fengyun IDs in data/clean/index.json, restrict to pre-2009 prefix endpoints and targets, check raw 2007/08 hashes and prior S10/S12 membership. No selection on forecast outcomes. Save results/s15-v1/audit/{coverage.csv,counts.json,inputs.json,complete.json}. No fresh collision labels.
+
+2026-12-18 release checkpoint. S15a1 interrupted before implementation or execution. The preceding command is pending. Resume with the local coverage audit. Guide report and public release through S14 requested by user. Keep private draft, raw data and model caches local.

@@ -1,12 +1,39 @@
 # Physics-Informed Neural ODE Modeling Of Satellite Collision Debris
 
-We test whether learned drag corrections and uncertainty estimates improve debris forecasts against later catalogue fits. The latest completed comparison, [H25](H25_RESULTS.md), found smaller average radii and lower average quantile loss in three historical years. Only 2025 met all criteria. H24 remains the reference. These comparisons do not establish collision risk or absolute position accuracy.
+**[Project review (PDF)](PROJECT_REPORT.pdf) · [Read on GitHub](PROJECT_REPORT.md)**
 
-**Start with the [teammate guide](GETTING_STARTED.md)** to inspect saved results, run the tests without downloads or reproduce experiments in a separate directory. See the [architecture](ARCHITECTURE.md), [diagram](architecture.svg), [research protocol](RESEARCH_PROTOCOL.md) and [checkpoint log](TASKS.md). H26 has [a fixed protocol](H26_PROTOCOL.md) and historical availability counts. Its model comparison is pending.
+We train fragment-specific neural corrections through an orbital propagator. The [chronological comparison](S13_RESULTS.md) reduced the 30-day median catalogue discrepancy from 228.64 to 176.77 km on 105 previously studied fragments. The interval included zero. [Robustness experiments](S14_RESULTS.md) identified limited low-altitude training coverage. The H-series calibration study is paused.
+
+**Start with the [teammate guide](GETTING_STARTED.md)** to inspect saved results, run the tests without downloads or reproduce experiments in a separate directory. See the [architecture](ARCHITECTURE.md), [diagram](architecture.svg), [research protocol](RESEARCH_PROTOCOL.md) and [checkpoint log](TASKS.md). The [H26 protocol](H26_PROTOCOL.md) and historical diagnostic are complete.
 
 Catalogue attribution applies throughout this repository, including the test fixtures, plots and tables. Satellite catalogue and orbital element data courtesy of U.S. Space Command (USSPACECOM), via [Space-Track.org](https://www.space-track.org/documentation). The analysis and conclusions are our own.
 
 ## New experiments
+
+- [Robustness to unreliable initialization](S14_RESULTS.md) compares conservative fallback, withheld fits and perturbed training on the chronological development split. See the [protocol](S14_PROTOCOL.md).
+
+- [Chronological neural model transfer](S13_RESULTS.md) compares short and longer training on Fengyun with forecasts of the 2009 collision. See the [protocol](S13_PROTOCOL.md).
+
+- [Training a fragment encoder through the propagator](S12_RESULTS.md) reports six trained networks, state and area ablations and internal validation. See the [protocol](S12_PROTOCOL.md).
+
+- [Sensitivity to the final observation](S11_RESULTS.md) tests earlier state predictions and conditional replacement against synthetic errors and catalogue histories. See the [protocol](S11_PROTOCOL.md).
+
+- [State and drag estimation](S10_RESULTS.md) compares single and coupled corrections on withheld training tails and synthetic controls. [S10 protocol](S10_PROTOCOL.md).
+
+- [Low-altitude drag and short-arc fitting](S09_RESULTS.md) reports the [density audit](S09_PROTOCOL.md) and [validation on 128 fresh fragments](S09B_PROTOCOL.md). Neither panel supported replacing the full-prefix fit.
+
+- [Individual versus shared drag corrections](S08_RESULTS.md) evaluates chronological forecasts, sampling bias and an independent low-altitude breakup. See [development](S08_PROTOCOL.md), [replication](S08B_PROTOCOL.md) and [sensitivity](S08_SUPPLEMENT.md) protocols.
+
+- [Coupled state and drag estimation](S07_RESULTS.md) tests the model on additional fragments and a separate 2024 breakup. See [development](S07_PROTOCOL.md) and [validation](S07B_PROTOCOL.md) protocols.
+
+- [Release timing and tracking sensitivity](S05_RESULTS.md) and [closest-approach tests](S06_RESULTS.md) report controlled synthetic experiments.
+
+- [Initial-state and transfer results](S04G_RESULTS.md) compare eight numerical variants on 144 additional objects. The state update failed its [advance criterion](S04G_PROTOCOL.md).
+
+- [First-review orbit results](S04_RESULTS.md) compare our fragment-specific drag selector, neural ODE, fixed physics and SGP4 on 72 held-out fragments. See [the frozen comparison](S04_PROTOCOL.md).
+
+- [Our orbit model and fragment simulator](SIMULATOR.md) compares five seeds on 135 catalogue targets and tests velocity and drag recovery after a synthetic release. Run the simulator without downloading archives.
+- [H26 fixed-time sensitivity](H26_RESULTS.md) closes the historical calibration branch. H24 remains the reference.
 
 - [H20 unused launches](H20_RESULTS.md) tests the H19 lower bound and solar adjustments on eight additional launch groups.
 - [H21 solar protection](H21_RESULTS.md) tests the 95% radius floor outside the day-260 period and documents late failures.

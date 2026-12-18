@@ -1,0 +1,13 @@
+group,area,mode,n,lower,upper,held,lower_days,median,p90,extremes
+tracked,fixed,profile,10,0,0,0,,4859.531612912062,13682.458976474521,2
+tracked,fixed,geo,10,0,0,0,,5609.782737842713,13422.821558458725,3
+tracked,fixed,local,10,0,0,0,,5781.519396440369,10995.141832480393,2
+tracked,selector,profile,10,1,0,0,25.302777777777777,3369.3374319523064,11937.108106194759,2
+tracked,selector,geo,10,0,0,0,,2127.377985268905,12135.74470513127,2
+tracked,selector,local,10,0,0,0,,1873.6814276342288,12547.93364162129,2
+synthetic,fixed,profile,12,1,0,0,25.739583333333332,,,
+synthetic,fixed,geo,12,0,0,0,,,,
+synthetic,fixed,local,12,0,0,0,,,,
+synthetic,high,profile,12,6,0,0,18.942708333333336,,,
+synthetic,high,geo,12,4,0,8,15.443055555555556,,,
+synthetic,high,local,12,5,0,10,18.575694444444444,,,

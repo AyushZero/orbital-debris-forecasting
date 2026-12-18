@@ -2,7 +2,7 @@
 
 ## Research question
 
-Can a density correction shared across tracked fragments reduce unseen-cloud position error beyond the same equations with fixed drag? Start after tracking begins. Predict trajectories and compare to later catalogue fits. No collision prediction service or breakup simulation is implied.
+Can a density correction shared across tracked fragments reduce unseen-cloud position error beyond the same equations with fixed drag? The catalogue branch starts after tracking begins. The [synthetic simulator](SIMULATOR.md) starts at a known release and tests whether individual velocity changes and effective drag can be recovered. Both use the same numerical orbit equations. The synthetic branch currently disables learned corrections to establish a physical baseline. Impact physics and encounter screening remain separate planned tests.
 
 ```mermaid
 flowchart TD

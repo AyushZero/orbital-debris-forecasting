@@ -1,0 +1,10 @@
+panel,horizon,cloud,chosen,matched,full_ok,segmented_ok,multiple,rejected,recovered
+dev,0,cosmos2251,53,53,51,48,48,1,1
+dev,0,fengyun,41,41,38,34,32,0,0
+dev,0,iridium,52,52,50,44,44,1,0
+collision,7,cosmos2251,32,26,20,23,23,5,4
+collision,7,iridium,32,21,19,19,19,1,0
+collision,30,cosmos2251,32,19,16,17,17,2,2
+collision,30,iridium,32,24,22,22,22,0,0
+transfer,7,cz6a2024,64,56,52,55,54,4,3
+transfer,30,cz6a2024,64,60,57,60,59,3,3

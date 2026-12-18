@@ -1,0 +1,9 @@
+panel,method,median,reduced,raised,upper,lower
+early,control,0.16660224770841398,0,0,10,0
+early,coupled,0.136605638928757,37,25,29,0
+early,guarded,0.136605638928757,33,24,30,0
+early,area,0.1233392976744614,38,26,23,0
+transfer,control,0.19972614807683792,0,0,24,0
+transfer,coupled,0.03778386468126078,42,0,5,0
+transfer,guarded,0.04630062379740785,34,0,6,0
+transfer,area,0.03659220434147992,42,0,5,0
