@@ -74,12 +74,15 @@ def test_selection_determinism_and_future_mask():
 
 def test_local_constant_correction_and_domain():
     from research.s09_density import forecast
-    from research.s07_orbit import setup,inputs,context
-    from debris.model import cartesian
+    from research.s07_orbit import inputs,context
+    from debris.model import Hybrid,cartesian
     class Constant:
         def logs(self,t,r,local):
             return np.zeros(len(t)),np.zeros(len(t)),np.zeros(len(t))
-    net,weather = setup()
+    # This geometry check only needs deterministic persistence drivers.
+    net = Hybrid("fixed").eval()
+    day = int(utc("2009-03-15")//DAY)
+    weather = {d:[120.,7.]+[2.]*8 for d in range(day-81,day)}
     y = synthetic(280,2300,0)
     origin = np.r_[utc("2009-03-15"),cartesian(torch.tensor(y)).numpy()]
     args = inputs(net,context(weather,origin,6000,"persistence"))

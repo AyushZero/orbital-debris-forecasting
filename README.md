@@ -1,14 +1,92 @@
 # Physics-Informed Neural ODE Modeling Of Satellite Collision Debris
 
-**[Project review (PDF)](PROJECT_REPORT.pdf) · [Read on GitHub](PROJECT_REPORT.md)**
+**[Guide report (PDF)](PROJECT_REPORT.pdf) · [Markdown report](PROJECT_REPORT.md) · [Run three examples](GETTING_STARTED.md) · [Literature and final audit](S25_REVIEW.md)**
 
-We train fragment-specific neural corrections through an orbital propagator. The [chronological comparison](S13_RESULTS.md) reduced the 30-day median catalogue discrepancy from 228.64 to 176.77 km on 105 previously studied fragments. The interval included zero. [Robustness experiments](S14_RESULTS.md) identified limited low-altitude training coverage. The H-series calibration study is paused.
+This project forecasts debris orbits from historical two-line elements, reconstructs simulated breakups and studies close approaches under specified uncertainty. The numerical propagator runs alongside a trained neural correction. The three demos use separate synthetic inputs and are intended for research.
+
+## Quick start from a fresh clone
+
+Use **64-bit Python 3.11** and Git. The examples include [two trained encoder checkpoints in JSON](examples/s13_inference.json). A CPU is sufficient. No catalogue account, manual data downloads or retraining are needed. Install packages once with internet access.
+
+~~~sh
+git clone https://github.com/AyushZero/orbital-debris-forecasting.git
+cd orbital-debris-forecasting
+~~~
+
+If you already have a clean checkout, run `git pull --ff-only` in the repository instead.
+
+**Windows PowerShell** — these commands work without activating a script.
+
+~~~powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-research.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe tools/check_s25.py --run
+~~~
+
+**Linux or macOS** — use a Python 3.11 installation supported by the pinned packages.
+
+~~~sh
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-research.txt
+python -m pip check
+python tools/check_s25.py --run
+~~~
+
+The verifier runs all three programs and checks their outputs against the report. Allow several minutes for first-run compilation and fitting. Expect **Guide, summary values and three examples verified. Live run.** To check the saved results immediately, run `python tools/check_s25.py` with Python 3.11. This uses only the standard library.
+
+## Run a single experiment
+
+Run from the repository root with the virtual environment active. On Windows you can replace `python` below with `.\.venv\Scripts\python.exe`.
+
+~~~sh
+python -m research.propagation examples/orbit.json --sensitivity 64
+python -m research.breakup examples/release_observations.json --refine-outliers
+python -m research.encounter examples/encounter.json
+python -m pytest -q tests
+~~~
+
+| Program | What to look for | Saved example |
+|---|---|---|
+| Propagation | GCRS states at 1, 3, 7 and 30 days. The effective area reaches the lower bound. Omit `--sensitivity 64` for a faster run. | [Forecast JSON](results/s25-v1/demo/isolated.json) |
+| Breakup | Shared release near 44.926 s, with zero failed fits | [Reconstruction JSON](results/s25-v1/demo/breakup.json) |
+| Encounter | Closest approach at 103.25 s, 6,019 contacts in 65,536 simulated paths | [Encounter JSON](results/s25-v1/demo/encounter.json) |
+
+See the [teammate guide](GETTING_STARTED.md) for input units, assumptions and troubleshooting. The test suite and examples run offline after installation. Recreating archive training and evaluations requires separately authorized catalogue inputs and upstream artifacts. Keep those runs separate from the published tables.
+
+## Research findings
+
+The coupled physical fit is the default. On 105 development objects the [trained S13 encoder](S13_RESULTS.md) reduced median 30-day catalogue discrepancy from 228.64 to 176.77 km, with an interval including zero. On 91 additional [CZ-6A matches](S22_RESULTS.md), guarded S13 worsened it from 1,087.67 to 2,266.26 km. The physical selector also failed its transfer rule. All comparisons use subsequent catalogue fits. The working [breakup](S23_RESULTS.md) and [encounter](S24_RESULTS.md) examples use synthetic observations and uncertainty. No operational risk claims. H-series work remains paused.
+
 
 **Start with the [teammate guide](GETTING_STARTED.md)** to inspect saved results, run the tests without downloads or reproduce experiments in a separate directory. See the [architecture](ARCHITECTURE.md), [diagram](architecture.svg), [research protocol](RESEARCH_PROTOCOL.md) and [checkpoint log](TASKS.md). The [H26 protocol](H26_PROTOCOL.md) and historical diagnostic are complete.
 
 Catalogue attribution applies throughout this repository, including the test fixtures, plots and tables. Satellite catalogue and orbital element data courtesy of U.S. Space Command (USSPACECOM), via [Space-Track.org](https://www.space-track.org/documentation). The analysis and conclusions are our own.
 
-## New experiments
+## Experiment index
+
+- [S25 weighting and uncertainty audit](S25_REVIEW.md) includes the [comparison table](results/s25-v1/report/summary.csv) and [parameter limits](results/s25-v1/diagnostics.csv).
+
+- [Run the controlled encounter study](S24_RESULTS.md) with [example states and covariance](examples/encounter.json). Compare the encounter-plane calculation with finite-window simulation and see the boundary warning.
+
+- [Run the breakup reconstruction](S23_RESULTS.md) with [example observations](examples/release_observations.json). Estimate a shared release time, individual impulses and effective area, then forecast to 24 hours under controlled assumptions.
+
+- [Final propagation comparison](S22_RESULTS.md) found no conclusive selector improvement on 96 reserved fragments from a previously studied CZ-6A breakup. See the [fixed completion plan](TASKS.md).
+
+- [Drag robustness tests](S21_RESULTS.md) show where density changes and sparse observations undermine the S20 gains. The selector passed the [synthetic screen](S21_PROTOCOL.md) for transfer review.
+
+- [Historical drag estimation](S20_RESULTS.md) passed the [S20 development criteria](S20_PROTOCOL.md) against coupled physics. Transfer beyond the studied collision remains unverified.
+
+- [Extreme error audit](S19_RESULTS.md) separates orbital phase, state corrections, force sensitivity and numerical failures under the [S19 protocol](S19_PROTOCOL.md).
+
+- [Six-seed replication](S18_RESULTS.md) found lower median errors with individual clipping. The [S18 protocol](S18_PROTOCOL.md) retained S13 because the interval included zero and the day-30 p90 exceeded S13.
+
+- [Per-fragment gradient clipping](S17_RESULTS.md) evaluates gradient concentration, seed sensitivity and transfer under the [S17 protocol](S17_PROTOCOL.md).
+
+- [Training population and normalization](S16_RESULTS.md) crosses source populations with feature scaling and checks gradients through the solver. See the [protocol](S16_PROTOCOL.md).
+
+- [Low-altitude training expansion](S15_RESULTS.md) compares paired historical populations under the [S15 protocol](S15_PROTOCOL.md).
 
 - [Robustness to unreliable initialization](S14_RESULTS.md) compares conservative fallback, withheld fits and perturbed training on the chronological development split. See the [protocol](S14_PROTOCOL.md).
 
@@ -79,32 +157,16 @@ Catalogue attribution applies throughout this repository, including the test fix
 From this workspace in PowerShell, run a historical demonstration with no retraining.
 
 ~~~powershell
-$env:PYTHONPATH = ".deps"
 python -m research.forecast_demo 51512
 ~~~
 
 The command prints positions from the latest prefix SGP4 and the day-90 local correction model. It saves [the result](results/sgp4-hybrid-v1/demo/51512-30.0-90.json). A position shift measures disagreement. Later observations are needed to score accuracy. The demonstration uses existing local models and historical inputs only.
 
-## Local check
+## Archive experiments
 
-PowerShell in the project root, using this machine's Python 3.11 and local orbit libraries:
+The remaining commands describe the historical research pipeline. Use the same virtual environment and follow the [separate workspace instructions](GETTING_STARTED.md#reproduce-experiments) before preparing data.
 
-```powershell
-$env:PYTHONPATH = ".deps"
-python -m pytest -q tests
-```
-
-On a fresh machine use Python 3.11 and a virtual environment instead. Do not copy .deps across machines.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-research.txt
-.\.venv\Scripts\python.exe -m pytest -q tests
-```
-
-In the following commands use the same interpreter. This implementation uses CPU float64, one trajectory at a time. Time one object before scaling. The actual forecasts and training are delegated to the execution phase.
-
-## Inputs
+### Inputs
 
 - Obtain the [ESA archive](https://zenodo.org/records/4463683) separately. Run `python -m debris.esa data/raw/esa_train.csv` on the extracted labelled training CSV. This prints the header and writes results/esa.csv. Inspect excluded rows and units. The latest nonnegative time to closest approach per event is used. The calculation treats spans as diameters and both RTN frames as aligned. Verify those assumptions before comparing methods. ESA is optional for orbit preparation.
 - Save the [GFZ daily file](https://kp.gfz.de/fileadmin/files_for_gfz_cms/Kp_ap_Ap_SN_F107_since_1932.txt) as data/raw/gfz.txt. Include at least 81 prior days and all dates through the final target. Retain the original comments. Missing definitive days raise an error at use. Cite GFZ and [Matzka et al.](https://doi.org/10.1029/2020SW002641).
@@ -121,7 +183,7 @@ python -m debris.audit
 
 The importer stages deduplication in SQLite, keeps the first row for a repeated ID and epoch in sorted file order and writes per-object NumPy arrays in data/clean. Columns are UTC Unix seconds, GCRS x/y/z in m, vx/vy/vz in m/s and BSTAR. The last is a prefix feature only. Check counts.json, index.json and audit.json. If interrupted rerun preparation from cached files before starting models. Do not prepare while training.
 
-## Pilot commands for the execution agent
+## Historical pilot commands
 
 ```powershell
 python -m debris.run --tag pilot --model fixed --fast --weather persistence observed
@@ -157,7 +219,6 @@ Follow [Space-Track signup and export](SPACE_TRACK.md) for the browser downloads
 The current pilot used the optional Numba CPU backend for forward evaluation and the PyTorch integrator for training. Run the same settings for every variant in this tag.
 
 ```powershell
-$env:PYTHONPATH = ".deps"
 python -m debris.run --tag pilot --model fixed --fast --weather persistence observed
 python -m debris.run --tag pilot --model density --fast --weather persistence observed
 python -m debris.report results/pilot/cosmos1408/seed0

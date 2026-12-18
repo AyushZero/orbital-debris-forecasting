@@ -1,138 +1,102 @@
 # Physics-informed forecasting of satellite debris
 
-BTech major project | Guide review | 18 December 2026 | Through S14
+Ayush Singh and Sarvadnya Kulkarni | BTech major project | S25 guide review
 
-## Executive summary
+## What the project delivers
 
-We built an orbital propagator and trained neural networks to estimate corrections for individual debris fragments from their orbital histories. The central question is whether these corrections improve forecasts after observations stop. We also tested how accurately a simulated breakup can be reconstructed and whether a numerical search can recover close approaches.
+We built a numerical orbital propagator and trained neural networks to correct the initial state and effective area of individual fragments. Two additional experiments reconstruct a simulated breakup and estimate contact frequency for prescribed encounter conditions.
 
-**Main finding.** A model trained on Fengyun debris from 2007 reduced the median 30-day discrepancy on 105 fragments from the 2009 collision by 22.7% compared with our physical least-squares fit. The paired uncertainty interval includes zero. This is promising development evidence from one event pair.
+**Which method should we use?** Keep the coupled physical fit as the default. The neural model improved the typical forecast on the development collision. On additional fragments from a later event, its median discrepancy was more than twice the physical baseline.
 
-| S13 chronological experiment | Day 3 | Day 7 | Day 30 |
-| --- | ---: | ---: | ---: |
-| Matched fragments | 98 | 91 | 105 |
-| Fixed physical model | 17.33 km | 51.58 km | 450.34 km |
-| Physical least squares | 9.79 km | 24.86 km | 228.64 km |
-| Joint neural corrections | 8.62 km | 23.68 km | 176.77 km |
+### Median 30-day position discrepancy in km
 
-## What the numbers mean
+| Method | 2009 development | 2024 transfer |
+|---|---:|---:|
+| Matched fragments | 105 | 91 |
+| Coupled physical fit | 228.64 | 1,087.67 |
+| Neural correction | 176.77 | 2,266.26 |
+| Physical selector | 144.69 | 1,025.34 |
 
-Each cell reports the median three-dimensional distance from a later catalogue position. We use historical two-line element sets (TLEs), which are fitted orbital estimates. Independent precision tracking would be needed to establish absolute position accuracy.
+The neural row uses the S13 short joint ensemble in development and its guarded version in transfer. Both versions gave the same development median. The guard preserves the raw forecast on an unusable physical fit. The selector chooses between two drag models using only historical observations.
 
-The 30-day comparison was secondary. The joint model improved 73 forecasts, tied one and worsened 31. Its 90th percentile fell from 3,288 to 2,607 km. Both methods incurred one integration failure and four completed errors above 10,000 km. The large errors prevent operational use.
+**What the numbers mean.** We measure 3D distance from a later catalogue fit. That fit has its own errors. The 2009 objects came from one collision and were reused during development. The 2024 evaluation reserved new fragment IDs from a previously studied event. Generalization to an unseen event remains open.
 
-**Current decision.** Keep the coupled physical fit as the reference. Continue testing the learned corrections under conditions poorly represented in training. The project has not established superiority over SGP4, validated real breakup reconstruction or estimated operational collision probability.
+### Evidence for the review
 
----
+The project includes trained parameters, repeatable examples, per-fragment research records and comparisons that retain failed forecasts. The three programs can be demonstrated separately without the original catalogue archive. None is validated for operational flight decisions.
 
-# From observations to a forecast
+## How the forecasting model works
 
-## Data and experimental design
+**Build a history.** Start with up to 14 days of two-line orbital elements. Convert each record to a state at its own epoch and transform into a common inertial frame. After the cutoff our own integrator propagates freely using completed-day weather persistence.
 
-We prepared time-ordered fragment histories and space-weather inputs. The studies include Fengyun, Iridium, Cosmos 2251, Cosmos 1408, MICROSAT-R and CZ-6A. Iridium and Cosmos 2251 share one collision. Treating them as separate independent events would exaggerate the evidence for transfer.
+**Fit the physics.** Reverse integration links past along-track residuals to initial phase, semilatus rectum and effective area per mass. Bounded least squares regularizes these three corrections. The force model includes Earth gravity with J2, Sun and Moon gravity, solar radiation pressure and atmospheric drag. Area can absorb errors in density or initial conditions.
 
-The main experiments use the first 14 days of available history. Forecasts start at the last retained observation in that window. A catalogue match near each requested horizon supplies the comparison position. We record missing matches separately. Requiring a later match favors objects that remain observable.
+**Train the encoder.** A permutation-invariant network reads time-tagged observations and fit information. Sensitivities through the 60-second numerical solver let it learn from later position errors. For S13 we trained 12 networks from random initialization, covering two schedules, three correction choices and two seeds. Six epochs per run produced 72 saved epoch checkpoints.
 
-## The physical model
+### How much did each step add?
 
-The numerical solver propagates modified equinoctial elements with fourth-order Runge-Kutta integration, typically at 60-second steps. It includes central gravity, Earth’s oblateness through J2, solar and lunar gravity, atmospheric drag and solar radiation pressure. Forecasts persist recent completed-day weather inputs.
+| Development method | Day 1 | Day 3 | Day 7 | Day 30 |
+|---|---:|---:|---:|---:|
+| Matched fragments | 84 | 98 | 91 | 105 |
+| Fixed area | 5.88 | 17.33 | 51.58 | 450.34 |
+| Physical fit | 4.50 | 9.79 | 24.86 | 228.64 |
+| Short joint encoder | 4.09 | 8.62 | 23.68 | 176.77 |
 
-Historical least squares adjusts orbital phase, semilatus rectum and effective area per unit mass. Phase describes where the fragment is along its orbit. Semilatus rectum sets the orbit’s size for a given eccentricity. Small errors in either orbital size or drag can accumulate into substantial along-track errors.
+Values are medians in km. Forty-one Fengyun histories set normalization. Only 35 fragments contributed the 61 day-one and day-three labels for the short schedule. The 2009 collision supplied no gradients for this chronological refit.
 
-## The learned model
+The day-30 neural difference was −51.87 km with a paired 97.5% interval of [−122.03, +19.17]. The apparent 22.7% gain remains uncertain. The day-three mean worsened from 53.28 to 69.65 km. This motivated the fallback guard.
 
-A Deep Sets encoder combines time-tagged observations with orbital, weather and fit features. An early selector chose among eight drag multipliers. The integrated S12 model instead predicts continuous corrections and learns from the resulting forecast errors through the numerical solver.
+### How we checked reliability
 
-| Learned correction | Maximum change from physical fit |
-| --- | --- |
-| Phase displacement | 1,000 m in either direction |
-| Semilatus rectum | 20 m in either direction |
-| Effective area per mass | 0.04 m²/kg, final range 0.002–0.2 m²/kg |
+We compared forecasts on the same matched objects and resampled fragments together across methods. The intervals reflect sampling within the observed events. A forecast that exited the model domain received a 20,000 km penalty. At day 30 both physical and neural forecasts incurred one penalty and four further errors above 10,000 km.
 
-The area parameter affects both drag and radiation pressure. A good trajectory fit can compensate for atmospheric error. It does not independently measure fragment mass, shape or material.
+A separate physical selector used an earlier part of each history to test whether a wider drag estimate helped. It achieved the lowest development median. We froze that decision rule and the trained network before scoring additional fragments.
 
----
+## What failed and what changed
 
-# Research progression and controls
+**Transfer test.** We locked 96 additional CZ-6A fragments before matching targets. Of these, 82 matched at day seven and 91 at day 30. No missing target was replaced. On the primary 30-day comparison the selector improved 22, tied 39 and worsened 30 forecasts.
 
-## Foundation and reference studies
+The selector changed the median by −62.33 km with a paired 95% interval of [−334.07, +9.81]. Mean discrepancy rose by 60.66 km. One fragment, 60698, worsened by 5,525 km after all three fitted corrections reached their limits. Its historical check had favored the wider fit.
 
-We implemented physics-only and learned propagation, tested gradients and restart behavior, and ran density-only, encoder-only and joint neural ODE pilots. Pilot comparisons included gradient-boosted residuals and a direct Transformer. Replications varied seeds, folds and weather assumptions. Energy-based drag estimates and fragment selectors provided additional controls.
+**Why large errors persist.** Four completed extreme S13 forecasts lagged by 96 to 103 degrees in orbital phase. Halving the time step did not change the classifications. Changes to training coverage, feature scaling and gradient clipping also failed the advancement criteria.
 
-The H-series studied how to calibrate uncertainty radii around SGP4 catalogue forecasts. Historical transfer and sampling checks showed that the comparison epoch affects measured coverage. H24 remains the historical reference. This branch is paused, and its radii do not enter the learned orbital dynamics.
+### A literature-inspired test on development data
 
-## S04 and S04g | Early model comparison
+We tested observation age and outlier weighting after reviewing Levit and Marshall, section 5.1. All 295 control forecasts reproduced. The same 105 collision objects were used for two related comparisons. The 85 other histories came from Fengyun.
 
-On 72 held-out fragments the selector lowered the average of three cloud medians by 40%. Its 90th percentile worsened from 1,766.6 to 1,825.7 km. SGP4 remained closest to the catalogue targets, which use its representation. This experiment used different fragments and aggregation from S13.
+| Discrepancy in km | Coupled | Both weights |
+|---|---:|---:|
+| Fengyun short median | 12.02 | 12.92 |
+| Collision short median | 8.66 | 7.27 |
+| Collision day 30, median | 228.64 | 228.64 |
+| Collision day 30, 90th percentile | 3,288.21 | 3,447.33 |
 
-| S04 model | Average cloud median at 30 days |
-| --- | ---: |
-| Fixed physical model | 455.4 km |
-| Pilot neural ODE with area encoder | 441.9 km |
-| Pilot joint area and density model | 433.4 km |
-| Refitted neural drag selector | 273.4 km |
-| SGP4 catalogue reference | 83.4 km |
+The primary median change was 0.00 km [−25.48, +34.20]. We retained the original fit. The program now reports active parameter limits. In a follow-up check, the 38 fits with no active limit had a 30-day median of 30.53 km. The 27 with all three active had 961.53 km. This exploratory association needs independent testing.
 
-Fitting the initial state from recent observations reduced short-horizon development errors. A comparison on 144 additional fragments did not support adopting the combined state update generally.
+### What happened to the neural correction?
 
-## S07 to S09 | Transfer and atmospheric sensitivity
+On the 91 transfer matches, the guarded encoder raised the median by 1,178.60 km. Its secondary paired 95% interval was [+616.32, +1,990.67] km, without adjustment for multiple comparisons. Eight neural predictions exceeded 10,000 km against five physical forecasts. We kept the trained encoder available for comparison and chose the physical fit for routine experiments.
 
-We tested coupled state and area fits, individual versus shared drag corrections, weather assumptions, geographic density variation and shorter fitting windows. The individual correction did not establish a consistent 30-day advantage. On 103 matched S09 fragments, segmentation reduced model-domain exits from four to two but failed the accuracy criteria. A completed integration can still miss by thousands of kilometres.
+## What can be demonstrated
 
----
+**Propagation.** Twelve artificial orbital records exercise both the physical fit and the trained encoder. In 64 paired simulations, day-to-day density correlation raised the along-track standard deviation at day 30 from 10.70 to 17.65 km. This illustrates sensitivity to an assumption. The example hits the lower area limit and has no independent truth data.
 
-# What neural training changed
+**Breakup.** The example recovered a release at 44.926 s against an injected 45 s. Initializing the impulse from the observations removed 11 late independent fit failures. A common epoch did not reliably improve the 24-hour forecast. Refinement improved eight of nine contaminated tracks and worsened one. None of 5,896 archived fragments had three retained epochs in the first 30 hours from the start of its event date.
 
-## S10 and S11 | Diagnosing the starting state
+**Encounter.** For a synthetic 1 m miss at 103.25 s, 6,019 of 65,536 sampled paths reached the combined 0.5 m radius. The contact estimate was 9.18% under the imposed uncertainty. In a separate boundary case the plane approximation gave 39.34% against 29.53% within the window. Use the window simulation when boundary warnings appear.
 
-On 146 withheld training tails with a median duration of 2.48 days, raw, state-only, area-only and coupled median discrepancies were 16.20, 11.75, 16.17 and 7.53 km. A second nonlinear step gained only five metres at the median. An earlier-state consistency rule caught all 12 isolated synthetic orbital-size errors but worsened the only catalogue forecast it changed.
+### Run from the project root after installing requirements-research.txt
 
-## S12 | Training through the orbital solver
+~~~text
+python -m research.propagation examples/orbit.json --sensitivity 64
+python -m research.breakup examples/release_observations.json --refine-outliers
+python -m research.encounter examples/encounter.json
+~~~
 
-Of 116 training fragments, 107 contributed gradients and 30 additional fragments were reserved for validation. The two-seed joint model reduced the day-3 median from 6.53 to 4.41 km on 27 matches. State-only reached 4.39 km. The joint difference had a paired 95% interval of −4.44 to +1.10 km. These were familiar events.
+**Evidence still needed.** An untouched event and independent orbit references would test forecast transfer. Early tracking and parent states are needed for breakup validation. Encounter work needs realistic joint covariances and calibration. The three demonstrations have different input assumptions.
 
-## S13 | Transfer across time and events
+### Research record
 
-We retrained from random weights using only Fengyun histories. Of 41 prefixes used for normalization, 35 supplied gradients. Training labels ended in June 2007. Collision forecasts began in March 2009. Earlier project work had already examined both events.
+GETTING_STARTED.md covers setup. S13, S19 and S20–S24 results document the experiments. S25_REVIEW.md contains the final comparison, literature links and diagnostics. Key sources include Levit and Marshall (arXiv 1002.2277), Paul et al. (arXiv 2210.16992) and NASA NTRS 20190028900.
 
-| Planned comparison | Median change | Paired 97.5% interval |
-| --- | ---: | ---: |
-| Joint vs physical fit, day 3 | −1.17 km | −2.26 to +0.45 km |
-| Adding day 7 to training, day 7 | +0.86 km | −0.44 to +1.14 km |
-| Secondary joint vs physical, day 30 | −51.87 km | −122.03 to +19.17 km |
-
-We used 10,000 paired resamples within parent clouds. Uncertainty across entirely new events remains unknown. Neither planned contrast passed. Two failed initial fits drove the day-3 mean up from 53.28 to 69.65 km despite a lower median.
-
-## S14 | Robustness
-
-Training with withheld and perturbed starts worsened 61 of 96 accepted day-3 fits. The median rose from 8.40 to 8.98 km against guarded S13. All training contributors had perigees above 445 km. The two largest phase-rejection problems occurred at 284 and 254 km. Artificial input errors did not reproduce those conditions.
-
----
-
-# Breakup reconstruction and collision research
-
-## S05 | Recovering a simulated release
-
-We fitted velocity impulses and effective area per mass for 36 simulated fragments across three releases. All 216 optimization runs converged. Under a known atmosphere and shared simulation assumptions, estimating individual area improved dense-tracking forecasts substantially. Timing errors and delayed observations reduced recovery quality.
-
-| Synthetic observation and fit scenario | Median 24-hour error |
-| --- | ---: |
-| Dense observations, fixed area | 7,068 m |
-| Dense observations, individual area | 172 m |
-| Six hourly observations | 297 m |
-| Observations in hours 4–6 only | 1,258 m |
-| Hourly observations, release assumed 60 seconds late | 6,741 m |
-
-The real archives often begin too late for this inversion. Validation requires early time-tagged measurements, a parent state and defensible release-time uncertainty. The synthetic results do not establish real breakup accuracy.
-
-## S06 | Time and distance of closest approach
-
-The solver recovered the known time to within 0.0001 seconds and distance to within 1 mm in nine idealized interior tests. It also handled two window boundaries. Coarse sampling missed all three constructed contacts. Refinement found all three. Real collision probability requires independently validated relative-state uncertainty and physical sizes.
-
-## Deliverables and next decision
-
-S12–S14 produced 28 trained network runs, 168 epoch checkpoints and 648 optimizer updates. The latest full suite passed 140 tests with one Astropy cache warning. Source code, protocols, selected result tables and research decisions accompany this report. Raw inputs and model checkpoints remain local.
-
-S15 is pending. First audit historical high-drag training coverage, then compare matched training populations or controlled simulations with mismatched forces. Preserve unused fragments for a frozen evaluation. Independent tracking remains a separate requirement for physical validation.
-
-Satellite catalogue and orbital element data courtesy of U.S. Space Command via Space-Track.org. Analysis and conclusions are our own.
+Satellite catalogue and orbital element data courtesy of U.S. Space Command (USSPACECOM), via Space-Track.org. Weather indices from GFZ, Matzka et al. (2021), DOI 10.1029/2020SW002641. The analysis and conclusions are our own.

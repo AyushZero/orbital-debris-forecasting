@@ -1,8 +1,16 @@
 # Physics-Informed Neural ODE Modeling Of Satellite Collision Debris
 
+## S25 working paths
+
+- [Propagation](research/propagation.py) reads historical TLE pairs, obtains each epoch state with SGP4 and transforms TEME to GCRS. The S09 design and S07 bounded solver estimate phase, semilatus rectum and shared effective area. S25 exposes active bounds. The guarded S13 branch reads the portable double-precision encoder weights and source-only normalization, applies the two-seed physical average on valid fits and leaves fallbacks intact. Both use the S19 free trajectory readout with fixed forces and 60 s steps. Optional scenarios perturb daily log-density profiles for the default trajectory. The example uses constant weather.
+- [Breakup](research/breakup.py) uses early Cartesian observations and a parent state in its own synthetic force model. Independent estimates feed a shared epoch and optional robust refinement.
+- [Encounter](research/encounter.py) takes a pair of inertial states and a joint covariance. It compares a projected plane integral with sampled two-body closest approaches in a finite window.
+- These interfaces are intentionally separate. Coupling them quantitatively would require consistent force models, parent and tracking data, uncertainty calibration and cross-object covariance. See [the final audit](S25_REVIEW.md) and [commands](GETTING_STARTED.md). Earlier experiments below document the development sequence.
+
+
 ## Research question
 
-Can a density correction shared across tracked fragments reduce unseen-cloud position error beyond the same equations with fixed drag? The catalogue branch starts after tracking begins. The [synthetic simulator](SIMULATOR.md) starts at a known release and tests whether individual velocity changes and effective drag can be recovered. Both use the same numerical orbit equations. The synthetic branch currently disables learned corrections to establish a physical baseline. Impact physics and encounter screening remain separate planned tests.
+Can a density correction shared across tracked fragments reduce unseen-cloud position error beyond the same equations with fixed drag? The catalogue branch starts after tracking begins. The [synthetic simulator](SIMULATOR.md) starts at a known release and tests whether individual velocity changes and effective drag can be recovered. Both use the same numerical orbit equations. The synthetic branch currently disables learned corrections to establish a physical baseline. [S23](S23_RESULTS.md) adds a shared release-time inverse solver with optional outlier refinement. [S06](S06_RESULTS.md) tests closest-approach geometry. [S24](S24_RESULTS.md) propagates joint Cartesian covariance to closest approach and checks finite-window contact using simulated two-body trajectories. Impact physics and operational risk remain outside these controlled results.
 
 ```mermaid
 flowchart TD

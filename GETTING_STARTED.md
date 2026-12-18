@@ -1,4 +1,34 @@
-# Working with the public snapshot
+# Run the three S25 examples
+
+Start with the [fresh clone instructions](README.md#quick-start-from-a-fresh-clone) for Windows, Linux or macOS. From the project root in PowerShell with Python 3.11, use an isolated environment. Installation needs package access. Once installed the examples run offline with only debris/, research/ and examples/. No catalogue login, manual data download, training, GPU or prior results required. Allow time for first-run Numba compilation and the nonlinear breakup fits.
+
+~~~powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-research.txt
+python -m pip check
+python -m research.propagation examples/orbit.json --sensitivity 64
+python -m research.breakup examples/release_observations.json --refine-outliers
+python -m research.encounter examples/encounter.json
+python -m pytest -q tests
+~~~
+
+Each research command emits JSON. These are three separate research examples with different data assumptions. A state prediction does not supply a measured covariance or a parent trajectory.
+
+1. **Forecast.** [orbit.json](examples/orbit.json) has 12 artificial TLE pairs. Use matching checksummed 69-character lines for one object, at least three increasing epochs over at most 14 days, and increasing integer forecast days from 1 through 30. Weather is a simplified constant scenario with F10.7, Ap and eight Kp values. Historical studies used daily weather. The last epoch is the origin. Output is GCRS in m and m/s. The default coupled fit requires four observations spanning five days and a stable backward arc. Otherwise both forecasts use the original state and 0.08 m²/kg. Read fit, coupled_bounds_hit, domain_exit and unavailable_days. The example should fit successfully with area on its lower limit. Guarded S13 uses two trained models from [the exported bundle](examples/s13_inference.json). It regressed on S22. Omit --sensitivity for faster forecasts. With 64 draws expect day-30 along-track SD near 10.70 and 17.65 km. See [S25](S25_REVIEW.md).
+2. **Breakup.** [release_observations.json](examples/release_observations.json) supplies a synthetic parent and tracks in inertial SI units. Expect release_seconds near 44.926, failed_fits zero and fallback false. The optional refinement assumes 10 m noise. See [S23](S23_RESULTS.md) for the exact input and counterexample.
+3. **Encounter.** [encounter.json](examples/encounter.json) supplies two states and joint covariance. Expect tca_s near 103.25 and 6,019 contacts in 65,536 samples with the bundled seed. Try examples/encounter_edge.json for the plane warning. See [S24](S24_RESULTS.md). These results apply only to the specified synthetic inputs.
+
+## Troubleshooting
+
+- If PowerShell blocks activation, skip that line and use `.\.venv\Scripts\python.exe` in place of `python`. On Linux and macOS use `.venv/bin/python`.
+- For missing imports, check `python --version` and `python -m pip check` in the same environment. Install requirements-research.txt, which includes the base requirements. Leave PYTHONPATH unset and run from the folder containing README.md.
+- For a quick check run `python tools/check_s25.py` from the repository root. Add `--run` to recalculate all three examples in memory. This leaves the reference files intact.
+- A first run can spend several minutes compiling numerical routines. If a package reports no matching distribution, check that your Python is 64-bit version 3.11. The release was exercised on Windows. Other platforms require compatible binary packages.
+
+The earlier snapshot instructions below are for historical results. Reproducing archive experiments requires the original authorized data and upstream outputs. Preserve sealed directories.
+
+## Working with the public snapshot
 
 ## Inspect results immediately
 
@@ -15,17 +45,6 @@ From the repository root, run `python tools/show_results.py` with Python 3.11. I
 | What remains open? | [H26 design](H26_PROTOCOL.md), [task log](TASKS.md) |
 
 The public results directory contains selected tables, figures and supporting receipts. Historical logs also refer to workstation-only files. The source archives, processed tracks, full run directories, fitted weights, private manuscript and planning documents stay local. Paper editing commands require that manuscript. The forecast demo and review notebook need generated inputs. The separate 2026 validation remains open.
-
-## Run tests without orbital downloads
-
-From a fresh clone in PowerShell, use Python 3.11 and a virtual environment. On Linux or macOS use `python3.11` and `source .venv/bin/activate`.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements-research.txt
-python -m pytest -q tests
-```
 
 ## Reproduce experiments
 

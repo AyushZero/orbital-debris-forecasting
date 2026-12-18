@@ -7,6 +7,7 @@ run = root / "runs" / "local"
 if run.exists():
     raise SystemExit(f"Already exists. Resume from {run} without copying over checkpoints.")
 run.mkdir(parents=True)
+shutil.copytree(root / "examples", run / "examples")
 for package in ("debris", "research", "tests"):
     for src in (root / package).rglob("*"):
         if src.suffix in {".py", ".ipynb", ".ps1"}:

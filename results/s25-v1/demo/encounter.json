@@ -1,0 +1,36 @@
+{
+  "tca_s": 103.25000000000011,
+  "miss_m": 1.0000000009313226,
+  "speed_m_s": 3940.5758130386266,
+  "timing_sd_s": 0.00016696362982729558,
+  "velocity_sd_ratio": 1.0911931105240288e-06,
+  "plane_mean_m": [
+    3.7776595872737547e-10,
+    -1.0000000009313226
+  ],
+  "plane_covariance_m2": [
+    [
+      0.4329383656103836,
+      0.0008436826852751886
+    ],
+    [
+      0.0008436826852751887,
+      0.4449485891924807
+    ]
+  ],
+  "plane_probability": 0.0933306833849777,
+  "plane_warnings": [],
+  "finite_window": {
+    "samples": 65536,
+    "seed": 2424,
+    "hits": 6019,
+    "edge_minima": 0,
+    "failures": 0,
+    "probability": 0.0918426513671875,
+    "interval95": [
+      0.08964201438842298,
+      0.09407950374171217
+    ]
+  },
+  "scope": "Synthetic two-body encounter. Interval covers sampling error only."
+}
