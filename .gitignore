@@ -25,3 +25,4 @@ PAPER_DRAFT.md
 *.log
 /.ipynb_checkpoints/
 /runs/
+/.gpu/

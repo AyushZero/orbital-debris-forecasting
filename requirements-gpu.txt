@@ -1,0 +1,5 @@
+# Windows Python 3.11. Install separately with --no-deps --target .gpu
+cupy-cuda12x==13.6.0
+fastrlock==0.8.4
+nvidia-cuda-nvrtc-cu12==12.8.93
+nvidia-cuda-runtime-cu12==12.8.90
