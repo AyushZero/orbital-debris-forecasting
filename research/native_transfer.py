@@ -45,7 +45,10 @@ def network():
     return net
 
 
-def propagate(s,d,x,u,mode="full",rates=None,*,atmosphere=None,blend=0.,velocity=1.):
+def propagate(s,d,x,u,mode="full",rates=None,*,atmosphere=None,blend=0.,velocity=1.,
+              log_density=None,steps=8):
+    if not isinstance(steps,int) or steps<1:
+        raise ValueError("Expected a positive number of integration steps")
     rates=coefficients(s) if rates is None else rates
     i,O,e,w,M,n,a,b=s.T
     speed,beta,fast,slow,height,init,mix,plane=u.tanh().T
@@ -65,7 +68,7 @@ def propagate(s,d,x,u,mode="full",rates=None,*,atmosphere=None,blend=0.,velocity
     dn=(speed*(1+.03*c.abs())+init*.05*scale*x[:,33].sinh().clamp(-1,1))/radius
     dn=dn*velocity
     phase=n*0
-    dt=d/8
+    dt=d/steps
     H=55+15*height
     if atmosphere is not None:
         H=atmosphere
@@ -74,8 +77,13 @@ def propagate(s,d,x,u,mode="full",rates=None,*,atmosphere=None,blend=0.,velocity
         drop=2*radius*z/(3*n*1440)
         feedback=(drop*fraction/H).clamp(-.4,1.2)
         drag=.35*beta-.4*fast*torch.expm1(-t/1.2)-.5*slow*torch.expm1(-t/6)
+        if log_density is not None:
+            # Daily log ratios relative to epoch, interpolated at each ODE stage.
+            day=t.floor().long()
+            left,right=log_density.gather(1,torch.stack((day,day+1),1)).T
+            drag=drag+torch.lerp(left,right,t-day)
         return 2*c/radius*(feedback+drag).exp()
-    for k in range(8):
+    for k in range(steps):
         mid=dn+.5*dt*rhs(dt*k,dn)
         phase=phase+dt*mid
         dn=dn+dt*rhs(dt*(k+.5),mid)

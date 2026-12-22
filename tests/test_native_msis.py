@@ -31,3 +31,21 @@ def test_msis_forecast(monkeypatch):
     assert forecast(pairs,[1,3,7])[1]==forecast(pairs,[3])[0]
     with pytest.raises(ValueError):
         forecast(pairs,[9])
+
+
+def test_daily_profile_freezes_weather(monkeypatch):
+    from research import native_msis as m
+    from datetime import datetime
+    monkeypatch.setattr(m,"time",lambda pair: datetime(1970,1,1))
+    monkeypatch.setattr(m,"weather",lambda: ({k:[100,5] for k in range(-81,0)},None))
+
+    def density(dates,lon,lat,alt,f107s,f107as,aps,version):
+        assert np.all(f107s==100) and np.all(f107as==100) and np.all(aps==5)
+        day=dates.astype("datetime64[D]").astype(int)
+        return np.exp(day*.01-alt/40)[:,None]
+
+    monkeypatch.setattr(m.pymsis,"calculate",density)
+    s=torch.tensor([[0.,0.,0.,0.,0.,0.,1.04,0.]],dtype=torch.double)
+    H,profile=m.scale_height([None],s,daily=True)
+    torch.testing.assert_close(H,s.new_tensor([40.]))
+    torch.testing.assert_close(profile,s.new_tensor([np.arange(9).tolist()])*.01)

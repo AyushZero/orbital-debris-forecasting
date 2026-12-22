@@ -9,7 +9,7 @@ from research.unified_env import weather
 ROOT=BASE.parent/"native-msis-v1"
 
 
-def scale_height(pairs,s):
+def scale_height(pairs,s,*,daily=False):
     """Perigee density gradient averaged over four longitudes. Completed days only."""
     dates=np.array([time(p) for p in pairs],dtype="datetime64[s]")
     days=dates.astype("datetime64[D]").astype(int)
@@ -26,7 +26,18 @@ def scale_height(pairs,s):
     rho=density.reshape(-1,2,4).astype(float).mean(-1)
     if not np.all(np.isfinite(rho)&(rho>0)) or np.any(rho[:,0]<=rho[:,1]):
         raise ValueError("Invalid atmospheric profile")
-    return s.new_tensor(20/np.log(rho[:,0]/rho[:,1])).clamp(20,100)
+    height=s.new_tensor(20/np.log(rho[:,0]/rho[:,1])).clamp(20,100)
+    if not daily:
+        return height
+    # Fixed perigee and persistent weather isolate calendar variation.
+    k,j,l=np.indices((len(s),8,4)).reshape(3,-1)
+    future=pymsis.calculate(dates[k]+(j+1)*np.timedelta64(1,"D"),90.*l-180,
+        lat[k],alt[k],f107s=flux[k],f107as=avg[k],
+        aps=np.repeat(ap[k,None],7,axis=1),version=2.0)[:,0]
+    profile=future.reshape(-1,8,4).astype(float).mean(-1)
+    if not np.all(np.isfinite(profile)&(profile>0)):
+        raise ValueError("Invalid daily density")
+    return height,s.new_tensor(np.log(np.column_stack((rho[:,0],profile))/rho[:,:1]))
 
 
 def solve(s,d,x,u,mode,H,params,rates=None):
