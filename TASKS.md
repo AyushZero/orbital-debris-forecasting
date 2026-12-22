@@ -1,6 +1,6 @@
 # Resume here | Physics-Informed Neural ODE Modeling Of Satellite Collision Debris
 
-**Latest results** See the Energy v2 entry at the end. Training and holdout evaluation completed. Keep the existing default. Earlier entries are historical.
+**Current checkpoint** See [first review](FIRST_REVIEW.md) and the deferred work at the end. Earlier milestones are historical. Keep the existing default.
 
 ## Completion plan | closed at S25
 
@@ -3575,3 +3575,35 @@ Reproduction from Z:\Major with PYTHONPATH=.deps and OMP_NUM_THREADS=1. Run pyth
 - [x] On Z:\Major with PYTHONPATH=.deps and OMP_NUM_THREADS=1, after the joint run, use python -m research.cloud_phase, python -m research.cloud_phase_score, python -m research.cloud_phase_cycles, python -m research.cloud_phase_audit and python -m research.cloud_phase_compare. Requires the existing local GP histories and earlier results. Each command writes into results/cloud-phase-v1. Aggregate exports in examples/cloud_phase_*.csv. 321 tests passed.
 - [x] Audited circular distributions, cycle ambiguity, fixed longitudinal cohorts, seed dependence, empty/five/up-to-50/shuffled companion contexts, coverage and exits. See BLACKBOARD for definitions and limitations.
 - [ ] Next test intermediate mean-motion and cumulative phase losses on training families only. Validate cycle counts with independent tracking and screen history discontinuities before using them for supervision. Study sampling noise in 10-object cloud losses, larger synchronized batches, and contemporaneous exposure controls. Keep earlier negative findings and scientific, engineering, uncertainty and risk goals.
+
+## Phase-aware joint Neural ODE
+- [x] Completed the intermediate mean-motion and cumulative phase experiment above with an additional circular-loss comparison. Use results/cloud-winding-v2. v1 is superseded due to launch metadata conflicts. Existing models remain frozen.
+- [x] Reproduce from the project root with PYTHONPATH=.deps and OMP_NUM_THREADS=1. Run python -m research.cloud_winding_labels, then the same command with cloud_winding_train, cloud_winding_score, cloud_winding_audit and cloud_winding_exits in that order under research. Requires the previous local GP and benchmark caches. 326 tests passed.
+- [ ] Independent tracking validation remains open. Check the Cosmos-2251 exit boundary and density versus A/m identifiability on training families. Separate individual circular and cloud harmonic terms, study batch size and exposure controls, and require consistent performance across horizons and families before promotion. Retain all earlier research goals.
+
+## Density and A/m scale, circular losses and Cosmos-2251
+- [x] Completed matched individual-only and harmonic-only circular terms, fixed density, fixed prefix area and reference-density experiments. Tested scale symmetry, history exposure, prior sensitivity, synchronized exits, cloud selection and a separate forecast-time hybrid. See BLACKBOARD. 331 tests passed.
+- [x] New files in results/cloud-ident-v1. From a fresh output location with the previous caches and winding-v2 labels, set PYTHONPATH=.deps and OMP_NUM_THREADS=1. Run python -m research.cloud_ident_train, then research.cloud_ident_score, research.cloud_ident_scale, research.cloud_ident_probe, research.cloud_ident_audit and research.cloud_ident_coverage with the same python -m prefix. Training intentionally refuses an existing directory. Keep the previous models and all development panels frozen.
+- [ ] Validate physical scale against independent density and/or calibrated A/m references. Check the hybrid on genuinely fresh events including real decays, test uncertainty coverage and investigate 34285 seed spread and the Iridium centroid. Further separate phase from decay errors. Retain prior uncertainty, engineering, independent tracking, cloud and risk objectives.
+
+## External calibration, uncertainty and continuous blending
+- [x] Tested the shared density and fragment A/m question alongside SGP4 on original and synchronized forecasts. Results in results/cloud-cal-v1. See BLACKBOARD for scope, negatives and data provenance. 336 tests passed. No deployment change.
+- [x] Reproduction from project root with PYTHONPATH=.deps and OMP_NUM_THREADS=1 uses cached CHAMP and Swarm-A, cdflib 1.3.16 in .deps, earlier phase and ident models, GP panels and MSIS caches. Public download modules are research.cloud_observations and research.cloud_swarm. In a fresh output location run python -m research.cloud_calibration, then the same command for research.cloud_cal_score, research.cloud_cal_factorial, research.cloud_cal_audit and research.cloud_cal_contrast. No long training needed.
+- [ ] Keep one decision table across all four populations and 30/90/180 days. Compare density and fragment area independently, mixed cloud distributions and centroid, individual errors and uncertainty against fixed physics, adaptive drag and SGP4. Do not promote on the synchronized median alone. Next test height-dependent density transfer with independent tracking and held-out uncertainty calibration. Resolve Cosmos-1408 phase, Iridium centroid, 34285 exit uncertainty and true decays. Preserve previous objectives including independent A/m validation, synthetic recovery and separate ESA risk checks.
+
+## Two-altitude calibration and forecast-region check
+- [x] Downloaded GRACE-A and Swarm-B density histories. Tested a two-height log-density profile, frozen issue ratio, 25-path cloud distributions and a held-family position-radius calibration at 30/90/180 days. 340 tests passed. See BLACKBOARD and results/cloud-alt-v1. No promotion.
+- [x] From the project root use PYTHONPATH=.deps and OMP_NUM_THREADS=1. Dependencies include previous cloud-cal-v1 outputs and the same five-seed checkpoints. Data are cached. Optional public download modules are python -m research.cloud_alt_download grace and python -m research.cloud_alt_download. For a fresh output folder run python -m research.cloud_alt_data, then the same python -m prefix for research.cloud_alt_profile, research.cloud_alt_score, research.cloud_alt_audit and research.cloud_alt_support.
+- [ ] Constrain long-term phase and spatial uncertainty without simply inflating regions. Test independent data above the calibration heights, true decays, effective A/m recovery and entirely unseen events. Preserve the separate ESA risk objective. Evaluate each change against fixed drag, SGP4 and the best existing branch on both panels, all parents and horizons. Retain the previous calibrated continuous model as a control.
+
+## After the first review
+
+**Checkpoint closed for presentation.** See [the handout](FIRST_REVIEW.pdf) and [speaking notes](FIRST_REVIEW.md). Aggregate CSVs are under examples/first_review. The existing defaults, fitted models and original results remain intact. The 340-test suite and three shipped demos passed. The committee can inspect the tables without the local catalogue. This checkpoint pauses experiments.
+
+**Deferred research, pending a new direction from Ayush**
+
+- [ ] Resolve accumulated phase errors, including whole-turn ambiguity and the Cosmos-1408 regression. Keep the 2009 parents together and retain all failed cases in scoring.
+- [ ] Evaluate physically constrained stochastic dynamics. Measure sharpness alongside coverage for positions, mean motion, centroids, altitude and angular distributions. Wider regions alone do not solve undercoverage.
+- [ ] Investigate centroid and spatial dispersion errors, particularly Iridium. Recheck the Cosmos-2251 exit sensitivity against independently observed decays.
+- [ ] Seek independent tracking, density observations above the sampled heights, physical A/m validation and fresh event holdouts. Keep the ESA collision-risk study separate.
+- [ ] Judge every candidate across all four populations at 30/90/180 days. Compare both panels with fixed physics, SGP4, adaptive drag and the current calibrated control. Preserve the original scientific objective and the engineering goal together.

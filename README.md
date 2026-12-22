@@ -1,5 +1,7 @@
 # Physics-Informed Neural ODE Modeling Of Satellite Collision Debris
 
+**First project review** · [Presentation handout](FIRST_REVIEW.pdf) · [Speaking notes and limitations](FIRST_REVIEW.md) · [Aggregate evidence](examples/first_review/)
+
 **[One-page progress report](BTech_Progress_Update.pdf) · [Neural ODE study](NATIVE_STUDY.md) · [Full report](PROJECT_REPORT.pdf) · [Run three examples](GETTING_STARTED.md) · [Literature and final audit](S25_REVIEW.md)**
 
 This project forecasts debris orbits from historical two-line elements, reconstructs simulated breakups and studies close approaches under specified uncertainty. The numerical propagator runs alongside a trained neural correction. The three demos use separate synthetic inputs and are intended for research.
