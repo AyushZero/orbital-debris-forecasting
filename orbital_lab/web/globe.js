@@ -1,0 +1,167 @@
+const canvas=document.querySelector('#globe'),ctx=canvas.getContext('2d')
+const earth=document.createElement('canvas'),tex=document.createElement('canvas')
+const TAU=Math.PI*2, R=6378.135
+let yaw=.25,pitch=.36,zoom=1,drag=null,marks=[],dirty=true,lastFrame,texture,prev,previousSize
+let trails=true,focus=false
+const img=new Image()
+img.onload=()=>{
+ tex.width=img.width;tex.height=img.height
+ const c=tex.getContext('2d');c.drawImage(img,0,0)
+ texture=c.getImageData(0,0,img.width,img.height).data;dirty=true
+}
+img.src='/earth.jpg'
+let seed=374
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+const stars=Array.from({length:620},()=>[rand(),rand(),rand(),rand()])
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
+function globe(size,angle){
+ size=Math.min(840,Math.max(200,Math.round(size)))
+ if(!dirty&&size===previousSize&&Math.abs(prev-angle)<.005)return
+ dirty=false;previousSize=size;prev=angle
+ earth.width=earth.height=size
+ const c=earth.getContext('2d'),d=c.createImageData(size,size),a=d.data
+ const cp=Math.cos(pitch),sp=Math.sin(pitch),w=tex.width,h=tex.height
+ for(let j=0;j<size;j++){
+  const y=1-(j+.5)*2/size
+  for(let i=0;i<size;i++){
+   const x=(i+.5)*2/size-1,zz=1-x*x-y*y
+   if(zz<=0)continue
+   const z=Math.sqrt(zz),lat=Math.asin(clamp(y*cp+z*sp,-1,1))
+   const lon=Math.atan2(x,z*cp-y*sp)+yaw-angle
+   const u=lon/TAU+.5,v=.5-lat/Math.PI
+   const k=4*(Math.min(h-1,Math.floor(v*h))*w+Math.floor((u-Math.floor(u))*w))
+   const light=Math.max(0,-.56*x+.55*y+.62*z)
+   const br=.24+.89*light,limb=(1-z)**3*(.36+.64*light),px=(j*size+i)*4
+   const r=texture?texture[k]:10,g=texture?texture[k+1]:65,b=texture?texture[k+2]:120
+   const land=g>b*.88&&r>b*.65
+   a[px]=6+br*(land?r*.84:r*.54)+limb*67
+   a[px+1]=15+br*(land?g*1.04:g*.88)+limb*153
+   a[px+2]=32+br*(land?b*1.03+22:b*1.08)+limb*240
+   a[px+3]=255
+  }
+ }
+ c.putImageData(d,0,0)
+}
+export function state(data,t,i){
+ const f=clamp(t/data.step,0,data.states.length-1),k=Math.floor(f),u=f-k
+ const a=data.states[k][i],b=data.states[k+1]?.[i]
+ if(!a||!b||!u)return a
+ const s=[]
+ for(let j=0;j<3;j++){
+  const d=b[j]-a[j],v=a[j+3]*data.step,w=b[j+3]*data.step
+  const c=3*d-2*v-w,e=v+w-2*d
+  s[j]=a[j]+u*(v+u*(c+e*u))
+  s[j+3]=(v+u*(2*c+3*e*u))/data.step
+ }
+ return s
+}
+export function orient(d,i,t){
+ const v=state(d,t,i)
+ if(!v)return
+ yaw=Math.atan2(v[1],v[0])-.48
+ pitch=Math.asin(clamp(v[2]/Math.hypot(...v.slice(0,3)),-1,1))-.18
+ pitch=clamp(pitch,-1.5,1.5);dirty=true
+}
+export function reset(){yaw=.25;pitch=.36;zoom=1;focus=false;dirty=true;document.querySelector('#focus').classList.remove('on')}
+function label(x,y,text,color,W,H){
+ ctx.font='bold 11px Consolas,monospace'
+ const len=ctx.measureText(text).width+16,px=clamp(x+20,4,W-len-4),py=clamp(y-27,14,H-25)
+ ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(px+3,py+8);ctx.stroke()
+ ctx.fillStyle='#0a1727ee';ctx.beginPath();ctx.roundRect(px,py-9,len,22,4);ctx.fill();ctx.stroke()
+ ctx.fillStyle=color;ctx.fillText(text,px+8,py+6)
+}
+export function render(data,t,selected,hit){
+ lastFrame=[data,t,selected,hit]
+ const W=canvas.clientWidth,H=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2)
+ if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){
+  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)
+ }
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H)
+ for(const [x,y,r,o] of stars){ctx.fillStyle='rgba(193,221,255,'+(.08+o*.55)+')';ctx.fillRect(x*W,y*H,r*1.45+.3,r*1.45+.3)}
+ if(!data)return
+ const cx=W/2,cy=H*.535,r=Math.min(W*.362,H*.348)*zoom
+ const cp=Math.cos(pitch),sp=Math.sin(pitch),co=Math.cos(yaw),so=Math.sin(yaw)
+ const points=data.objects.map((_,i)=>state(data,t,i))
+ const near=focus&&points[selected]
+ const center=near?points[selected]:[0,0,0]
+ let scale=r/R
+ if(near){
+  let extent=hit&&points[hit.i]&&points[hit.j]?Math.hypot(...points[hit.i].slice(0,3).map((x,k)=>x-points[hit.j][k])):200
+  scale=Math.min(W,H)*.29*zoom/Math.max(.002,extent)
+  ctx.strokeStyle='#223348';ctx.lineWidth=.7;ctx.beginPath()
+  for(let i=-15;i<=15;i++){ctx.moveTo(cx+i*50,0);ctx.lineTo(cx+i*50,H);ctx.moveTo(0,cy+i*50);ctx.lineTo(W,cy+i*50)}
+  ctx.stroke()
+  const span=100/scale
+  ctx.fillStyle='#d4edff';ctx.font='11px Consolas,monospace';ctx.fillText('Relative view  ·  '+(span<1?(span*1000).toPrecision(3)+' m':span.toPrecision(3)+' km'),20,H-81)
+  ctx.fillRect(20,H-72,100,2)
+ }else{
+  globe(2*r*dpr,data.rotation+t*7.292115e-5)
+  ctx.shadowBlur=40*dpr;ctx.shadowColor='#2069c288'
+  ctx.drawImage(earth,cx-r,cy-r,r*2,r*2);ctx.shadowBlur=0
+  ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.lineWidth=1.4;ctx.strokeStyle='#76cfffaa';ctx.stroke()
+ }
+ function project(p){
+  const x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2]
+  const l=co*x+so*y,e=-so*x+co*y,n=cp*z-sp*l,front=cp*l+sp*z
+  if(!near&&front<0&&e*e+n*n<R*R)return null
+  return [cx+scale*e,cy-scale*n,front]
+ }
+ const alert=new Set(hit?[hit.i,hit.j]:[])
+ const color=i=>alert.has(i)?'#ffbb74':i===selected?'#63ffda':'#9abfff'
+ // Trail geometry is sampled directly from each propagated arc, with Earth occultation.
+ if(trails&&!near){
+  for(let i=0;i<points.length;i++){
+   if(!points[i])continue
+   const hot=i===selected||alert.has(i)
+   const span=hot?5800:720
+   ctx.beginPath();let move=true
+   const lo=Math.max(0,Math.floor((t-span*.6)/data.step)),hi=Math.min(data.states.length-1,Math.ceil((t+span*.4)/data.step))
+   for(let k=lo;k<=hi;k++){
+    const pos=data.states[k][i],xy=pos&&project(pos)
+    if(!xy){move=true;continue}
+    if(move)ctx.moveTo(xy[0],xy[1]);else ctx.lineTo(xy[0],xy[1]);move=false
+   }
+   ctx.strokeStyle=color(i);ctx.globalAlpha=hot?.78:Math.min(.32,10/points.length)
+   ctx.lineWidth=hot?1.5:.85;ctx.stroke();ctx.globalAlpha=1
+  }
+ }
+ marks=[]
+ points.forEach((p,i)=>{const xy=p&&project(p);if(xy)marks.push([...xy,i])})
+ marks.sort((a,b)=>a[2]-b[2])
+ if(hit&&points[hit.i]&&points[hit.j]){
+  const a=project(points[hit.i]),b=project(points[hit.j])
+  if(a&&b){ctx.setLineDash([4,5]);ctx.lineWidth=1.2;ctx.strokeStyle='#ffbd63';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.setLineDash([])}
+ }
+ for(const [x,y,z,i] of marks){
+  const hot=i===selected||alert.has(i)
+  ctx.fillStyle=color(i);ctx.shadowColor=color(i);ctx.shadowBlur=hot?14:6;ctx.beginPath();ctx.arc(x,y,hot?4:2.4,0,TAU);ctx.fill();ctx.shadowBlur=0
+  if(hot){ctx.strokeStyle=color(i);ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.stroke()}
+ }
+ const mark=marks.find(m=>m[3]===selected)
+ if(mark)label(mark[0],mark[1],data.objects[selected].id,color(selected),W,H)
+ else{ctx.font='11px Consolas,monospace';ctx.fillStyle='#a9bed6';ctx.fillText(points[selected]?'Selected object behind Earth':'Selected object outside model domain',20,H-65)}
+}
+function update(){if(lastFrame)render(...lastFrame)}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]}
+canvas.onpointermove=e=>{
+ if(!drag)return
+ yaw=drag[2]-(e.clientX-drag[0])*.007;pitch=clamp(drag[3]+(e.clientY-drag[1])*.007,-1.56,1.56);dirty=true;update()
+}
+canvas.onpointerup=e=>{
+ if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5){
+  const box=canvas.getBoundingClientRect()
+  const closest=marks.map(([x,y,z,i])=>[Math.hypot(x-e.clientX+box.left,y-e.clientY+box.top),i]).sort((a,b)=>a[0]-b[0])[0]
+  if(closest&&closest[0]<15){const p=document.querySelector('#pick');p.value=closest[1];p.dispatchEvent(new Event('change'))}
+ }
+ drag=null
+}
+canvas.onpointercancel=()=>drag=null
+function adjust(s){zoom=clamp(zoom*s,.5,5);update()}
+canvas.onwheel=e=>{e.preventDefault();adjust(Math.exp(-e.deltaY*.001)) }
+document.querySelector('#in').onclick=()=>adjust(1.2)
+document.querySelector('#out').onclick=()=>adjust(1/1.2)
+document.querySelector('#home').onclick=()=>{reset();update()}
+document.querySelector('#trails').onclick=e=>{trails=!trails;e.currentTarget.classList.toggle('on',trails);update()}
+document.querySelector('#focus').onclick=e=>{focus=!focus;zoom=1;e.currentTarget.classList.toggle('on',focus);update()}
+new ResizeObserver(update).observe(canvas)
+img.addEventListener('load',update)

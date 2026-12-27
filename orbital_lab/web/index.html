@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit Lab · Debris dynamics</title><link rel="icon" href="/earth.jpg"><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header>
+<div class="brand"><svg width="39" height="39" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="20" cy="20" r="12"/><ellipse cx="20" cy="20" rx="21" ry="6.4" transform="rotate(-37 20 20)"/><circle cx="33" cy="9.6" r="3" fill="currentColor"/></svg><b>Orbit Lab</b><span>Debris dynamics</span></div>
+<nav id="modes"><button data-mode="tracked" class="on">Tracked cloud</button><button data-mode="synthetic">Breakup</button><button data-mode="encounter">Encounter</button></nav>
+<div class="actions"><button id="info" title="Methods and units" aria-label="Methods and units">?</button><button id="export"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>Export</button></div>
+</header>
+<main>
+<aside id="setup"><div class="sectionTag">01 &nbsp; / &nbsp; INPUTS</div><h2>Scenario</h2>
+<form id="settings"></form>
+<button id="run" class="primary">Run simulation <span>→</span></button>
+<div id="extra"></div><div id="caveat" class="hint"></div>
+</aside>
+<section class="workspace">
+<div id="sky"><canvas id="globe" aria-label="Rotatable three-dimensional debris trajectories"></canvas>
+<div class="overlay"><div class="eyebrow" id="source">DEVELOPMENT DATA</div><h1 id="sceneName">Loading orbits…</h1><div id="stamp"></div></div>
+<div id="viewbar"><button id="in" title="Zoom in">+</button><button id="out" title="Zoom out">−</button><button id="home" title="Reset camera">⟳</button></div>
+<div id="status" role="status"></div>
+<div class="foot"><div id="legend"></div><div class="switches"><button id="trails" class="on">Trails</button><button id="focus">Focus</button></div></div>
+</div>
+<div class="timeline">
+<div class="playrow"><button id="rewind" title="Start of window">|◀</button><button id="play" aria-label="Play">▶</button>
+<output id="clock">00:00:00</output><select id="speed" aria-label="Playback speed"><option>1×</option><option>10×</option><option selected>60×</option><option>300×</option><option>900×</option></select><span id="duration"></span></div>
+<div class="scrub"><input id="time" type="range" min="0" max="100" value="0" step=".01" aria-label="Simulation time"><div id="marks"></div></div>
+<div class="axis"><span>00:00:00</span><span id="tend"></span></div>
+</div></section>
+<aside id="analysis"><div class="sectionTag">02 &nbsp; / &nbsp; TELEMETRY</div>
+<div id="topstats"></div>
+<div id="picker"><label for="pick">Inspect object</label><select id="pick"></select></div>
+<div id="state"></div>
+<nav id="tabs"></nav><div id="panel"></div></aside>
+</main>
+<footer><span><i></i> Local research simulator</span><span id="frame">Orbit Lab</span><span>Experimental · No operational alerts</span></footer>
+<dialog id="dialog"><button id="close" aria-label="Close">×</button><div id="content"></div></dialog>
+<script type="module" src="/app.js"></script></body></html>

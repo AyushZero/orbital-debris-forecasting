@@ -3844,3 +3844,9 @@ Methods consulted: Johnson et al. NASA's new breakup model of EVOLVE 4.0 https:/
 - [x] Verification. 372 tests passed in 46.79 s. Deterministic scenario reruns. Halving synthetic step from 10 s to 5 s changed 3 h positions by at most 0.111 m with unchanged validity. Validation took 42.115 s. Verified 22 checksum entries and offline frozen lock cd775bd8c84145d8cc809d264854c0b402c19cc1decac9ce77334904fbdf222a. No new training or reserve access.
 
 Stop here for this milestone. Preserve all negative findings. Consistent superiority over SGP4 remains open. Revisit physical breakup inference only with independent early observations or energy constraints, and operational risk only with credible covariance, size and outcome evidence. Keep R6.1 frozen, remaining validation events sealed, Review 1 parked and paper deadline 28 February 2027. No Git, paper, report or title changes.
+
+## Partner reproduction handoff
+
+Git publication authorized for two commits. Research snapshot 1ee7245 includes the R1–R6.1 code, selected derived tables, five-seed weights per fold and the matched comparison replay. The follow-up Orbit Lab commit adds a portable artificial tracking fixture, the archived development medians, fixed density profile, dispersion summaries, controlled scenarios, tests and guide. No raw catalogue archives, validation inputs or unlock receipts included.
+
+Fresh index checkout using installed Python dependencies reproduced all six pooled and 42 subgroup summaries from 16,102 paired development rows. Full portable suite 338 passed, 35 skipped. All nine simulator tests passed both with and without development archives. Three frozen R6 tests require local inputs and skip explicitly when absent. This publication preserves the original evaluation and its negative findings. See [partner instructions](OrbitLab-Guide.md).

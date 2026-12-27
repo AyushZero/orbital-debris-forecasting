@@ -1,0 +1,282 @@
+import {state,render,orient,reset} from './globe.js'
+const $=id=>document.getElementById(id)
+const parents={cosmos1408:'Cosmos-1408',fengyun:'Fengyun-1C',iridium:'Iridium 33',cosmos2251:'Cosmos-2251'}
+const models={shared:'Shared Neural ODE',regression:'Matched regression',least_squares:'Fitted physics',sgp4:'SGP4'}
+const colors=['#56e1c3','#a59bfe','#73adff','#ffbc76']
+const names={tracked:'Tracked cloud',synthetic:'Synthetic breakup',encounter:'Controlled crossing'}
+const short=['Neural ODE','Regression','Physics','SGP4']
+const fmt=(n,d=1)=>n==null?'—':n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})
+const km=x=>x<1?fmt(x*1000,2)+' m':fmt(x,2)+' km'
+const clock=t=>[Math.floor(t/3600),Math.floor(t/60)%60,Math.floor(t)%60].map(x=>String(x).padStart(2,'0')).join(':')
+const pair=(a,b)=>'<div class="split">'+a+b+'</div>'
+const line=(k,v,cls='')=>'<div class="line"><span>'+k+'</span><strong class="'+cls+'">'+v+'</strong></div>'
+const note=s=>'<p class="note">'+s+'</p>'
+const stat=(v,k)=>'<div class="stat"><b>'+v+'</b><small>'+k+'</small></div>'
+const opt=(v,k)=>'<option value="'+v+'">'+k+'</option>'
+const select=(id,label,choices)=>'<div><label for="'+id+'">'+label+'</label><select name="'+id+'" id="'+id+'">'+Object.entries(choices).map(([v,k])=>opt(v,k)).join('')+'</select></div>'
+const num=(id,label,x,min,max,step=1)=>'<div><label for="'+id+'">'+label+'</label><input required type="number" name="'+id+'" id="'+id+'" step="'+step+'" min="'+min+'" max="'+max+'" value="'+x+'"></div>'
+const form=$('settings')
+let data=null,mode='tracked',t=0,pick=0,hit=null,playing=false,tab='',last=0,saved={},busy=false
+function controls(){
+ const count=pair(num('count','Fragments',64,8,96),num('seed','Seed',7,0,999999))
+ const window=pair(num('hours','Window · h',3,1,24),num('threshold','Screen · km',mode==='tracked'?25:2,.01,150,'any'))
+ if(mode==='tracked'){
+  form.innerHTML=select('parent','Development population',parents)+select('model','Propagator',models)+count+
+  num('day','Start day after issue',0,0,180)+window
+ }else if(mode==='synthetic'){
+  form.innerHTML=select('calibration','Dispersion target',{none:'Collision prior',...parents})+count+
+  pair(num('altitude','Altitude · km',450,300,900),num('mass','Mass · kg',1000,50,50000))+
+  num('energy','Ejection energy limit · J',30000,1,10000000)+num('density','Density multiplier',1,.1,10,'any')+window
+ }else{
+  form.innerHTML=select('edge','Encounter geometry',{false:'Interior crossing',true:'Window edge'})+
+    num('radius','Combined radius · m',.5,.01,100,'any')+num('scale','Uncertainty scale',1,.1,10,'any')+
+    num('correlation','Cross-object correlation',0,-.95,.95,'any')+num('seed','Monte Carlo seed',505,0,999999)
+ }
+ for(const [k,v] of Object.entries(saved[mode]||{}))if(form.elements[k])form.elements[k].value=v??'none'
+ $('extra').innerHTML=mode==='synthetic'?'<button id="recon">Reconstruction lab ↗</button>':''
+ if($('recon'))$('recon').onclick=reconstruction
+ $('caveat').innerHTML={
+  tracked:'Synchronized day-120 histories. Random sample without replacement. Positions are catalogue forecasts. No calibrated collision probabilities.',
+  synthetic:'Co-located release · 53° inclination. J2 and rotating drag with a fixed MSIS profile. The count and energy are scenario inputs. Screening starts at +10 min.',
+  encounter:'Two simulated objects. Joint covariance and radius are assumptions. Each run draws 32,768 trajectories. No operational collision warnings.'
+ }[mode]
+}
+function config(){
+ const c={mode}
+ for(const el of form.elements)c[el.name]=el.type==='number'?el.valueAsNumber:el.value
+ if(c.calibration==='none')c.calibration=null
+ if('edge' in c)c.edge=c.edge==='true'
+ return c
+}
+function message(s){$('status').textContent=s;$('status').style.display=s?'block':'none'}
+async function api(path,c){
+ const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(c)})
+ const v=await res.json()
+ if(!res.ok)throw Error(v.error||'Request failed')
+ return v
+}
+function play(on){playing=on;last=performance.now();$('play').textContent=on?'Ⅱ':'▶';$('play').setAttribute('aria-label',on?'Pause':'Play')}
+async function run(){
+ if(busy||!form.reportValidity())return
+ play(false);busy=true
+ const c=config()
+ document.querySelectorAll('#modes button,#settings input,#settings select,#run,#export').forEach(b=>b.disabled=true)
+ message('Propagating trajectories and refining close approaches…')
+ try{
+  const next=await api('/run',c)
+  saved[mode]=c;data=next;pick=0;hit=null
+  reset()
+  t=mode==='encounter'?data.risk.tca_s:mode==='synthetic'?Math.min(3600,data.duration*.5):Math.min(1800,data.duration*.25)
+  if(mode==='encounter')hit=data.hits[0]
+  orient(data,pick,t)
+  $('source').textContent=mode==='tracked'?(data.artificial?'ARTIFICIAL  /  DAY ':'DEVELOPMENT  /  DAY ')+c.day:'CONTROLLED  /  '+(mode==='synthetic'?'RELEASE':'TWO BODY')
+  if(data.artificial)$('caveat').textContent='Artificial tracking histories. Population selects a training fold and the archived comparison. Orbits and passes are simulated.'
+  $('sceneName').textContent=mode==='tracked'?parents[c.parent]:names[mode]
+  $('stamp').textContent=mode==='tracked'?models[c.model]+'  ·  '+data.objects.length+' of '+data.cohort:mode==='synthetic'?c.count+' fragments  ·  '+c.altitude+' km':(c.edge?'Boundary':'Interior')+'  ·  240 seconds'
+  $('frame').textContent=data.frame+'   /   '+data.step+' s samples   /   km · km/s'
+  $('legend').innerHTML='<span><i></i>Selection</span><span><i style="background:#9abfff"></i>Object</span><span><i style="background:#ffbb74"></i>Pair</span>'
+  $('pick').innerHTML=data.objects.map((o,i)=>opt(i,(mode==='tracked'?'NORAD ':'')+o.id)).join('')
+  $('time').max=data.duration;$('tend').textContent=clock(data.duration)
+  $('speed').value=mode==='encounter'?'1×':'60×'
+  $('marks').innerHTML=data.hits.slice(0,30).map(x=>'<span style="left:'+100*x.t/data.duration+'%"></span>').join('')
+  const tabs=mode==='tracked'?['Evolution','Passes','Models']:mode==='synthetic'?['Evolution','Passes','Release']:['Risk','Passes','Inputs']
+  $('tabs').innerHTML=tabs.map(s=>'<button>'+s+'</button>').join('')
+  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>panel(b.textContent))
+  panel(tabs[0]);draw();message('')
+  $('run').innerHTML='Run simulation <span>→</span>'
+ }catch(e){message(e.message+' · Display unchanged.')}
+ finally{busy=false;document.querySelectorAll('#modes button,#settings input,#settings select,#run,#export').forEach(b=>b.disabled=false)}
+}
+function draw(){
+ if(!data)return
+ const d=data,c=d.config,o=d.objects[pick],s=state(d,t,pick)
+ $('time').value=t;$('clock').textContent=clock(t)
+ $('duration').textContent=d.epoch?new Date(Date.parse(d.epoch)+1000*t).toISOString().slice(0,19).replace('T',' ')+' UTC':'T + '+fmt(t,2)+' s'
+ const active=d.objects.filter((_,i)=>state(d,t,i)).length
+ $('topstats').innerHTML=d.risk?stat(fmt(d.risk.miss_m,2),'Miss · m')+stat(fmt(d.risk.tca_s,2),'TCA · s'):
+  stat(active,'Active / '+d.objects.length)+stat(d.hits.length,'Pairs ≤ '+c.threshold+' km')
+ const height=s?Math.hypot(...s.slice(0,3))-(c.mode==='tracked'?6378.135:6378.137):null
+ let html=s?line('Altitude',fmt(height,2)+' km')+line('Speed',fmt(Math.hypot(...s.slice(3)),3)+' km/s'):note('Outside propagation domain')
+ if(c.mode==='tracked')html+=line('Last fix before issue',fmt(o.age_s/3600,1)+' h')
+ if(c.mode==='synthetic')html+=line('Mass / A:m',fmt(o.mass,3)+' kg · '+fmt(o.area,3)+' m²/kg')+line('Impulse speed',fmt(o.kick)+' m/s')
+ if(o.exit_s!=null)html+=line('First invalid sample',clock(o.exit_s),'warn')
+ if(hit){
+  const a=state(d,t,hit.i),b=state(d,t,hit.j)
+  if(a&&b)html+=line('Pair separation',km(Math.hypot(...a.slice(0,3).map((v,j)=>v-b[j]))),'warn')
+ }
+ $('state').innerHTML=html
+ render(data,t,pick,hit)
+ if(tab==='Evolution')plot()
+}
+function plot(){
+ const canvas=$('plot')
+ if(!canvas||!data)return
+ const c=canvas.getContext('2d'),w=canvas.clientWidth,h=canvas.clientHeight
+ if(!w||!h)return
+ canvas.width=w*2;canvas.height=h*2;c.scale(2,2)
+ const metric=+$('metric').value,series=Object.entries(data.trends)
+ const vals=series.flatMap(([,s])=>s.map(row=>row[metric])).filter(x=>x!=null)
+ if(!vals.length)return
+ let lo=Math.min(...vals),hi=Math.max(...vals)
+ if(lo===hi){lo-=.5;hi+=.5}
+ const max=series[0][1].at(-1)[0],left=44
+ const px=x=>left+(w-left-5)*x/max,py=y=>h-22-(h-33)*(y-lo)/(hi-lo)
+ c.font='10px Consolas,monospace';c.fillStyle='#96aac3';c.strokeStyle='#243448'
+ for(let j=0;j<=3;j++){
+  const y=lo+(hi-lo)*j/3
+  c.fillText(fmt(y,hi-lo<3?1:0),0,py(y)+3)
+  c.beginPath();c.moveTo(left,py(y));c.lineTo(w-4,py(y));c.stroke()
+ }
+ for(let j=0;j<4;j++){
+  const x=max*j/3
+  c.fillText(data.epoch?fmt(x/86400,0)+'d':fmt(x/3600,1)+'h',px(x)-(j===3?25:4),h-4)
+ }
+ for(const [i,[name,rows]] of series.entries()){
+  c.beginPath();c.strokeStyle=colors[i];c.lineWidth=name===data.config.model?2.4:1.35
+  let up=true
+  for(const r of rows){if(r[metric]==null){up=true;continue}if(up)c.moveTo(px(r[0]),py(r[metric]));else c.lineTo(px(r[0]),py(r[metric]));up=false}
+  c.stroke()
+ }
+ const now=Math.min(max,t+(data.epoch?data.config.day*86400:0))
+ c.strokeStyle='#eff6ff99';c.lineWidth=1;c.beginPath();c.moveTo(px(now),5);c.lineTo(px(now),h-20);c.stroke()
+}
+function panel(name){
+ tab=name
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.textContent===name))
+ const box=$('panel'),d=data,c=d.config,r=d.risk,b=d.release
+ if(name==='Evolution'){
+  box.innerHTML=select('metric','Cloud evolution',{1:'Active count',2:'10th percentile altitude · km',3:'Median altitude · km',4:'90th percentile altitude · km',5:'RMS spread · km'})+
+   '<canvas id="plot"></canvas>'+(d.epoch?'<div class="micro">'+short.map((s,i)=>'<span style="color:'+colors[i]+'">'+s+'</span>').join(' · ')+'</div>':'')+
+   note(d.epoch?'From issue through day 180 · 3-day samples. Valid forecasts only. An exit is not a confirmed reentry.':'From release through the selected window. Fragments stop at the first integration step below 120 km.')
+  $('metric').value=d.epoch?'3':'5';$('metric').onchange=plot;plot()
+ }else if(name==='Models'){
+  box.innerHTML='<h3>Median position error · km</h3><table><tr><th>Model</th>'+d.benchmark.map(r=>'<th>'+r.h+'d</th>').join('')+'</tr>'+
+   Object.keys(models).map((m,i)=>'<tr><td style="color:'+colors[i]+'">'+short[i]+'</td>'+d.benchmark.map(r=>'<td>'+fmt(r[m],0)+'</td>').join('')+'</tr>').join('')+
+   '<tr><td>Matched</td>'+d.benchmark.map(r=>'<td>'+r.n+'</td>').join('')+'</tr></table>'+
+   note('Archived synchronized development data for '+parents[c.parent]+'. All matched fragments, independent of the displayed sample. Errors are against later catalogue fits.')
+ }else if(name==='Passes'){
+  box.innerHTML=line('Screening distance',c.threshold+' km')+
+   note('Closest pass per pair on interpolated arcs. '+(d.skip?'First 10 min excluded. ':'')+'Select to jump to TCA. '+(r?'':'No joint covariance. Probability unavailable.'))+
+   '<div id="sensitivity"></div><div id="hitlist"></div>'
+  const sensitivityButton=()=>{
+   if(!hit||r)return
+   $('sensitivity').innerHTML='<button class="wide" id="whatif">Pair uncertainty study ↗</button>'
+   $('whatif').onclick=pairStudy
+  }
+  sensitivityButton()
+  if(!d.hits.length)$('hitlist').innerHTML=note('No pairs inside this screen on the available arcs.')
+  let count=0
+  function more(){
+   for(const a of d.hits.slice(count,count+50)){
+    const btn=document.createElement('button')
+    btn.className='pair'+(hit===a?' active':'')
+    btn.innerHTML='<span>'+d.objects[a.j].id+' / '+d.objects[a.i].id+'<small>'+clock(a.t)+' · '+fmt(a.speed,3)+' km/s'+(a.edge?' · edge':'')+'</small></span><b>'+km(a.km)+'</b>'
+    btn.onclick=()=>{play(false);pick=a.i;$('pick').value=pick;hit=a;t=a.t;orient(d,pick,t);draw()
+     document.querySelectorAll('.pair').forEach(b=>b.classList.toggle('active',b===btn));sensitivityButton()}
+    $('hitlist').append(btn)
+   }
+   count+=50
+   if(count<d.hits.length){
+    const btn=document.createElement('button');btn.className='wide';btn.textContent='More pairs'
+    btn.onclick=()=>{btn.remove();more()};$('hitlist').append(btn)
+   }
+  }
+  more()
+ }else if(name==='Release'){
+  box.innerHTML=line('Packet mass',fmt(b.fragment_kg,2)+' kg')+line('Unresolved mass',fmt(b.residual_kg,2)+' kg')+
+    line('Relative kinetic energy',fmt(b.kinetic_J/1000,2)+' kJ')+line('Energy cap',b.energy_limited?'Reached':'Below limit')+
+    line('Net momentum',b.momentum_residual.toExponential(1)+' kg m/s')+line('RMS ejection',fmt(b.rms_m_s)+' m/s')+
+    line('Tangential IQR',fmt(b.actual_iqr)+' m/s')+
+    (b.target?line('Fit / check IQR',fmt(b.target.fit_iqr)+' / '+fmt(b.target.check_iqr)+' m/s')+
+      note('Speed equivalents from first tracked mean axes. '+b.target.fit+' fit and '+b.target.check+' check IDs. Energy cap takes precedence over spread matching.'):note('Large satellite fragments · conditional count. Residual mass moves with the parent.'))+
+    (b.above_profile?note('Density clamped at 1,100 km for higher samples.'):'')
+ }else if(name==='Risk'){
+  const mc=r.finite_window,pr=x=>fmt(100*x,3)+'%'
+  box.innerHTML='<h3>Conditional probability</h3>'+line('Finite window',pr(mc.probability),'good')+
+    '<div style="height:7px;background:#26374b;border-radius:6px;overflow:hidden;margin:6px 0 12px"><div style="height:100%;width:'+mc.probability*100+'%;background:#56e1c3"></div></div>'+
+    line('95% MC interval',mc.interval95.map(pr).join(' – '))+line('Hits',mc.hits+' / '+mc.samples)+
+    line('Plane estimate',pr(r.plane_probability),r.plane_warnings.length?'warn':'')+
+    line('Relative speed',fmt(r.speed_m_s/1000,3)+' km/s')+
+    note(r.plane_warnings.length?'Window edge. The infinite encounter plane can overstate the finite-window probability.':'Simulated joint Gaussian state errors and a short two-body crossing. Interval describes sampling error only.')+
+    '<button class="wide" id="jump">Inspect closest approach</button>'
+  $('jump').onclick=()=>{play(false);t=r.tca_s;orient(data,pick,t);if(!$('focus').classList.contains('on'))$('focus').click();draw()}
+ }else{
+  const cov=r.assumptions.covariance
+  box.innerHTML=line('Combined radius',c.radius+' m')+line('State correlation',c.correlation)+
+   line('Window','240 s')+line('TCA time σ',r.timing_sd_s.toExponential(2)+' s')+
+   note('Initial standard deviations per object · x, y, z')+[0,6].map((k,i)=>'<h3>'+d.objects[i].id+'</h3>'+
+     line('Position · m',[0,1,2].map(j=>fmt(Math.sqrt(cov[k+j][k+j]),3)).join(', '))+
+     line('Velocity · m/s',[3,4,5].map(j=>fmt(Math.sqrt(cov[k+j][k+j]),4)).join(', '))).join('')+note('The export includes both states and the full 12 × 12 covariance.')
+ }
+}
+function download(obj,name){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}))
+ const a=document.createElement('a');a.href=url;a.download=name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+function modal(html){$('content').innerHTML=html;if(!$('dialog').open)$('dialog').showModal()}
+function pairStudy(){
+ const h=hit,d=data,k=Math.floor(h.t/d.step),relative=[]
+ for(let j=k-1;j<=k+2;j++){
+  const a=d.states[j]?.[h.i],b=d.states[j]?.[h.j]
+  if(!a||!b||h.edge||h.t-30<d.skip){
+   modal('<h2>Outside the usable interval</h2><p>This study needs an interior pass and four valid consecutive samples. Pick another pair.</p>');return
+  }
+  relative.push(a.map((x,i)=>x-b[i]))
+ }
+ modal('<h2>Pair uncertainty study</h2><p>'+d.objects[h.i].id+' / '+d.objects[h.j].id+' · closest separation '+km(h.km)+'</p><p>What if the relative position had a constant isotropic Gaussian offset for 30 seconds before and after closest approach? Enter hypothetical values for both inputs. No measured covariance or velocity uncertainty is available.</p>'+
+  '<form id="assume">'+num('sigma','Relative standard deviation per axis · m','',.01,100000,'any')+num('hbr','Combined radius · m','',.01,100,'any')+
+  '<button class="primary">Sample assumed errors</button></form><div id="estimate"></div>')
+ $('assume').onsubmit=async e=>{
+  e.preventDefault()
+  const box=$('estimate')
+  box.textContent='Sampling…'
+  try{
+   const s=await api('/sensitivity',{seed:d.config.seed,relative,fraction:h.t/d.step-k,sigma:+$('sigma').value,radius:+$('hbr').value})
+   const pct=x=>(100*x).toPrecision(4)+'%'
+   box.innerHTML=line('Simulated hits',s.hits+' / '+s.samples)+line('Conditional frequency',s.hits?pct(s.probability):'No sampled hits')+
+    line('95% envelope',s.interval95.map(pct).join(' – '))+line('Chord bound',s.bound_m.toPrecision(3)+' m')+
+    note('Sampling and interpolation uncertainty only. Zero hits cannot establish zero risk. The result depends on your assumptions.')+'<button id="saveStudy">Export study</button>'
+   box.querySelector('button').onclick=()=>download({config:d.config,pair:h,objects:[d.objects[h.i],d.objects[h.j]],...s},'pair-sensitivity')
+  }catch(err){box.textContent=err.message}
+ }
+}
+function reconstruction(){
+ modal('<h2>Reconstruction lab</h2><p>Independent controlled fixture · seed 7. Fit a common release time, impulses and effective area from six hours of synthetic observations. Five fragments are selected within the solver bounds. The generator uses Cartesian RK4 and the inverse model uses equinoctial dynamics.</p>'+
+ select('noise','Position noise per axis',{0:'0 m',10:'10 m',50:'50 m'})+'<button class="primary" id="recover">Run reconstruction</button><div id="fit"></div>')
+ $('noise').value='10'
+ $('recover').onclick=async()=>{
+  const btn=$('recover'),fit=$('fit');btn.disabled=true
+  fit.textContent='Fitting release time and fragment histories…'
+  try{
+   const d=await api('/reconstruct',{noise:+$('noise').value})
+   fit.innerHTML=line('Known / recovered time',fmt(d.truth_s,2)+' / '+fmt(d.recovered_s,2)+' s')+line('Failed fits',d.failed)+
+   '<table><tr><th>ID</th><th>Δv error · m/s</th><th>A/m error</th><th>24 h error · m</th></tr>'+
+   d.fits.map(a=>'<tr><td>'+a.id+'</td><td>'+fmt(a.dv_error,4)+'</td><td>'+fmt(a.relative_area_error*100,2)+'%</td><td>'+fmt(a.error_24h_m)+'</td></tr>').join('')+'</table>'+
+   note('Synthetic exponential atmosphere and known parent state. No real release estimate.')+'<button id="savefit">Export fits</button>'
+   $('savefit').onclick=()=>download(d,'controlled-reconstruction')
+  }catch(e){fit.textContent=e.message}finally{btn.disabled=false}
+ }
+}
+$('info').onclick=()=>modal('<h2>Orbit Lab · Methods</h2><p>Drag to rotate. Scroll to zoom. Pick an object or select a close pass to jump to its predicted time. Focus switches to a relative position view. Export saves the current run, including positions and velocities.</p><h3>Data and frames</h3><p>Artificial mode uses simulated histories. Archive mode uses development prefixes near day 120, with the entire event held out during training. SGP4 and three relaxation or constant-rate forecasts share a UTC clock. No forecasts are reset. The Earth texture is illustrative, with mean sidereal rotation for tracked arcs. Controlled scenarios use a local inertial clock.</p><h3>Breakup and decay</h3><p>The 11 cm to 2 m satellite branch uses NASA-based size, area and collision speed priors, followed by momentum and energy constraints. Rotation-aware drag uses Cd 2.2 and a fixed orbit-averaged MSIS profile for 15 December 2021. Only the displayed packet is propagated.</p><h3>Close approaches</h3><p>Cubic Hermite interpolation refines the closest pass per pair between samples. It does not predict impacts from distance alone. Only the controlled encounter includes joint state uncertainty, a hard-body radius and finite-window collision sampling.</p><p>Globe imagery · NASA Blue Marble / WorldWind. See the local methods guide for assumptions and references.</p>')
+$('close').onclick=()=>$('dialog').close()
+$('export').onclick=()=>{if(data)download(data,'orbit-lab-'+data.config.mode+'-'+data.config.seed)}
+$('modes').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+ if(busy||mode===b.dataset.mode)return
+ mode=b.dataset.mode;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));controls();run()
+})
+form.oninput=()=>{$('run').textContent='Apply changes →'}
+form.onsubmit=e=>{e.preventDefault();run()}
+$('run').onclick=run
+$('play').onclick=()=>{if(!data)return;if(t>=data.duration)t=0;play(!playing)}
+$('rewind').onclick=()=>{play(false);t=0;draw()}
+$('time').oninput=()=>{play(false);t=+$('time').value;draw()}
+$('pick').onchange=()=>{hit=null;pick=+$('pick').value;orient(data,pick,t);draw();if(tab==='Passes')panel(tab)}
+window.onresize=()=>{if(tab==='Evolution')plot()}
+function tick(now){
+ if(playing&&data&&now-last>=32){
+  t=Math.min(data.duration,t+Math.min(.2,(now-last)/1000)*parseInt($('speed').value));last=now
+  draw();if(t>=data.duration)play(false)
+ }
+ requestAnimationFrame(tick)
+}
+controls();run();requestAnimationFrame(tick)
