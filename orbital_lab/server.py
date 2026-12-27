@@ -9,6 +9,7 @@ from orbital_lab.conjunction import sensitivity
 
 WEB=Path(__file__).parent/'web'
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript'),
+        '/coast.js':('coast.js','text/javascript'),
         '/style.css':('style.css','text/css'),'/earth.jpg':('earth.jpg','image/jpeg'),
         '/globe.js':('globe.js','text/javascript')}
 compute=threading.Lock()

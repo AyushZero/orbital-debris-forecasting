@@ -1,8 +1,29 @@
 import {state,render,orient,reset} from './globe.js'
 const $=id=>document.getElementById(id)
+const intro=$('intro')
+intro.onclick=()=>intro.remove()
+intro.onanimationend=e=>{if(e.target===intro)intro.remove()}
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)intro.remove()
+try{
+ if(sessionStorage.odyssey)intro.remove()
+ sessionStorage.odyssey='seen'
+}catch{ /* Storage is optional. */ }
+let following=false
+function follow(on){
+ following=on
+ $('follow').classList.toggle('on',on)
+ $('follow').setAttribute('aria-pressed',on)
+}
+$('follow').onclick=()=>{follow(!following);draw()}
+$('next').onclick=()=>{if(data){$('pick').value=(pick+1)%data.objects.length;$('pick').onchange()}}
+$('globe').addEventListener('pointerdown',()=>follow(false))
+$('home').addEventListener('click',()=>follow(false))
+function fill(range){
+ range.style.setProperty('--fill',100*(+range.value-range.min)/(range.max-range.min)+'%')
+}
 const parents={cosmos1408:'Cosmos-1408',fengyun:'Fengyun-1C',iridium:'Iridium 33',cosmos2251:'Cosmos-2251'}
 const models={shared:'Shared Neural ODE',regression:'Matched regression',least_squares:'Fitted physics',sgp4:'SGP4'}
-const colors=['#56e1c3','#a59bfe','#73adff','#ffbc76']
+const colors=['#7fe3ff','#a59bfe','#73adff','#ffbc76']
 const names={tracked:'Tracked cloud',synthetic:'Synthetic breakup',encounter:'Controlled crossing'}
 const short=['Neural ODE','Regression','Physics','SGP4']
 const fmt=(n,d=1)=>n==null?'—':n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})
@@ -33,6 +54,15 @@ function controls(){
     num('correlation','Cross-object correlation',0,-.95,.95,'any')+num('seed','Monte Carlo seed',505,0,999999)
  }
  for(const [k,v] of Object.entries(saved[mode]||{}))if(form.elements[k])form.elements[k].value=v??'none'
+ for(const input of form.querySelectorAll('input[type=number]:not(#seed)')){
+  const range=document.createElement('input')
+  range.type='range';range.min=input.min;range.max=input.max
+  range.step=input.step==='any'?'.01':input.step
+  range.setAttribute('aria-label',input.labels[0].textContent+' slider')
+  const sync=()=>{range.value=input.value;fill(range)}
+  range.oninput=()=>{input.value=range.value;fill(range)}
+  input.oninput=sync;input.after(range);sync()
+ }
  $('extra').innerHTML=mode==='synthetic'?'<button id="recon">Reconstruction lab ↗</button>':''
  if($('recon'))$('recon').onclick=reconstruction
  $('caveat').innerHTML={
@@ -43,7 +73,7 @@ function controls(){
 }
 function config(){
  const c={mode}
- for(const el of form.elements)c[el.name]=el.type==='number'?el.valueAsNumber:el.value
+ for(const el of form.elements)if(el.name)c[el.name]=el.type==='number'?el.valueAsNumber:el.value
  if(c.calibration==='none')c.calibration=null
  if('edge' in c)c.edge=c.edge==='true'
  return c
@@ -65,7 +95,7 @@ async function run(){
  try{
   const next=await api('/run',c)
   saved[mode]=c;data=next;pick=0;hit=null
-  reset()
+  reset();follow(false)
   t=mode==='encounter'?data.risk.tca_s:mode==='synthetic'?Math.min(3600,data.duration*.5):Math.min(1800,data.duration*.25)
   if(mode==='encounter')hit=data.hits[0]
   orient(data,pick,t)
@@ -74,8 +104,8 @@ async function run(){
   $('sceneName').textContent=mode==='tracked'?parents[c.parent]:names[mode]
   $('stamp').textContent=mode==='tracked'?models[c.model]+'  ·  '+data.objects.length+' of '+data.cohort:mode==='synthetic'?c.count+' fragments  ·  '+c.altitude+' km':(c.edge?'Boundary':'Interior')+'  ·  240 seconds'
   $('frame').textContent=data.frame+'   /   '+data.step+' s samples   /   km · km/s'
-  $('legend').innerHTML='<span><i></i>Selection</span><span><i style="background:#9abfff"></i>Object</span><span><i style="background:#ffbb74"></i>Pair</span>'
-  $('pick').innerHTML=data.objects.map((o,i)=>opt(i,(mode==='tracked'?'NORAD ':'')+o.id)).join('')
+  $('legend').innerHTML='<span><i></i>Selection</span><span><i style="background:'+(data.release?'#ff996e':'#ffffff')+'"></i>Object</span><span><i style="background:#ff7a45"></i>Pair</span>'
+  $('pick').innerHTML=data.objects.map((o,i)=>opt(i,(mode==='tracked'&&!data.artificial?'NORAD ':'')+o.id)).join('')
   $('time').max=data.duration;$('tend').textContent=clock(data.duration)
   $('speed').value=mode==='encounter'?'1×':'60×'
   $('marks').innerHTML=data.hits.slice(0,30).map(x=>'<span style="left:'+100*x.t/data.duration+'%"></span>').join('')
@@ -90,13 +120,25 @@ async function run(){
 function draw(){
  if(!data)return
  const d=data,c=d.config,o=d.objects[pick],s=state(d,t,pick)
- $('time').value=t;$('clock').textContent=clock(t)
+ $('time').value=t;fill($('time'));$('clock').textContent=clock(t)
  $('duration').textContent=d.epoch?new Date(Date.parse(d.epoch)+1000*t).toISOString().slice(0,19).replace('T',' ')+' UTC':'T + '+fmt(t,2)+' s'
  const active=d.objects.filter((_,i)=>state(d,t,i)).length
  $('topstats').innerHTML=d.risk?stat(fmt(d.risk.miss_m,2),'Miss · m')+stat(fmt(d.risk.tca_s,2),'TCA · s'):
-  stat(active,'Active / '+d.objects.length)+stat(d.hits.length,'Pairs ≤ '+c.threshold+' km')
+  stat(active,'Active')+stat(d.objects.length-active,'Exited')+stat(d.hits.length,'Pairs ≤ '+c.threshold+' km')
  const height=s?Math.hypot(...s.slice(0,3))-(c.mode==='tracked'?6378.135:6378.137):null
  let html=s?line('Altitude',fmt(height,2)+' km')+line('Speed',fmt(Math.hypot(...s.slice(3)),3)+' km/s'):note('Outside propagation domain')
+ if(s){
+  // Instantaneous two-body elements from the interpolated inertial state (km and s).
+  const [x,y,z,u,v,w]=s,mu=c.mode==='tracked'?398600.8:398600.4418
+  const r=Math.hypot(x,y,z),h=Math.hypot(y*w-z*v,z*u-x*w,x*v-y*u)
+  const energy=(u*u+v*v+w*w)/2-mu/r,a=-mu/(2*energy)
+  const ecc=Math.sqrt(Math.max(0,1+2*energy*h*h/(mu*mu)))
+  const inc=Math.acos(Math.max(-1,Math.min(1,(x*v-y*u)/h)))*180/Math.PI
+  html+=line('Inclination',fmt(inc,3)+'°')+line('Eccentricity',fmt(ecc,6))+
+   line('Period',a>0?fmt(2*Math.PI*Math.sqrt(a**3/mu)/60,2)+' min':'Unbound')
+  $('calc').innerHTML=line('Radial speed',fmt((x*u+y*v+z*w)/r,4)+' km/s')+
+   line('Specific energy',fmt(energy,4)+' km²/s²')+line('Gravity · μ/r²',fmt(mu*1000/r**2,4)+' m/s²')
+ }else $('calc').textContent='No valid state at this time.'
  if(c.mode==='tracked')html+=line('Last fix before issue',fmt(o.age_s/3600,1)+' h')
  if(c.mode==='synthetic')html+=line('Mass / A:m',fmt(o.mass,3)+' kg · '+fmt(o.area,3)+' m²/kg')+line('Impulse speed',fmt(o.kick)+' m/s')
  if(o.exit_s!=null)html+=line('First invalid sample',clock(o.exit_s),'warn')
@@ -105,6 +147,7 @@ function draw(){
   if(a&&b)html+=line('Pair separation',km(Math.hypot(...a.slice(0,3).map((v,j)=>v-b[j]))),'warn')
  }
  $('state').innerHTML=html
+ if(following)orient(data,pick,t)
  render(data,t,pick,hit)
  if(tab==='Evolution')plot()
 }
@@ -193,7 +236,7 @@ function panel(name){
  }else if(name==='Risk'){
   const mc=r.finite_window,pr=x=>fmt(100*x,3)+'%'
   box.innerHTML='<h3>Conditional probability</h3>'+line('Finite window',pr(mc.probability),'good')+
-    '<div style="height:7px;background:#26374b;border-radius:6px;overflow:hidden;margin:6px 0 12px"><div style="height:100%;width:'+mc.probability*100+'%;background:#56e1c3"></div></div>'+
+    '<div style="height:7px;background:#26374b;border-radius:6px;overflow:hidden;margin:6px 0 12px"><div style="height:100%;width:'+mc.probability*100+'%;background:#7fe3ff"></div></div>'+
     line('95% MC interval',mc.interval95.map(pr).join(' – '))+line('Hits',mc.hits+' / '+mc.samples)+
     line('Plane estimate',pr(r.plane_probability),r.plane_warnings.length?'warn':'')+
     line('Relative speed',fmt(r.speed_m_s/1000,3)+' km/s')+
@@ -257,9 +300,9 @@ function reconstruction(){
   }catch(e){fit.textContent=e.message}finally{btn.disabled=false}
  }
 }
-$('info').onclick=()=>modal('<h2>Orbit Lab · Methods</h2><p>Drag to rotate. Scroll to zoom. Pick an object or select a close pass to jump to its predicted time. Focus switches to a relative position view. Export saves the current run, including positions and velocities.</p><h3>Data and frames</h3><p>Artificial mode uses simulated histories. Archive mode uses development prefixes near day 120, with the entire event held out during training. SGP4 and three relaxation or constant-rate forecasts share a UTC clock. No forecasts are reset. The Earth texture is illustrative, with mean sidereal rotation for tracked arcs. Controlled scenarios use a local inertial clock.</p><h3>Breakup and decay</h3><p>The 11 cm to 2 m satellite branch uses NASA-based size, area and collision speed priors, followed by momentum and energy constraints. Rotation-aware drag uses Cd 2.2 and a fixed orbit-averaged MSIS profile for 15 December 2021. Only the displayed packet is propagated.</p><h3>Close approaches</h3><p>Cubic Hermite interpolation refines the closest pass per pair between samples. It does not predict impacts from distance alone. Only the controlled encounter includes joint state uncertainty, a hard-body radius and finite-window collision sampling.</p><p>Globe imagery · NASA Blue Marble / WorldWind. See the local methods guide for assumptions and references.</p>')
+$('info').onclick=()=>modal('<h2>Odyssey · Methods</h2><p>Live elements use an instantaneous two-body approximation. Gravity shows the central term only. Drag to rotate. Scroll to zoom. Pick an object or select a close pass to jump to its predicted time. Focus switches to a relative position view. Export saves the current run, including positions and velocities.</p><h3>Data and frames</h3><p>Artificial mode uses simulated histories. Archive mode uses development prefixes near day 120, with the entire event held out during training. SGP4 and three relaxation or constant-rate forecasts share a UTC clock. No forecasts are reset. The optional Earth texture is illustrative, with mean sidereal rotation for tracked arcs. Controlled scenarios use a local inertial clock.</p><h3>Breakup and decay</h3><p>The 11 cm to 2 m satellite branch uses NASA-based size, area and collision speed priors, followed by momentum and energy constraints. Rotation-aware drag uses Cd 2.2 and a fixed orbit-averaged MSIS profile for 15 December 2021. Only the displayed packet is propagated.</p><h3>Close approaches</h3><p>Cubic Hermite interpolation refines the closest pass per pair between samples. It does not predict impacts from distance alone. Only the controlled encounter includes joint state uncertainty, a hard-body radius and finite-window collision sampling.</p><p>Globe imagery · NASA Blue Marble / WorldWind. See the local methods guide for assumptions and references.</p>')
 $('close').onclick=()=>$('dialog').close()
-$('export').onclick=()=>{if(data)download(data,'orbit-lab-'+data.config.mode+'-'+data.config.seed)}
+$('export').onclick=()=>{if(data)download(data,'odyssey-'+data.config.mode+'-'+data.config.seed)}
 $('modes').querySelectorAll('button').forEach(b=>b.onclick=()=>{
  if(busy||mode===b.dataset.mode)return
  mode=b.dataset.mode;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));controls();run()

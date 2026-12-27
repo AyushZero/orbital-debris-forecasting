@@ -1,8 +1,47 @@
+import coast from './coast.js'
 const canvas=document.querySelector('#globe'),ctx=canvas.getContext('2d')
 const earth=document.createElement('canvas'),tex=document.createElement('canvas')
 const TAU=Math.PI*2, R=6378.135
 let yaw=.25,pitch=.36,zoom=1,drag=null,marks=[],dirty=true,lastFrame,texture,prev,previousSize
-let trails=true,focus=false
+let trails=true,focus=false,mapped=false
+const rad=Math.PI/180
+function sphere(lon,lat){
+ const c=Math.cos(lat*rad)
+ return [c*Math.cos(lon*rad),c*Math.sin(lon*rad),Math.sin(lat*rad)]
+}
+const surface=Array.from({length:5200},(_,i)=>{
+ const z=1-2*(i+.5)/5200,r=Math.sqrt(1-z*z),a=Math.PI*(3-Math.sqrt(5))*i
+ return [r*Math.cos(a),r*Math.sin(a),z]
+})
+const land=coast.map(line=>line.map(([lon,lat])=>sphere(lon,lat)))
+const parallels=[-60,-30,30,60].map(lat=>Array.from({length:181},(_,i)=>sphere(i*2,lat)))
+const grid=parallels.concat(Array.from({length:12},(_,j)=>Array.from({length:91},(_,i)=>sphere(j*30,i*2-90))))
+const equator=[Array.from({length:181},(_,i)=>sphere(i*2,0))]
+function dotted(cx,cy,r,angle){
+ const co=Math.cos(yaw-angle),so=Math.sin(yaw-angle),cp=Math.cos(pitch),sp=Math.sin(pitch)
+ ctx.fillStyle='#000';ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.fill()
+ function stroke(lines,color,width){
+  ctx.beginPath()
+  for(const line of lines){
+   let move=true
+   for(const [x,y,z] of line){
+    const l=co*x+so*y
+    if(cp*l+sp*z<0){move=true;continue}
+    const u=cx+r*(co*y-so*x),v=cy-r*(cp*z-sp*l)
+    if(move)ctx.moveTo(u,v);else ctx.lineTo(u,v)
+    move=false
+   }
+  }
+  ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()
+ }
+ stroke(grid,'#1d2c35',.85);stroke(equator,'#3a5663',1)
+ ctx.fillStyle='#cfdbe28c'
+ for(const [x,y,z] of surface){
+  const l=co*x+so*y
+  if(cp*l+sp*z>=0)ctx.fillRect(cx+r*(co*y-so*x)-.65,cy-r*(cp*z-sp*l)-.65,1.3,1.3)
+ }
+ stroke(land,'#cfe8f2d0',1)
+}
 const img=new Image()
 img.onload=()=>{
  tex.width=img.width;tex.height=img.height
@@ -63,11 +102,11 @@ export function orient(d,i,t){
  pitch=clamp(pitch,-1.5,1.5);dirty=true
 }
 export function reset(){yaw=.25;pitch=.36;zoom=1;focus=false;dirty=true;document.querySelector('#focus').classList.remove('on')}
-function label(x,y,text,color,W,H){
+function label(x,y,text,color,W,H,left=false){
  ctx.font='bold 11px Consolas,monospace'
- const len=ctx.measureText(text).width+16,px=clamp(x+20,4,W-len-4),py=clamp(y-27,14,H-25)
- ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(px+3,py+8);ctx.stroke()
- ctx.fillStyle='#0a1727ee';ctx.beginPath();ctx.roundRect(px,py-9,len,22,4);ctx.fill();ctx.stroke()
+ const len=ctx.measureText(text).width+16,px=clamp(left?x-20-len:x+20,4,W-len-4),py=clamp(y-27,14,H-25)
+ ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(px+(left?len-3:3),py+8);ctx.stroke()
+ ctx.fillStyle='#020304ee';ctx.beginPath();ctx.rect(px,py-9,len,22);ctx.fill();ctx.stroke()
  ctx.fillStyle=color;ctx.fillText(text,px+8,py+6)
 }
 export function render(data,t,selected,hit){
@@ -77,9 +116,9 @@ export function render(data,t,selected,hit){
   canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)
  }
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H)
- for(const [x,y,r,o] of stars){ctx.fillStyle='rgba(193,221,255,'+(.08+o*.55)+')';ctx.fillRect(x*W,y*H,r*1.45+.3,r*1.45+.3)}
+ if(mapped)for(const [x,y,r,o] of stars){ctx.fillStyle='rgba(193,221,255,'+(.08+o*.55)+')';ctx.fillRect(x*W,y*H,r*1.45+.3,r*1.45+.3)}
  if(!data)return
- const cx=W/2,cy=H*.535,r=Math.min(W*.362,H*.348)*zoom
+ const cx=W/2,cy=H*.49,r=Math.min(W*.39,H*.345)*zoom
  const cp=Math.cos(pitch),sp=Math.sin(pitch),co=Math.cos(yaw),so=Math.sin(yaw)
  const points=data.objects.map((_,i)=>state(data,t,i))
  const near=focus&&points[selected]
@@ -92,8 +131,10 @@ export function render(data,t,selected,hit){
   for(let i=-15;i<=15;i++){ctx.moveTo(cx+i*50,0);ctx.lineTo(cx+i*50,H);ctx.moveTo(0,cy+i*50);ctx.lineTo(W,cy+i*50)}
   ctx.stroke()
   const span=100/scale
-  ctx.fillStyle='#d4edff';ctx.font='11px Consolas,monospace';ctx.fillText('Relative view  ·  '+(span<1?(span*1000).toPrecision(3)+' m':span.toPrecision(3)+' km'),20,H-81)
-  ctx.fillRect(20,H-72,100,2)
+  ctx.fillStyle='#d4edff';ctx.font='11px Consolas,monospace';ctx.fillText('Relative view  ·  '+(span<1?(span*1000).toPrecision(3)+' m':span.toPrecision(3)+' km'),20,H-125)
+  ctx.fillRect(20,H-116,100,2)
+ }else if(!mapped){
+  dotted(cx,cy,r,data.rotation+t*7.292115e-5)
  }else{
   globe(2*r*dpr,data.rotation+t*7.292115e-5)
   ctx.shadowBlur=40*dpr;ctx.shadowColor='#2069c288'
@@ -107,13 +148,13 @@ export function render(data,t,selected,hit){
   return [cx+scale*e,cy-scale*n,front]
  }
  const alert=new Set(hit?[hit.i,hit.j]:[])
- const color=i=>alert.has(i)?'#ffbb74':i===selected?'#63ffda':'#9abfff'
+ const color=i=>alert.has(i)?'#ff7a45':i===selected?'#7fe3ff':data.release?'#ff996e':'#ffffff'
  // Trail geometry is sampled directly from each propagated arc, with Earth occultation.
  if(trails&&!near){
   for(let i=0;i<points.length;i++){
    if(!points[i])continue
    const hot=i===selected||alert.has(i)
-   const span=hot?5800:720
+   const span=hot?9600:4800
    ctx.beginPath();let move=true
    const lo=Math.max(0,Math.floor((t-span*.6)/data.step)),hi=Math.min(data.states.length-1,Math.ceil((t+span*.4)/data.step))
    for(let k=lo;k<=hi;k++){
@@ -121,8 +162,8 @@ export function render(data,t,selected,hit){
     if(!xy){move=true;continue}
     if(move)ctx.moveTo(xy[0],xy[1]);else ctx.lineTo(xy[0],xy[1]);move=false
    }
-   ctx.strokeStyle=color(i);ctx.globalAlpha=hot?.78:Math.min(.32,10/points.length)
-   ctx.lineWidth=hot?1.5:.85;ctx.stroke();ctx.globalAlpha=1
+   ctx.strokeStyle=color(i);ctx.globalAlpha=hot?.94:Math.min(.12,3/points.length)
+   ctx.lineWidth=hot?1.6:.8;ctx.stroke();ctx.globalAlpha=1
   }
  }
  marks=[]
@@ -134,20 +175,33 @@ export function render(data,t,selected,hit){
  }
  for(const [x,y,z,i] of marks){
   const hot=i===selected||alert.has(i)
-  ctx.fillStyle=color(i);ctx.shadowColor=color(i);ctx.shadowBlur=hot?14:6;ctx.beginPath();ctx.arc(x,y,hot?4:2.4,0,TAU);ctx.fill();ctx.shadowBlur=0
+  ctx.fillStyle=color(i);ctx.shadowColor=color(i);ctx.shadowBlur=hot?10:2;ctx.beginPath();ctx.arc(x,y,hot?3.5:1.8,0,TAU);ctx.fill();ctx.shadowBlur=0
   if(hot){ctx.strokeStyle=color(i);ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.stroke()}
  }
  const mark=marks.find(m=>m[3]===selected)
- if(mark)label(mark[0],mark[1],data.objects[selected].id,color(selected),W,H)
- else{ctx.font='11px Consolas,monospace';ctx.fillStyle='#a9bed6';ctx.fillText(points[selected]?'Selected object behind Earth':'Selected object outside model domain',20,H-65)}
+ const other=hit&&marks.find(m=>m[3]!==selected&&alert.has(m[3]))
+ if(mark)label(mark[0],mark[1],data.objects[selected].id,color(selected),W,H,other&&other[0]>mark[0])
+ else{ctx.font='11px Consolas,monospace';ctx.fillStyle='#a9bed6';ctx.fillText(points[selected]?'Selected object behind Earth':'Selected object outside model domain',20,H-115)}
 }
 function update(){if(lastFrame)render(...lastFrame)}
-canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]}
+document.querySelector('#texture').onclick=e=>{mapped=!mapped;e.currentTarget.classList.toggle('on',mapped);dirty=true;update()}
+const fingers=new Map()
+const distance=()=>Math.hypot(...Array.from(fingers.values()).reduce((a,b)=>[a[0]-b[0],a[1]-b[1]]))
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY])
+ drag=fingers.size===1?[e.clientX,e.clientY,yaw,pitch]:null
+}
 canvas.onpointermove=e=>{
+ if(fingers.has(e.pointerId)){
+  const before=fingers.size===2?distance():0
+  fingers.set(e.pointerId,[e.clientX,e.clientY])
+  if(before)adjust(distance()/before)
+ }
  if(!drag)return
  yaw=drag[2]-(e.clientX-drag[0])*.007;pitch=clamp(drag[3]+(e.clientY-drag[1])*.007,-1.56,1.56);dirty=true;update()
 }
 canvas.onpointerup=e=>{
+ fingers.delete(e.pointerId)
  if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5){
   const box=canvas.getBoundingClientRect()
   const closest=marks.map(([x,y,z,i])=>[Math.hypot(x-e.clientX+box.left,y-e.clientY+box.top),i]).sort((a,b)=>a[0]-b[0])[0]
@@ -155,7 +209,7 @@ canvas.onpointerup=e=>{
  }
  drag=null
 }
-canvas.onpointercancel=()=>drag=null
+canvas.onpointercancel=e=>{drag=null;fingers.delete(e.pointerId)}
 function adjust(s){zoom=clamp(zoom*s,.5,5);update()}
 canvas.onwheel=e=>{e.preventDefault();adjust(Math.exp(-e.deltaY*.001)) }
 document.querySelector('#in').onclick=()=>adjust(1.2)

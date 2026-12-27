@@ -1,6 +1,6 @@
 # Physics-Informed Neural ODE Modeling Of Satellite Collision Debris
 
-**[Run Orbit Lab](OrbitLab-Guide.md)** · [Replay the matched Neural ODE comparison](examples/research_r/README.md) · [Integration evidence](examples/orbit_lab/)
+**[Run Odyssey](Odyssey-Guide.md)** · [Replay the matched Neural ODE comparison](examples/research_r/README.md) · [Integration evidence](examples/orbit_lab/)
 
 **First project review** · [Presentation handout](FIRST_REVIEW.pdf) · [Speaking notes and limitations](FIRST_REVIEW.md) · [Aggregate evidence](examples/first_review/)
 
