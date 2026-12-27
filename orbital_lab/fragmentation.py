@@ -108,16 +108,46 @@ def profile():
     if PORTABLE:return np.array(demo_inputs()['profile'])
     return profiles(np.array([int(np.datetime64('2021-12-15').astype(int))]))[0][0]
 
-def simulate(config,times,step=10.):
+def fleet(config,times):
+    """Controlled intact test satellites. Circular initial states, SI integration."""
+    rng=np.random.default_rng(config['seed'])
+    n=config['count']
+    node,phase=rng.uniform(0,2*np.pi,(2,n))
+    inc=rng.uniform(.3,1.8,n)
+    radius=R+1000*rng.uniform(350,900,n)
+    a=np.stack([np.cos(node),np.sin(node),np.zeros(n)],axis=1)
+    b=np.stack([-np.sin(node)*np.cos(inc),np.cos(node)*np.cos(inc),np.sin(inc)],axis=1)
+    cos,sin=np.cos(phase[:,None]),np.sin(phase[:,None])
+    rv=np.c_[(cos*a+sin*b)*radius[:,None],(cos*b-sin*a)*np.sqrt(MU/radius[:,None])]
+    area=np.full(n,.01)
+    y=integrate(rv,area,times,profile(),10.)/1000
+    return y,[dict(id=f'SAT-{i+1:03}',area=area[i]) for i in range(n)]
+
+def simulate(config,times,step=10.,initial=None):
     c=config
     m,l,area,dv,info=release(c['seed'],c['count'],c['mass'],c['energy'],c['calibration'])
-    y=np.tile(orbit(c['altitude']),(len(m),1))
+    y=np.tile(orbit(c['altitude']) if initial is None else initial,(len(m),1))
     y[:,3:]+=dv
     states=integrate(y,area,times,profile()+np.log(c['density']),step)/1000
     info['above_profile']=bool(np.any(np.linalg.norm(states[:,:,:3],axis=2)>R/1000+1100))
     details=[dict(id=f'F-{i+1:03}',mass=m[i],length=l[i],area=area[i],
                   kick=np.linalg.norm(dv[i]),dv=dv[i].tolist()) for i in range(len(m))]
     return states,details,info
+
+def impact(state,mass,impactor,angle):
+    """Hypothetical equal-speed projectile in the velocity / orbit-normal plane."""
+    v=state[3:]
+    normal=np.cross(state[:3],v)
+    if np.linalg.norm(normal)<1.:raise ValueError('Degenerate target state')
+    normal/=np.linalg.norm(normal)
+    phi=np.deg2rad(angle)
+    projectile=v*np.cos(phi)+np.linalg.norm(v)*normal*np.sin(phi)
+    relative=np.linalg.norm(projectile-v)
+    total=mass+impactor
+    center=state.copy()
+    center[3:]=(mass*v+impactor*projectile)/total
+    return center,dict(projectile_m_s=projectile.tolist(),relative_m_s=relative,
+                       available_J=.5*(mass/total)*impactor*relative**2)
 
 def reconstruct_demo(seed=7,noise=10.):
     """Synthetic observations from a different Cartesian solver, blind time and impulses."""

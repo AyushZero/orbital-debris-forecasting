@@ -8,19 +8,20 @@ from research.encounter import analyze
 from research.encounter_mc import advance
 
 @njit(cache=True)
-def shortlist(y,times,start,limit):
+def shortlist(y,times,start,limit,siblings=0,sibling_start=0):
     # Chord minus an upper bound on Hermite departure. Basis maxima 4/27.
     # Tighten with the best observed endpoint, a valid upper bound per pair.
     n=y.shape[1]
     candidates=[]
     for i in range(n):
         for j in range(i):
+            first=max(start,sibling_start) if i<siblings else start
             best=limit
-            for k in range(start,len(times)):
+            for k in range(first,len(times)):
                 d=0.
                 for z in range(3):d+=(y[k,i,z]-y[k,j,z])**2
                 if d<best*best:best=np.sqrt(d)
-            for k in range(start,len(times)-1):
+            for k in range(first,len(times)-1):
                 dt=times[k+1]-times[k]
                 aa=ab=bb=de=df=0.
                 for z in range(3):
@@ -56,18 +57,19 @@ def refine(a,b,dt):
     k=dist.argmin()
     return float(dist[k]),float(u[k]),float(np.linalg.norm(v+u[k]*(2*c+3*u[k]*e))/dt)
 
-def screen(y,times,limit,skip=0.):
+def screen(y,times,limit,skip=0.,siblings=0):
     """One closest pass per pair across valid intervals. No implicit Pc."""
     if not np.all(np.diff(times)>0) or y.shape!=(len(times),y.shape[1],6) or limit<=0:
         raise ValueError('invalid sampling')
     start=int(np.searchsorted(times,skip))
     if start>=len(times)-1:return []
     hits={}
-    for i,j,k in shortlist(y,times,start,limit):
+    for i,j,k in shortlist(y,times,0 if siblings else start,limit,siblings,start):
+        first=0 if siblings and i>=siblings else start
         dt=times[k+1]-times[k]
         miss,u,speed=refine(y[k,i]-y[k,j],y[k+1,i]-y[k+1,j],dt)
         if miss>limit or ((i,j) in hits and hits[i,j]['km']<=miss):continue
-        edge=(u==0 and (k==start or not np.isfinite(y[k-1,[i,j]]).all())) or (
+        edge=(u==0 and (k==first or not np.isfinite(y[k-1,[i,j]]).all())) or (
             u==1 and (k+2==len(times) or not np.isfinite(y[k+2,[i,j]]).all()))
         hits[i,j]=dict(i=i,j=j,km=miss,t=float(times[k]+u*dt),speed=speed,edge=bool(edge))
     return sorted(hits.values(),key=lambda x:x['km'])

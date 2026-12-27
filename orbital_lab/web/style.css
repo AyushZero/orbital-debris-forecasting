@@ -92,3 +92,11 @@ dialog h2{color:var(--accent);margin-right:32px}
  .playrow button,.playrow select{padding:5px 4px}.playrow,.switches{gap:4px}#topstats{gap:8px}#viewbar{right:7px}
 }
 @media(max-width:520px){#tend,#frame{display:none}.bottom{letter-spacing:0}.hud{letter-spacing:0}#viewbar button{width:25px}button{font-size:10px}#play,#rewind{width:26px}}
+#modes{display:grid;grid-template-columns:1fr 1fr}
+#eventInputs .split>div{min-width:0}
+#eventInputs input{display:block;width:100%}
+#eventInputs summary{color:var(--accent);cursor:pointer;margin-top:7px}
+#eventInputs label{font-size:11px}
+#eventInputs details{border-bottom:1px solid var(--line);padding-bottom:4px}
+#eventInfo .line:first-child strong{color:var(--alert)}
+#after button{color:var(--accent)}

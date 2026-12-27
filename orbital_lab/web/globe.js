@@ -126,6 +126,10 @@ export function render(data,t,selected,hit){
  let scale=r/R
  if(near){
   let extent=hit&&points[hit.i]&&points[hit.j]?Math.hypot(...points[hit.i].slice(0,3).map((x,k)=>x-points[hit.j][k])):200
+  if(data.event&&!hit&&selected<data.config.count){
+   const ranges=points.slice(0,data.config.count).filter(Boolean).map(p=>Math.hypot(p[0]-center[0],p[1]-center[1],p[2]-center[2])).sort((a,b)=>a-b)
+   extent=Math.max(25,ranges[Math.floor(.9*ranges.length)])
+  }
   scale=Math.min(W,H)*.29*zoom/Math.max(.002,extent)
   ctx.strokeStyle='#223348';ctx.lineWidth=.7;ctx.beginPath()
   for(let i=-15;i<=15;i++){ctx.moveTo(cx+i*50,0);ctx.lineTo(cx+i*50,H);ctx.moveTo(0,cy+i*50);ctx.lineTo(W,cy+i*50)}
@@ -148,7 +152,33 @@ export function render(data,t,selected,hit){
   return [cx+scale*e,cy-scale*n,front]
  }
  const alert=new Set(hit?[hit.i,hit.j]:[])
- const color=i=>alert.has(i)?'#ff7a45':i===selected?'#7fe3ff':data.release?'#ff996e':'#ffffff'
+ const color=i=>alert.has(i)?'#ff7a45':i===selected?'#7fe3ff':data.objects[i].kick!=null?'#ff996e':'#ffffff'
+ // Draw only elapsed motion in the translating, non-rotating fragment frame.
+ function plume(originIndex,x0,y0,factor){
+  function offset(p,q){
+   const x=p[0]-q[0],y=p[1]-q[1],z=p[2]-q[2]
+   return [x0+factor*(co*y-so*x),y0-factor*(cp*z-sp*(co*x+so*y))]
+  }
+  const past=[]
+  if(trails)for(let k=0;k<12;k++){
+   const at=t-Math.min(t,300)*(12-k)/12
+   past.push([at,state(data,at,originIndex)])
+  }
+  for(let i=0;i<data.config.count;i++){
+   if(!points[i])continue
+   const [x,y]=offset(points[i],points[originIndex])
+   if(trails){
+    ctx.beginPath()
+    for(const [at,ref] of past){
+     const p=state(data,at,i)
+     if(p&&ref)ctx.lineTo(...offset(p,ref))
+    }
+    ctx.lineTo(x,y);ctx.strokeStyle='#ff965661';ctx.lineWidth=1;ctx.stroke()
+   }
+   if(!near){ctx.fillStyle=color(i);ctx.fillRect(x-1.5,y-1.5,3,3)}
+  }
+ }
+ if(near&&data.event&&!hit&&selected<data.config.count)plume(selected,cx,cy,scale)
  // Trail geometry is sampled directly from each propagated arc, with Earth occultation.
  if(trails&&!near){
   for(let i=0;i<points.length;i++){
@@ -156,7 +186,7 @@ export function render(data,t,selected,hit){
    const hot=i===selected||alert.has(i)
    const span=hot?9600:4800
    ctx.beginPath();let move=true
-   const lo=Math.max(0,Math.floor((t-span*.6)/data.step)),hi=Math.min(data.states.length-1,Math.ceil((t+span*.4)/data.step))
+   const lo=Math.max(0,Math.floor((t-span*.6)/data.step)),hi=data.event&&i<data.config.count?Math.floor(t/data.step):Math.min(data.states.length-1,Math.ceil((t+span*.4)/data.step))
    for(let k=lo;k<=hi;k++){
     const pos=data.states[k][i],xy=pos&&project(pos)
     if(!xy){move=true;continue}
@@ -167,7 +197,7 @@ export function render(data,t,selected,hit){
   }
  }
  marks=[]
- points.forEach((p,i)=>{const xy=p&&project(p);if(xy)marks.push([...xy,i])})
+ points.forEach((p,i)=>{const xy=p&&project(p);if(xy&&xy[0]>-10&&xy[0]<W+10&&xy[1]>-10&&xy[1]<H+10)marks.push([...xy,i])})
  marks.sort((a,b)=>a[2]-b[2])
  if(hit&&points[hit.i]&&points[hit.j]){
   const a=project(points[hit.i]),b=project(points[hit.j])
@@ -182,6 +212,28 @@ export function render(data,t,selected,hit){
  const other=hit&&marks.find(m=>m[3]!==selected&&alert.has(m[3]))
  if(mark)label(mark[0],mark[1],data.objects[selected].id,color(selected),W,H,other&&other[0]>mark[0])
  else{ctx.font='11px Consolas,monospace';ctx.fillStyle='#a9bed6';ctx.fillText(points[selected]?'Selected object behind Earth':'Selected object outside model domain',20,H-115)}
+ if(data.event&&!near){
+  const cloud=points.slice(0,data.config.count)
+  const ref=selected<cloud.length&&points[selected]?selected:cloud.findIndex(Boolean)
+  if(ref<0)return
+  const size=Math.min(268,W*.34,H*.32),x=W-size-15,y=H-size-112
+  const radii=cloud.filter(Boolean).map(p=>Math.hypot(...p.slice(0,3).map((v,i)=>v-cloud[ref][i]))).sort((a,b)=>a-b)
+  const span=Math.max(25,2.5*radii[Math.floor(.95*radii.length)])
+  ctx.save();ctx.beginPath();ctx.rect(x,y,size,size);ctx.clip()
+  ctx.fillStyle='#020608ef';ctx.fillRect(x,y,size,size);ctx.strokeStyle='#456470';ctx.stroke()
+  ctx.strokeStyle='#1f323a';ctx.beginPath()
+  for(let j=1;j<8;j++){
+   const v=j*size/8
+   ctx.moveTo(x+v,y);ctx.lineTo(x+v,y+size);ctx.moveTo(x,y+v);ctx.lineTo(x+size,y+v)
+  }
+  ctx.stroke()
+  plume(ref,x+size/2,y+size/2,size/span)
+  ctx.font='10px Consolas,monospace';ctx.fillStyle='#d9e5eb'
+  ctx.fillText('REL · '+data.objects[ref].id,x+7,y+14)
+  ctx.fillText(span.toFixed(1)+' km wide',x+7,y+size-7)
+  ctx.restore()
+  marks=marks.filter(([a,b])=>a<x||a>x+size||b<y||b>y+size)
+ }
 }
 function update(){if(lastFrame)render(...lastFrame)}
 document.querySelector('#texture').onclick=e=>{mapped=!mapped;e.currentTarget.classList.toggle('on',mapped);dirty=true;update()}

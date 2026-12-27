@@ -3,7 +3,7 @@ const {chromium}=require('playwright-core');
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-gpu','--disable-background-networking','--disable-extensions']})
  try{
  const page=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true})
- page.setDefaultTimeout(35000)
+ page.setDefaultTimeout(90000) // Allow first-run compilation in a new clone.
  const err=[]
  page.on('pageerror',e=>{err.push(e.message);console.log(e.message)})
  page.on('console',m=>{if(m.type()==='error')err.push(m.text())})
@@ -13,7 +13,7 @@ const {chromium}=require('playwright-core');
  const shot=async(name)=>{await wait();await page.screenshot({path:out+name+'.png',fullPage:true})}
  await page.goto('http://127.0.0.1:'+Number(process.argv[2]||8765)+'/');await wait()
  await page.waitForSelector('#intro',{state:'hidden'})
- await shot('tracked');
+ await shot('fleet');
 const assert=require('node:assert/strict')
 const change=async(id,v)=>{await page.selectOption('#'+id,v)}
 const click=async s=>{await page.click(s)}
@@ -21,6 +21,29 @@ const option=async s=>click('#tabs button:text("'+s+'")')
 const submit=async()=>{await click('#run');await wait()}
 assert.match(await page.title(),/Odyssey/)
 assert.match(await page.innerText('#calc'),/Radial speed/)
+await click('#next')
+await click('#break');await wait()
+assert.match(await page.innerText('#sceneName'),/SAT-002/)
+await page.waitForFunction(()=>+document.querySelector('#time').value>80)
+await click('#play');await shot('live-breakup')
+await click('#focus');await shot('live-focus')
+await click('#replay');await click('#undo')
+assert.equal(await page.inputValue('#pick'),'1')
+await click('#collide');await wait()
+assert.match(await page.innerText('#eventInfo'),/Center velocity change/)
+const eventDownload=page.waitForEvent('download')
+await click('#export')
+const impact=JSON.parse(require('fs').readFileSync(await (await eventDownload).path(),'utf8'))
+assert.equal(impact.config.target,'SAT-002')
+assert.equal(impact.config.kind,'collision')
+assert(impact.event.collision.available_J>=impact.release.kinetic_J)
+assert(!impact.objects.some(o=>o.id===impact.config.target))
+await shot('live-collision')
+await click('#undo')
+await click('[data-mode=tracked]');await wait();await shot('tracked')
+await click('#break');await wait()
+assert.match(await page.innerText('#eventInfo'),/Shared Neural ODE/)
+await click('#undo')
 await click('#next');assert.equal(await page.inputValue('#pick'),'1')
 await click('#follow');assert.equal(await page.getAttribute('#follow','aria-pressed'),'true')
 await click('#texture');await shot('map');await click('#texture')

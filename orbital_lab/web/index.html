@@ -21,9 +21,16 @@
 <section><h2>Selected object</h2>
 <div id="picker"><label for="pick">ID</label><select id="pick"></select></div><div id="state"></div>
 <div class="split"><button id="follow">Follow</button><button id="next">Next object</button></div></section>
+<section id="trigger" hidden><h2>Event on selected object</h2>
+<form id="eventInputs"></form>
+<div class="split"><button class="primary" id="break">Breakup</button><button class="primary" id="collide">Collision</button></div>
+<div class="note">Hypothetical release at the playback clock. Collision adds an equal-speed projectile at the specified angle.</div></section>
+<section id="after" hidden><h2>Event playback</h2><div id="eventInfo"></div>
+<div class="split"><button id="replay">Replay event</button><button id="undo">Restore parent</button></div>
+<div class="note">J2 + rotating atmospheric drag · fixed density profile. Focus magnifies relative motion. The impact and masses are assumptions.</div></section>
 <section><h2>Live calculations</h2><div id="calc"></div></section>
-<section><h2>Events</h2>
-<nav id="modes"><button data-mode="tracked" class="on">Tracked cloud</button><button data-mode="synthetic">Breakup</button><button data-mode="encounter">Encounter</button></nav>
+<section><h2>Scenarios</h2>
+<nav id="modes"><button data-mode="fleet" class="on">Satellites</button><button data-mode="tracked">Tracked cloud</button><button data-mode="synthetic">Breakup lab</button><button data-mode="encounter">Encounter</button></nav>
 <form id="settings"></form><button id="run" class="primary">Run simulation →</button>
 <div id="extra"></div><div id="caveat" class="note"></div></section>
 <section><h2>Analysis &amp; close approaches</h2><nav id="tabs"></nav><div id="panel"></div></section>

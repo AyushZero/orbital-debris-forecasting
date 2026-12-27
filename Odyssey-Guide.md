@@ -6,7 +6,20 @@
 
 ## Fresh clone
 
-From the repository root with 64-bit Python 3.11, run these commands in an activated virtual environment.
+On Windows, install Git and 64-bit Python 3.11. Run these commands in PowerShell from the directory where you want the project. You can skip the first two lines if you already have the latest main branch open at the repository root.
+
+```powershell
+git clone https://github.com/AyushZero/orbital-debris-forecasting.git
+Set-Location orbital-debris-forecasting
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-research.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m orbital_lab.server
+```
+
+Leave that terminal open. The first run compiles numerical routines and can take longer than subsequent launches. After setup, only the last line is needed. Use Ctrl+C to stop. For a quick check, pick **SAT-002**, click **Breakup**, then **Restore parent** and **Collision**. The inset should show fragments spreading in both runs.
+
+On other platforms, or to verify the research comparison and simulator tests, run the following from the repository root in an activated Python 3.11 environment.
 
 ```sh
 python -m pip install -r requirements-research.txt
@@ -15,7 +28,7 @@ python -m pytest -q tests/test_orbital_lab.py
 python -m orbital_lab.server
 ```
 
-Without the local synchronization archive, the globe automatically shows **ARTIFICIAL** tracking histories derived from the artificial sequence in examples/orbit.json. Each population selects a different seeded demonstration and its corresponding trained fold. The displayed trajectories and passes in this mode are invented software fixtures. The Models table still gives the original development medians from the exported paired errors. The JSON export marks these fixtures with `artificial: true`. Replay settings in the same data mode.
+**Satellites** opens first and uses numerical J2 and drag propagation. To run the trained research candidate, choose **Tracked cloud → Shared Neural ODE**. Without the local synchronization archive, that mode shows **ARTIFICIAL** tracking histories derived from the artificial sequence in examples/orbit.json. Each population selects a different seeded demonstration and its corresponding trained fold. The displayed trajectories and passes in this mode are invented software fixtures. The Models table still gives the original development medians from the exported paired errors. The JSON export marks these fixtures with `artificial: true`. Replay settings in the same data mode.
 
 The breakup and controlled encounter use the same numerical models in both installations. The portable copy includes the sampled log-density profile and aggregate spread targets. [Integration evidence](examples/orbit_lab/) records the original archive-backed run. Reproducing the tracked trajectories and the full validation command requires separately authorized local archives. No validation event is required to run the simulator.
 
@@ -44,7 +57,15 @@ The dotted globe uses Natural Earth 110m land outlines from the supplied Odyssey
 
 The displayed inclination, eccentricity and period are instantaneous two-body estimates derived from the interpolated state. The gravity readout is the central term. Exited counts objects outside model validity at the current time. Pairs counts screened approaches over the entire displayed window.
 
-## Three workflows
+## Trigger an event
+
+Odyssey opens on **Satellites**, a seeded fleet of simulated intact objects at initial altitudes of 350–900 km with assumed area-to-mass ratio 0.01 m²/kg. Select any visible point or choose its ID. Set target mass and fragment count. **Breakup** releases the packet at the current position and velocity. **Collision** adds a simulated equal-speed impactor at that position. Its velocity rotates from the target velocity toward the orbit normal through the specified angle. No observed collision is implied. In **Tracked cloud**, these actions model a hypothetical secondary event on an existing debris object. The entered mass is an assumption.
+
+The server computes the chosen window when you trigger the event. Playback starts automatically from event time zero at 60× by default. Choose 1× for wall-clock speed. The inset tracks the selected fragment with an adaptive width in km. The outermost points can fall beyond its edges. Use **Focus** to enlarge relative motion, **Replay event** to rewind, or **Restore parent** to return to the original clock and selection. Each event creates one reversible branch. Export before restoring to keep a copy.
+
+The tracked model supplies the initial state from the displayed Hermite segment. Fresh fragments lack a tracking history, so their propagation uses Cartesian J2 and rotating drag in an approximately inertial frame with a fixed MSIS profile. Other objects continue on their original models. The density control affects new fragments. The event uses the constrained collision prior as a dispersion scenario for both buttons. Collision conserves total momentum including co-moving unresolved mass. The energy available for relative kicks is limited by both the user cap and the center-of-mass kinetic energy available from impact. Equal caps can give identical kicks with different cloud center velocities. Fragment yield and collision occurrence are prescribed. The first ten minutes are excluded only for pairs born together. The evolution plot measures the new packet, while the pass list covers the entire displayed scene.
+
+## Other workflows
 
 1. **Tracked cloud.** Choose a development parent and a model. Start day is relative to the common issue time, event day 120 in archive mode or the final artificial epoch in portable mode. Press Run simulation. Drag the globe to rotate, scroll to zoom, select an object and scrub time. Use Focus for relative positions. The active count excludes invalid states. An exit does not confirm reentry.
 2. **Breakup.** Rewind to zero to see the common release point. Try a 24 h window at 320 km with density multiplier 2, then compare with the same seed at 450 km. Inspect Release for the mass and energy accounting. A population selected as a dispersion target changes the scale, not the orbital identity or age of the synthetic cloud. Reconstruction lab is a separate, fixed synthetic identification exercise. It provides its own export.

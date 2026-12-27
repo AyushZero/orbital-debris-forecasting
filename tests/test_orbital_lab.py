@@ -114,3 +114,43 @@ def test_exported_models_and_benchmarks():
             assert np.isfinite(p.at(name,[t])).all()
         assert all(str(i).startswith('DEMO-')==PORTABLE for i in p.ids)
     assert scenario(dict(count=8,hours=1)).get('artificial',False)==PORTABLE
+
+def event_input(source,kind='breakup'):
+    return dict(mode='event',source=source['config'],target=source['objects'][2]['id'],
+                at=75.25,kind=kind,count=12,seed=7,energy=200000,impactor=10,
+                angle=45,mass=1000,hours=1,density=1,threshold=2)
+
+@pytest.mark.parametrize('mode',['fleet','tracked'])
+@pytest.mark.parametrize('kind',['breakup','collision'])
+def test_live_event(mode,kind):
+    src=scenario(dict(mode=mode,count=8,hours=1))
+    c=event_input(src,kind)
+    d=scenario(c)
+    assert encode(d)==encode(scenario(d['config']))
+    assert len(d['objects'])==19 and c['target'] not in [r['id'] for r in d['objects']]
+    parent=interpolate(np.array(src['states'][1][2]),np.array(src['states'][2][2]),60,15.25/60)*1000
+    np.testing.assert_allclose(d['event']['parent_si'],parent,rtol=0,atol=1e-7)
+    y=np.array(d['states'][0][:12])*1000
+    np.testing.assert_allclose(y[:,:3],np.tile(parent[:3],(12,1)),rtol=0,atol=1e-6)
+    m=np.array([o['mass'] for o in d['objects'][:12]])
+    b=d['release']
+    v=np.array(d['event']['center_si'][3:])
+    momentum=parent[3:]*1000
+    if kind=='collision':
+        q=d['event']['collision']
+        momentum+=np.array(q['projectile_m_s'])*10
+        assert b['kinetic_J']<=q['available_J']+1e-5
+        assert q['relative_m_s']==pytest.approx(2*np.linalg.norm(parent[3:])*np.sin(np.pi/8))
+    np.testing.assert_allclose(m@y[:,3:]+b['residual_kg']*v,momentum,rtol=0,atol=.001)
+    assert d['trends']['release'][0][1]==12 and d['trends']['release'][1][5]>0
+    assert all(h['i']>=12 or h['t']>=600 for h in d['hits'])
+    assert d['rotation']==pytest.approx(src['rotation']+75.25*7.292115e-5)
+
+def test_live_event_guards():
+    c=event_input(scenario(dict(mode='fleet',count=8,hours=1)))
+    for bad in [dict(target='missing'),dict(angle=0),dict(at=3601),dict(source=c),dict(kind='other')]:
+        with pytest.raises(ValueError):scenario(dict(c,**bad))
+    t=np.arange(0,720,60.)
+    y=np.zeros((len(t),3,6))
+    hits=screen(y,t,1,600,siblings=2)
+    assert { (r['i'],r['j']):r['t'] for r in hits}=={(1,0):600,(2,0):0,(2,1):0}
