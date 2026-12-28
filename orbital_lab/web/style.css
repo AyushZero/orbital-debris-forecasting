@@ -100,3 +100,21 @@ dialog h2{color:var(--accent);margin-right:32px}
 #eventInputs details{border-bottom:1px solid var(--line);padding-bottom:4px}
 #eventInfo .line:first-child strong{color:var(--alert)}
 #after button{color:var(--accent)}
+#liveBar{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:11px 12px;border-bottom:1px solid var(--line)}
+#liveBar button{height:34px}
+#liveBar i{box-shadow:0 0 7px #7fe3ff}
+#liveTools input,#liveTools select,#liveActions select,#liveActions input[type=number]{width:100%;margin:4px 0}
+#liveActions details{margin:8px 0}
+#liveActions summary,#settings summary{cursor:pointer;color:var(--accent);margin:7px 0}
+#liveActions label{font-size:11px}
+#liveActions input{accent-color:var(--accent)}
+#play,#rewind{height:32px;width:32px;display:grid;place-items:center;padding:0;border-radius:50%}
+#play{color:#021015;background:var(--accent);border:1px solid var(--accent)}
+#play:hover{background:#c2f3ff;box-shadow:0 0 13px #65e0ff40}
+.playrow svg{width:17px;height:17px;fill:currentColor}
+#play .stop,#play.playing .go{display:none}
+#play.playing .stop{display:block}
+#now{color:var(--accent)}
+body:has(#liveTools:not([hidden])) #clock:before{content:""}
+[hidden]{display:none!important}
+@media(max-width:490px){#play,#rewind{width:27px;height:27px}.playrow button{letter-spacing:0;padding-inline:3px}.playrow{gap:3px}#speed{padding:4px 1px}}

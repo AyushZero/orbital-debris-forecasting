@@ -9,6 +9,7 @@ import numpy as np
 from numba import njit
 from debris.model import MU,R,J2
 from research.cloud_area_synthetic import draw
+from research.cloud_area import mixture
 from research.cloud_atmosphere import profiles
 from research.native_elements import initial
 from orbital_lab.engine import records,PORTABLE,demo_inputs
@@ -29,34 +30,63 @@ def calibration(parent):
     return dict(fit=int(fit.sum()),check=int((~fit).sum()),fit_iqr=spread(dv[fit]),
                 check_iqr=spread(dv[~fit]),reference_km=a/1000)
 
-def release(seed,count,mass,energy,parent=None):
-    if not 3<=count<=256 or not np.isfinite([mass,energy]).all() or min(mass,energy)<=0:
+def yield_law(mass,projectile=None,speed=None,scale=1.):
+    """NASA ODQN 15(4), cumulative number differenced over the resolved size band."""
+    if projectile is None:
+        return dict(regime='explosion',expected=6*scale*(.11**-1.6-2**-1.6),
+                    explosion_scale=scale)
+    small,large=sorted((mass,projectile))
+    specific=.5*small*speed**2/large/1000  # J/g
+    catastrophic=specific>=40
+    effective=large+small if catastrophic else small*(speed/1000)**2
+    return dict(regime='catastrophic' if catastrophic else 'partial',
+                specific_J_g=specific,effective_kg=effective,
+                expected=.1*effective**.75*(.11**-1.71-2**-1.71))
+
+def release(seed,count,mass,energy,parent=None,law=None):
+    if not 1<=count<=256 or not np.isfinite([mass,energy]).all() or min(mass,energy)<=0:
         raise ValueError('Invalid packet budget')
     rng=np.random.default_rng(seed)
-    for attempt in range(200):
-        length,area=draw(rng,count)
+    limit=count
+    budget=mass
+    if law:
+        count=min(limit,int(np.floor(law['expected']+.5)))
+        if law['regime']=='partial':budget=min(budget,law['effective_kg'])
+    for attempt in range(201):
+        if law and attempt and attempt%25==0:count//=2
+        if not count:
+            length=area=m=np.zeros(0)
+            break
+        if law and law['regime']=='explosion':
+            length=(.11**-1.6+rng.random(count)*(2**-1.6-.11**-1.6))**(-1/1.6)
+            w,a,b,p,s=mixture(length)
+            first=rng.random(count)<w
+            area=10**rng.normal(np.where(first,a,p),np.where(first,b,s))
+        else:length,area=draw(rng,count)
         section=.556945*length**2.0047077
         m=section/area
-        if m.sum()<=mass:break
+        if m.sum()<=budget:break
     else:raise ValueError('Mass budget too low for this fragment count')
     direction=rng.normal(size=(count,3))
     direction/=np.linalg.norm(direction,axis=1)[:,None]
-    speed=10**rng.normal(.9*np.log10(area)+2.9,.4)
+    slope,offset=(.2,1.85) if law and law['regime']=='explosion' else (.9,2.9)
+    speed=10**rng.normal(slope*np.log10(area)+offset,.4)
     dv=direction*speed[:,None]
-    dv-=np.average(dv,weights=m,axis=0)
+    if count:dv-=np.average(dv,weights=m,axis=0)
     # Unresolved material co-moves with the centre of mass. No hidden momentum.
     along=np.array([0.,np.cos(np.deg2rad(53)),np.sin(np.deg2rad(53))])
-    base=spread(dv@along)
+    base=spread(dv@along) if count else 0.
     target=calibration(parent) if parent else None
     scale=target['fit_iqr']/base if target else 1.
     requested=.5*np.sum(m[:,None]*(dv*scale)**2)
-    factor=min(1.,np.sqrt(energy/requested))
+    factor=min(1.,np.sqrt(energy/requested)) if requested else 1.
     dv*=factor*scale
     info=dict(mass_kg=mass,residual_kg=mass-m.sum(),fragment_kg=m.sum(),
               momentum_residual=float(np.linalg.norm(m@dv)),energy_budget_J=energy,
               kinetic_J=float(.5*np.sum(m[:,None]*dv**2)),energy_limited=bool(factor<1),
-              mass_rejections=attempt,scale=scale*factor,base_iqr=base,actual_iqr=spread(dv@along),
-              target=target,rms_m_s=np.sqrt(np.average((dv*dv).sum(1),weights=m)))
+              mass_rejections=attempt,scale=scale*factor,base_iqr=base,actual_iqr=spread(dv@along) if count else 0.,
+              target=target,rms_m_s=np.sqrt(np.average((dv*dv).sum(1),weights=m)) if count else 0.)
+    if law:info['law']=dict(law,limit=limit,resolved=count)
     return m,length,area,dv,info
 
 @njit(cache=True)
@@ -123,15 +153,26 @@ def fleet(config,times):
     y=integrate(rv,area,times,profile(),10.)/1000
     return y,[dict(id=f'SAT-{i+1:03}',area=area[i]) for i in range(n)]
 
-def simulate(config,times,step=10.,initial=None):
+def simulate(config,times,step=10.,initial=None,law=None):
     c=config
-    m,l,area,dv,info=release(c['seed'],c['count'],c['mass'],c['energy'],c['calibration'])
+    m,l,area,dv,info=release(c['seed'],c['count'],c['mass'],c['energy'],c['calibration'],law)
     y=np.tile(orbit(c['altitude']) if initial is None else initial,(len(m),1))
     y[:,3:]+=dv
     states=integrate(y,area,times,profile()+np.log(c['density']),step)/1000
     info['above_profile']=bool(np.any(np.linalg.norm(states[:,:,:3],axis=2)>R/1000+1100))
     details=[dict(id=f'F-{i+1:03}',mass=m[i],length=l[i],area=area[i],
                   kick=np.linalg.norm(dv[i]),dv=dv[i].tolist()) for i in range(len(m))]
+    if law:
+        for o in details:o['radius_m']=float(np.sqrt(o['mass']*o['area']/np.pi))
+        if law['regime']=='partial' or not details:
+            # One bulk residue at the barycentric velocity, using the target A/m proxy.
+            residual=info['residual_kg']
+            if residual>0:
+                ratio=law.get('target_area',.01)
+                body=integrate(initial[None],np.array([ratio]),times,profile()+np.log(c['density']),step)/1000
+                states=np.concatenate((states,body),axis=1)
+                details.append(dict(id='Remnant',mass=residual,area=ratio,
+                                    radius_m=np.sqrt(residual*ratio/np.pi),remnant=True))
     return states,details,info
 
 def impact(state,mass,impactor,angle):

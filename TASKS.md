@@ -1,6 +1,6 @@
 # Resume here | Physics-Informed Neural ODE Modeling Of Satellite Collision Debris
 
-**Current handoff — [Orbit Lab guide](OrbitLab-Guide.md) · [Integrated milestone](#integrated-milestone-acceptance).** All five development components delivered. Earlier checklists are historical. R6.1 frozen, reserves sealed, Review 1 parked.
+**Current handoff — Chat 6 (local notes) · [Odyssey guide](Odyssey-Guide.md) · [Next decisions](#chat-6-handoff).** Odyssey includes Live Earth, automatic contacts and day-nine neural follow-up. R6.1 frozen, reserves sealed, Review 1 parked.
 
 ## Historical priorities before Chat 5
 
@@ -3870,3 +3870,45 @@ Acceptance. A sub-sample continuity test exposed a small RK4 endpoint difference
 User authorized the Git push. Verified the portable checkout in an isolated Windows Python 3.11.9 environment installed from requirements-research.txt with no shared site packages, local .deps or private archive. Dependency check passed, 14 simulator tests passed and the matched analysis reproduced 16,102 paired errors and 42 subgroup summaries. Chrome passed the desktop and mobile workflow, including collision JSON checks for the selected target, its removal and the energy budget. [Fresh clone instructions](Odyssey-Guide.md#fresh-clone).
 
 Model scope remains unchanged. Select Tracked cloud and Shared Neural ODE to run the trained predictor on portable artificial histories. Satellites and newborn fragments use numerical J2 and drag. Both event buttons use a conditional breakup generator. The Collision button assumes an impact. Only the separate controlled encounter and sensitivity workflows estimate probabilities under explicit uncertainty assumptions. No changes to frozen evidence or seals.
+
+## Odyssey | integrated physical events and learned follow-up plan
+
+Authorized local work only. Preserve legacy experiment artifacts, frozen validation and sealed reserves. No Git. Acceptance criteria for this phase
+1. Use real trained shared-timescale ensembles after a causal simulated observation arc. Compare to SGP4 and numerical continuation with fit and domain diagnostics. Fail closed on early exit, inadequate fit or insufficient history. Keep immediate contacts on Cartesian dynamics.
+2. Distinguish explosion from catastrophic and partial impact. Report expected 0.11–2 m yield separately from simulated sample, respect finite mass, momentum and energy, account for remnants. Preserve original fixed-count comparison scenarios.
+3. Resolve first physical contact between modeled bodies, independent of the screening distance. Remove parents, propagate child clouds, re-screen survivors and descendants within explicit bounds. Verify near misses, timing, repeatability, second-generation contact and playback. Use a deliberately controlled crossing, never turn uncertain catalogue passes into observed impacts.
+4. Run component, regression, browser and portable checks. Preserve negative findings and stop at experimentally demonstrated scope.
+
+## Odyssey | integrated events accepted locally
+
+28 December 2026. [Simulator instructions](Odyssey-Guide.md#automatic-contact-and-subsequent-clouds). All three workstreams implemented and tested within controlled scope. No Git updates. R6.1 frozen and remaining validation events sealed. Review 1 remains parked. Keep the 28 February 2027 deadline.
+
+- [x] Conditional yield and dispersion. Explosion scale and size law, catastrophic versus partial impact, separate kick laws, capped sample, budget rejection, co-moving residual and partial-impact remnant. NASA ODQN 15(4) p.5 https://orbitaldebris.jsc.nasa.gov/newsletter/pdfs/odqnv15i4.pdf#page=5 and NASA overview https://ntrs.nasa.gov/api/citations/20120003286/downloads/20120003286.pdf#page=31. Explicit 11 cm–2 m band. Only the sampled subset and represented remnants interact. No empirical yield validation. Keep Breakup lab as the legacy fixed-count control.
+- [x] Automatic controlled contacts. First hard-sphere entry on swept Hermite segments, independent of alert threshold, followed by parent removal, momentum-balanced release and renewed screening. Controlled two-stage fixture aims a third satellite at a seeded first-generation fragment. Seed 7, eight satellites, 48-fragment cap and one-hour window produced contacts at about 120 and 420 s, involving SAT-001/SAT-002 then SAT-003/G1-F-031. The first yield estimate was about 1,294, with 48 represented. A 50 m miss remained a miss and first-contact times varied by under 1e-5 s across 60, 23, 10 and 3 s sample grids on this fixture. Browser playback advances through nested segments. Stop at four automatic contacts or 256 active bodies. Omitted fragments, the first 600 s of sibling interaction and uncertain catalogue impacts are outside scope. No operational cascade inference.
+- [x] Causal experimental Neural ODE follow-up. Eight simulated six-hour observation arcs ending days 1–8, independently fitted WGS72 mean elements and B*, no day-nine inputs. Compare minute trajectories of trained shared, regression, fitted physics, SGP4 and numerical continuation on the globe. This is an optional isolated forecast for newly simulated survivors. It does not replace numerical contact dynamics. [12-fragment diagnostic](results/odyssey-ui/followup-check-v1.json) used Breakup lab, seed 7. Three fragments exited before eight days. Nine survived. Day-nine median discrepancy in km from J2 and drag was 2.26 shared, 2.46 regression, 0.88 fitted physics and 2.64 SGP4. Shared won only 3/9 versus SGP4. All nine clipped inclination in both2009 and fengyun at this 53° geometry. Some drag features also clipped. Viewer now warns by feature. These data demonstrate software capability and distribution shift only.
+- [x] [Full suite](results/odyssey-ui/complete-events-01.log) 387 passed. 23 portable simulator tests passed with isolated Python and no private archives. Main and portable Chrome workflows passed including auto transition through both contacts, no-contact control, forecast globe and return, prior workflows and export. [Second generation](results/odyssey-ui/1798398829137/second-generation.png) and [forecast](results/odyssey-ui/1798398829137/day-nine.png). No training needed. Keep physical-yield accuracy, operational risk, and consistent superiority over SGP4 open.
+
+## Chat 6 handoff
+
+28 December 2026 · [Progress and reproducibility](progress/CHAT_06.md). Latest authorized push 92a69ef. The advanced contact, yield and day-nine features remain local. No publication or Git action authorized here.
+
+- [x] Save the integrated session, current test evidence and interpretation limits. Review existing simulators and a public current-satellite data path. Discussion only.
+- [ ] Proposed independent check. Match two parent states, masses, units, frame and size band against ESA's breakup implementation. Compare expected yield, sample distributions and conservation before and after Odyssey constraints. Use GMAT for matched-force trajectory checks if needed. Replaying the same paths in STK is a visualization check.
+- [ ] Proposed current-sky mode. Keep the public catalogue display isolated from research and seals. Begin with a small eligible selection, cache GP records, propagate at UTC and display epoch, freshness and errors. Verify against independent reference states, offline fallback and separation from training. Only simulate hypothetical impacts on explicit scenario copies. No public feed connected yet.
+
+Keep R6.1 and remaining reserves closed, Review 1 parked and the paper deadline at 28 February 2027.
+
+## Live Earth | approved local integration
+
+Add a continuously moving UTC display from public active GP records, search and filters, sparse faint orbits and accessible pause/resume. Exclude protected families before persistence and propagation. Keep feed caches outside all research paths, reuse for at least two hours, surface stale and offline states. Branch from the selected epoch for a hypothetical event. Screen propagated neighbors and explicitly bound any modeled impacts by assumed sizes and masses. Test independent reference states, data isolation, clocks, event selection, contacts and offline behavior. No Git.
+
+### Live Earth implementation and verification | 28 December 2026
+
+- [x] Local Odyssey now has Live Earth, name and NORAD search, globe selection, group filters, UTC and accelerated rolling playback, sparse orbit lines, SVG pause/play and an animated looping seeded fleet. Guide updated.
+- [x] Added isolated public GP snapshots, per-object element ages, SGP4 event initialization, optional forced satellite partner, catalogue screening and bounded automatic follow-on contacts. R6.1 unchanged, other validation events sealed. No Git changes published.
+- [x] Verified 393 project tests and 29 simulator tests in an isolated Python environment (overlapping sets). See results/odyssey-ui/earth-full-01.log and .repro-odyssey-events/earth-portable.log. Chrome desktop and mobile checks passed in results/odyssey-ui/live-1798437425485 and results/odyssey-ui/1798437476497. The former exercised automatic fleet motion, pause, UTC, window rollover, filters, export, breakup, forced collision and restoration. The latter covered the original workflows including a controlled two-generation cascade.
+- [ ] Monitor one intermittent failed Fengyun SGP4 request during concurrent browser tests. Direct retry returned HTTP 200 and the full individual browser rerun passed. Cause unconfirmed. No operational or concurrency guarantee.
+
+### Live Earth Git release | 28 December 2026
+
+Authorized sharing of the simulator, portable tests and setup instructions through main. Keep public catalogue caches, local notes, environment files and research archives out of Git. Online hosting remains a separate decision.

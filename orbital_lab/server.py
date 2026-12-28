@@ -4,11 +4,13 @@ from pathlib import Path
 from urllib.parse import urlparse
 import argparse,json,threading,traceback,webbrowser
 import torch
-from orbital_lab.scenario import scenario,encode,reconstruction
+from orbital_lab.scenario import scenario,encode,reconstruction,learned_extension
 from orbital_lab.conjunction import sensitivity
+from orbital_lab.live import live_window,orbit
 
 WEB=Path(__file__).parent/'web'
 STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript'),
+        '/live.js':('live.js','text/javascript'),
         '/coast.js':('coast.js','text/javascript'),
         '/style.css':('style.css','text/css'),'/earth.jpg':('earth.jpg','image/jpeg'),
         '/globe.js':('globe.js','text/javascript')}
@@ -36,20 +38,23 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(200,(WEB/name).read_bytes(),mime)
 
     def do_POST(self):
-        if not self.allowed() or self.path not in ['/run','/reconstruct','/sensitivity']:return self.respond(403,b'{}')
+        if not self.allowed() or self.path not in ['/run','/reconstruct','/sensitivity','/forecast','/live','/orbit']:return self.respond(403,b'{}')
         try:
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<=4096 or self.headers.get_content_type()!='application/json':raise ValueError('Expected a small JSON object')
             settings=json.loads(self.rfile.read(size))
             with compute:
-                if self.path=='/sensitivity':result=encode(sensitivity(settings))
+                if self.path=='/live':result=live_window(settings)
+                elif self.path=='/orbit':result=encode(orbit(settings))
+                elif self.path=='/forecast':result=encode(learned_extension(settings))
+                elif self.path=='/sensitivity':result=encode(sensitivity(settings))
                 else:result=encode(scenario(settings) if self.path=='/run' else reconstruction(settings['noise']))
         except (ValueError,TypeError,KeyError,ArithmeticError) as e:
             return self.respond(400,encode(dict(error=str(e))))
         except Exception:
             traceback.print_exc()
             return self.respond(500,encode(dict(error='Computation failed. Check the local log.')))
-        self.respond(200,result)
+        self.respond(200,result,'application/octet-stream' if self.path=='/live' else 'application/json')
 
 def main():
     p=argparse.ArgumentParser()

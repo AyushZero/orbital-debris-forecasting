@@ -7,7 +7,8 @@ import numpy as np
 import pandas as pd
 from sgp4.propagation import gstime
 from orbital_lab.engine import MODELS,PARENTS,DAY,tracked,curve,PORTABLE,EXPORT
-from orbital_lab.fragmentation import simulate,calibration,reconstruct_demo,fleet,impact,R
+from orbital_lab.fragmentation import simulate,calibration,reconstruct_demo,fleet,impact,R,yield_law
+from orbital_lab.contacts import first_contact,collide,crossing,staged_third,MAX_EVENTS
 from orbital_lab.conjunction import screen,encounter,interpolate
 
 DEFAULT=dict(mode='tracked',parent='cosmos1408',count=64,seed=7,model='shared',day=0,
@@ -18,8 +19,11 @@ BOUNDS=dict(count=(8,96),seed=(0,999999),day=(0,180),hours=(1,24),threshold=(.01
             radius=(.01,100.),correlation=(-.95,.95),scale=(.1,10.))
 
 def settings(params):
-    if type(params)!=dict or set(params)-set(DEFAULT):raise ValueError('Unknown settings')
+    if type(params)!=dict or set(params)-set(DEFAULT)-{'geometry','auto','limit'}:raise ValueError('Unknown settings')
     c={**DEFAULT,**params}
+    if c.get('geometry','random') not in ('random','crossing','miss','cascade') or type(c.get('auto',True))!=bool:
+        raise ValueError('Invalid contact settings')
+    if type(c.get('limit',48))!=int or not 8<=c.get('limit',48)<=96:raise ValueError('Invalid sample cap')
     for k,(lo,hi) in BOUNDS.items():
         x=c[k]
         if type(x) not in (float,int) or not lo<=x<=hi:raise ValueError(f'{k} must be between {lo} and {hi}')
@@ -30,6 +34,19 @@ def settings(params):
         raise ValueError('Unknown scenario')
     if c['calibration'] not in [None,*PARENTS] or type(c['edge'])!=bool:raise ValueError('Invalid controls')
     return c
+
+def satellites(c,t):
+    y,objects=fleet(c,t)
+    if c.get('geometry','random')!='random':
+        y[:,:2]=crossing(t,50. if c['geometry']=='miss' else 0.)
+    for o in objects:
+        o.update(mass=c['mass'],radius_m=c['radius'])
+    if c.get('geometry')=='cascade':
+        # The fixture must be invariant to the time at which a user branches.
+        tt=np.arange(0,601,60.)
+        pair=crossing(tt,0.)
+        y[:,2]=staged_third(pair,tt,objects,c,t)
+    return y,objects
 
 @lru_cache(None)
 def benchmark(parent):
@@ -60,11 +77,18 @@ def branch(params):
     """Reproduce the selected state from server-owned inputs and the playback clock."""
     fields={'mode','source','target','at','kind','impactor','angle','count','seed',
             'mass','energy','density','threshold','hours'}
-    if set(params)!=fields or params['kind'] not in ('breakup','collision'):
+    if set(params)-{'yield_mode','explosion_scale','partner'}!=fields or params['kind'] not in ('breakup','collision'):
         raise ValueError('Invalid event settings')
-    src=settings(params['source'])
-    if src['mode'] not in ('fleet','tracked'):raise ValueError('Select a satellite or tracked object')
-    for key,lo,hi in [('at',0,3600*src['hours']),('impactor',.01,5000),('angle',.1,180)]:
+    scale=params.get('explosion_scale',1.)
+    if type(scale) not in (int,float) or not .1<=scale<=1 or params.get('yield_mode','fixed') not in ('fixed','model'):
+        raise ValueError('Invalid yield settings')
+    live=isinstance(params['source'],dict) and params['source'].get('mode')=='live'
+    src=params['source'] if live else settings(params['source'])
+    if src['mode'] not in ('fleet','tracked','live'):raise ValueError('Select a satellite or tracked object')
+    partner=params.get('partner')
+    if partner is not None and (not live or params['kind']!='collision' or type(partner)!=str or not partner.isdigit()):
+        raise ValueError('Invalid hypothetical partner')
+    for key,lo,hi in [('at',0,1800 if live else 3600*src['hours']),('impactor',.01,5000),('angle',.1,180)]:
         if type(params[key]) not in (int,float) or not lo<=params[key]<=hi:
             raise ValueError(f'Invalid {key}')
     c=settings({k:params[k] for k in ('count','seed','mass','energy','density','threshold','hours')})
@@ -75,7 +99,14 @@ def branch(params):
     # fractional event epoch inside the last step would change its endpoint.
     grid=np.unique(np.r_[before[:-1],at+t])
     tracked_source=src['mode']=='tracked'
-    if tracked_source:
+    if live:
+        from orbital_lab.live import seed,neighbors
+        states,chosen=seed(src,at,params['target'],partner)
+        epoch=src['epoch']
+        rotation=gstime(2440587.5+(epoch+at)/DAY)-at*7.292115e-5
+        # The launch state is a direct SGP4 evaluation, independent of display quantization.
+        parent=states[0]
+    elif tracked_source:
         p,origin,_,_=forecast(src['parent'],src['count'],src['seed'])
         epoch=origin+DAY*src['day']
         y=p.at(src['model'],epoch+grid)
@@ -83,38 +114,60 @@ def branch(params):
         rotation=gstime(2440587.5+epoch/DAY)
         endpoints=p.at(src['model'],epoch+before[-2:])
     else:
-        y,details=fleet(src,grid)
+        y,details=satellites(src,grid)
         rotation=0.
-        endpoints=fleet(src,before)[0][-2:]
-    y[np.maximum.accumulate(~np.isfinite(y).all(2),axis=0)]=np.nan
-    ids=[o['id'] for o in details]
-    if params['target'] not in ids:raise ValueError('Unknown target')
-    i=ids.index(params['target'])
-    # Use the same rounded endpoints and cubic as the browser, even between samples.
-    last=np.round(endpoints,9)
-    u=(at-before[-2])/60
-    parent=last[0,i]
-    if u and np.isfinite(last[1,i]).all():
-        parent=interpolate(parent,last[1,i],60.,u)
-    parent=parent*1000
-    if not np.isfinite(y[np.searchsorted(grid,at),i]).all() or not np.isfinite(parent).all() or np.linalg.norm(parent[:3])<R+120000:
+        endpoints=satellites(src,before)[0][-2:]
+    if not live:
+        y[np.maximum.accumulate(~np.isfinite(y).all(2),axis=0)]=np.nan
+        ids=[o['id'] for o in details]
+        if params['target'] not in ids:raise ValueError('Unknown target')
+        i=ids.index(params['target'])
+        last=np.round(endpoints,9)
+        u=(at-before[-2])/60
+        parent=last[0,i]
+        if u and np.isfinite(last[1,i]).all():
+            parent=interpolate(parent,last[1,i],60.,u)
+        parent=parent*1000
+        if not np.isfinite(y[np.searchsorted(grid,at),i]).all():raise ValueError('Target has exited')
+    if not np.isfinite(parent).all() or np.linalg.norm(parent[:3])<R+120000:
         raise ValueError('Target outside model domain at event time')
     center=parent.copy()
     collision=None
     if params['kind']=='collision':
-        center,collision=impact(parent,c['mass'],params['impactor'],params['angle'])
+        if partner:
+            # Explicit counterfactual co-location. Retain both instantaneous velocities.
+            m,n=c['mass'],params['impactor']
+            center[3:]=(m*parent[3:]+n*states[1,3:])/(m+n)
+            speed=np.linalg.norm(states[1,3:]-parent[3:])
+            if speed<1e-6:raise ValueError('No relative impact velocity')
+            collision=dict(relative_m_s=speed,available_J=.5*m*n/(m+n)*speed**2,
+                           projectile_m_s=states[1,3:].tolist(),partner=chosen[1],
+                           original_distance_km=np.linalg.norm(parent[:3]-states[1,:3])/1000)
+        else:center,collision=impact(parent,c['mass'],params['impactor'],params['angle'])
         c['mass']+=params['impactor']
         c['energy']=min(c['energy'],collision['available_J'])
-    cloud,frags,info=simulate(c,t,initial=center)
-    rest=np.delete(y[np.searchsorted(grid,at+t)],i,axis=1)
-    details.pop(i)
+    law=yield_law(params['mass'],params['impactor'],collision['relative_m_s']) if collision else yield_law(c['mass'],scale=scale)
+    if params.get('yield_mode','fixed')=='fixed':
+        law=dict(law,expected_fixed=c['count'],unconstrained=law['expected'])
+        law['expected']=c['count']
+    cloud,frags,info=simulate(c,t,initial=center,law=law)
+    for o in frags:o.update(group=0,ready=600.,density=c['density'])
     event=dict(parent_si=parent.tolist(),center_si=center.tolist(),collision=collision,
                artificial=bool(PORTABLE or not tracked_source),source_mode=src['mode'])
-    if tracked_source:event['utc']=datetime.fromtimestamp(epoch+at,timezone.utc).isoformat()
+    if live:
+        rest,details,coverage=neighbors(src,epoch+at,t,cloud,{params['target'],partner},c['threshold'])
+        event.update(catalogue=coverage,subject=chosen[0],hypothetical=True)
+    else:
+        rest=np.delete(y[np.searchsorted(grid,at+t)],i,axis=1)
+        details.pop(i)
+    if tracked_source or live:event['utc']=datetime.fromtimestamp(epoch+at,timezone.utc).isoformat()
+    auto=not tracked_source and src.get('auto',True)
     return finish(dict(params,source=src),t,np.concatenate([cloud,rest],axis=1),
                   frags+details,600.,rotation+at*7.292115e-5,
-                  dict(event=event,release=info,trends={'release':curve(cloud,t)},
-                       frame='TEME approx.' if tracked_source else 'Controlled ECI'))
+                  dict(event=event,release=info,packet=len(frags),trends={'release':curve(cloud[:,:info['law']['resolved']],t)},
+                       frame='TEME approx.' if tracked_source or live else 'Controlled ECI'),
+                  dict(c,limit=params['count'],energy=params['energy'],
+                       live_epoch=epoch+at if live else None,snapshot=src.get('snapshot')) if auto else None)
 
 def scenario(params):
     if isinstance(params,dict) and params.get('mode')=='event':return branch(params)
@@ -133,7 +186,7 @@ def scenario(params):
         extra.update(cohort=total,benchmark=benchmark(c['parent']),trends=trends,frame='TEME',
                      epoch=datetime.fromtimestamp(epoch,timezone.utc).isoformat())
     elif mode=='fleet':
-        y,details=fleet(c,t)
+        y,details=satellites(c,t)
         extra.update(frame='Controlled ECI',trends={'fleet':curve(y,t)})
     elif mode=='synthetic':
         y,details,info=simulate(c,t)
@@ -143,18 +196,43 @@ def scenario(params):
         t,y,risk=encounter(c['edge'],c['correlation'],c['radius'],c['scale'],c['seed'])
         details=[dict(id='Primary'),dict(id='Secondary')]
         extra.update(risk=risk,frame='Controlled ECI',trends={'relative':curve(y,t)})
-    return finish(c,t,y,details,skip,gstime(2440587.5+epoch/DAY) if epoch else 0.,extra)
+    return finish(c,t,y,details,skip,gstime(2440587.5+epoch/DAY) if epoch else 0.,extra,
+                  c if mode=='fleet' and c.get('auto',True) else None)
 
-def finish(c,t,y,details,skip,rotation,extra):
+def finish(c,t,y,details,skip,rotation,extra,auto=None,depth=0,elapsed=0.):
     # Once a displayed arc leaves the model domain it is never silently revived.
     bad=np.maximum.accumulate(~np.isfinite(y).all(2),axis=0)
     y=y.copy()
     y[bad]=np.nan
+    step=float(t[1]-t[0])
+    if auto:
+        hit=first_contact(y,t,details)
+        if hit and hit[0]<t[-1]-1e-6:
+            at,i,j,k,u=hit
+            nxt=collide(hit,y,t,details,auto,depth+1) if depth<MAX_EVENTS else None
+            if nxt:
+                nt,ny,no,release,meta=nxt
+                n=release['law']['resolved']
+                meta['elapsed']=elapsed+at
+                cfg=dict(mode='event',kind='collision',target=' + '.join(meta['parents']),
+                         at=elapsed+at,source={'mode':'fleet'},threshold=c['threshold'],seed=auto['seed'],
+                         count=n,density=auto['density'])
+                extra['next']=finish(cfg,nt,ny,no,600.,rotation+at*7.292115e-5,
+                    dict(event=meta,release=release,packet=n+int(any(o.get('remnant') and o.get('group')==depth+1 for o in no)),
+                         trends={'release':curve(ny[:,:n],nt)},frame=extra['frame']),
+                    dict(auto,live_epoch=auto['live_epoch']+at) if auto.get('live_epoch') else auto,depth+1,elapsed+at)
+            else:extra['halt']='Unresolved contact or event budget reached'
+            # Stop at first entry. Never show a post-contact forecast of the removed parents.
+            end=np.array([interpolate(a,b,t[k+1]-t[k],u) for a,b in zip(y[k],y[k+1])])
+            y=np.concatenate((y[:k+1],end[None]),axis=0) if u else y[:k+1]
+            t=np.r_[t[:k+1],at] if u else t[:k+1]
+            extra['trends']={'release':curve(y[:,:extra['release']['law']['resolved']],t)} if 'event' in extra else {'fleet':curve(y,t)}
+    if len(t)>1 and t[-1]-t[-2]!=step:extra['last_step']=float(t[-1]-t[-2])
     for i,obj in enumerate(details):
-        ix=np.flatnonzero(bad[:,i])
+        ix=np.flatnonzero(~np.isfinite(y[:,i,0]))
         obj['exit_s']=float(t[ix[0]]) if len(ix) else None
-    hits=screen(y,t,c['threshold'],skip,c['count'] if 'event' in extra else 0)
-    return dict(config=c,version='1.0',units='km, km/s, elapsed seconds',step=float(t[1]-t[0]),
+    hits=screen(y,t,c['threshold'],skip,extra.get('packet',0)) if len(t)>1 else []
+    return dict(config=c,version='1.1',units='km, km/s, elapsed seconds',step=step,
         duration=float(t[-1]),objects=details,states=serialize_states(y),hits=hits,
         skip=skip,rotation=rotation,**extra)
 
@@ -165,3 +243,26 @@ def reconstruction(noise):
 
 def encode(x):
     return json.dumps(x,allow_nan=False,separators=(',',':'),default=lambda v:v.item()).encode()
+
+def learned_extension(request):
+    from orbital_lab.followup import followup
+    from research.cloud_memory import event
+    from research.r6_preflight import FOLDS
+    if type(request)!=dict or set(request)!={'root','depth','id'} or type(request['depth'])!=int or not 0<=request['depth']<=MAX_EVENTS:
+        raise ValueError('Invalid follow-up request')
+    d=scenario(request['root'])
+    for _ in range(request['depth']):
+        if not d.get('next'):raise ValueError('No such generation')
+        d=d['next']
+    if not d.get('release'):raise ValueError('No release')
+    c=d['config']
+    source=c.get('source',{})
+    folds=[event(source['parent'])] if source.get('mode')=='tracked' else list(FOLDS)
+    for i,obj in enumerate(d['objects']):
+        if obj['id']==request['id'] and 'kick' in obj and i<d.get('packet',c['count']):
+            child=d.get('next')
+            while child:
+                if obj['id'] in child['event']['parents']:raise ValueError('Fragment consumed by a later contact')
+                child=child.get('next')
+            return followup(obj,d['states'][0][i],c['density'],folds)
+    raise ValueError('Select a fragment from this release')

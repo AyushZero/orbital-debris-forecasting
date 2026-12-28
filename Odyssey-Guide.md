@@ -1,6 +1,6 @@
 # Odyssey · Local simulator guide
 
-[Open Odyssey](http://127.0.0.1:8765/) when the server is running. After installation the simulator works offline.
+[Open Odyssey](http://127.0.0.1:8765/) when the server is running. The satellite lab works offline. Live Earth needs internet access for its first catalogue and subsequent refreshes.
 
 ![Odyssey displaying development trajectories](examples/orbit_lab/odyssey.png)
 
@@ -19,12 +19,14 @@ py -3.11 -m venv .venv
 
 Leave that terminal open. The first run compiles numerical routines and can take longer than subsequent launches. After setup, only the last line is needed. Use Ctrl+C to stop. For a quick check, pick **SAT-002**, click **Breakup**, then **Restore parent** and **Collision**. The inset should show fragments spreading in both runs.
 
+To check **Live Earth**, open it while connected to the internet. Search for `25544`, pause the clock and trigger **Breakup**. Restore the parent, choose another satellite under **Hypothetical impactor**, then click **Collision**. The first launch fetches public elements from CelesTrak. No Space-Track account, private archives, Node.js or training run is needed. If the feed is unavailable, the satellite lab still works. Requests are rate limited, so allow two hours after a failed fetch before retrying.
+
 On other platforms, or to verify the research comparison and simulator tests, run the following from the repository root in an activated Python 3.11 environment.
 
 ```sh
 python -m pip install -r requirements-research.txt
 python -m research.replay_attribution
-python -m pytest -q tests/test_orbital_lab.py
+python -m pytest -q tests/test_orbital_lab.py tests/test_odyssey_contacts.py tests/test_live_earth.py
 python -m orbital_lab.server
 ```
 
@@ -57,13 +59,41 @@ The dotted globe uses Natural Earth 110m land outlines from the supplied Odyssey
 
 The displayed inclination, eccentricity and period are instantaneous two-body estimates derived from the interpolated state. The gravity readout is the central term. Exited counts objects outside model validity at the current time. Pairs counts screened approaches over the entire displayed window.
 
+## Live Earth
+
+The seeded fleet plays at 10× and loops its finite scenario. **Live Earth** starts at UTC and rolls through 30-minute SGP4 windows. Use 10× or 60× for more visible motion. Pause, scrub or change speed to explore simulated time. **Now** returns to UTC. **Trails** controls the faint context orbits and the brighter selected path.
+
+Click a visible satellite or search by name or NORAD ID. The menu shows the first 150 matches plus the selection. Search covers all eligible active records. Positions are TEME estimates from [CelesTrak GP elements](https://celestrak.org/NORAD/documentation/gp-data-formats.php). Check the selected element age as well as the download time. The India filter uses the SATCAT owner field when available. The local cache in `results/odyssey-live` limits GP requests to once per two hours and rejects snapshots older than six days for new windows. Coverage excludes protected launches and unsupported records.
+
+**Breakup** starts a hypothetical cloud at the selected time. For **Collision**, choose a synthetic projectile or a satellite from the nearby list. The list refreshes when opened with a pointer. The forced scenario moves the partner to the target while preserving its estimated velocity. Check the displayed separation and set the assumed impactor and target masses. Restore the parent to return to the pre-event view.
+
+The server evaluates SGP4 at the event time and propagates the sampled debris with J2 and drag. Treat high-altitude releases as illustrative. The initial cloud is screened against the remaining eligible population. Up to 48 neighbors, prioritizing close approaches, continue on SGP4 in playback. **Surrounding satellites** controls assumed mass, radius and automatic resolution for the scenario. Existing overlaps and pairs of catalogue satellites cannot trigger a new catalogue impact on their own. Later clouds interact only within the retained simulation. These experiments provide no operational warning or calibrated probability.
+
+## Automatic contact and subsequent clouds
+
+In **Satellites**, choose **Play two-stage collision test** under Scenarios. The first two simulated satellites are aimed at a crossing near 120 seconds. A third satellite is deliberately aimed at one of the first cloud's sampled fragments about 300 seconds later. The geometry is constructed backwards and propagated forwards. Both contacts must pass the same numerical contact check as any other pair. To test a miss, select **50 m near miss** with the default 0.5 m radius per body. It appears in Passes with a sufficiently wide screen and produces no new cloud.
+
+**Auto-resolve** is on by default for the controlled fleet. Set mass, hard-body radius, sample cap and ejection energy under **Automatic contact assumptions**. The fleet uses an effective drag area-to-mass ratio of 0.01 m²/kg independently of the assumed contact radius. The screen distance controls alerts. Only the sum of modeled radii determines physical contact. Choose **Screen only** to disable automatic resolution. The tracked catalogue and probability demonstration have no automatic destruction because the individual physical inputs are unavailable.
+
+Odyssey searches the swept cubic Hermite segments using a Bézier bounding box, stationary distances and a bracketed first-entry time. The two parents are removed, the next sampled packet is released at the center of mass and the remaining numerical trajectories continue. Child radii use an equal-area disk approximation. Members of the same packet are excluded from mutual contact for 600 seconds after birth. They can hit other objects during that interval. The resulting timeline contains up to four automatic impacts and 256 active bodies. An unresolved contact at the limit halts the segment. Contacts involving omitted debris, unmodeled earlier exits, or siblings during that exclusion can be missed. This is a finite simulated scenario with idealized hard bodies.
+
+Playback automatically enters the next segment at contact and resets its local clock. **Jump to contact** skips ahead. **Restore initial scene** returns to the original fleet. The root JSON contains nested `next` segments. Each segment has its own body indices, local seconds and optional shorter `last_step`. Replay using the root config. A child config only describes that segment.
+
 ## Trigger an event
 
-Odyssey opens on **Satellites**, a seeded fleet of simulated intact objects at initial altitudes of 350–900 km with assumed area-to-mass ratio 0.01 m²/kg. Select any visible point or choose its ID. Set target mass and fragment count. **Breakup** releases the packet at the current position and velocity. **Collision** adds a simulated equal-speed impactor at that position. Its velocity rotates from the target velocity toward the orbit normal through the specified angle. No observed collision is implied. In **Tracked cloud**, these actions model a hypothetical secondary event on an existing debris object. The entered mass is an assumption.
+Select a visible body or its ID and set the assumed target mass. **Breakup** models an explosion. **Collision** injects an equal-speed projectile at the specified velocity angle toward the orbit normal. The tracked predictor supplies the starting state in Tracked cloud. The manual event represents a hypothetical disruption. The Breakup lab remains a separate fixed-count experiment.
 
-The server computes the chosen window when you trigger the event. Playback starts automatically from event time zero at 60× by default. Choose 1× for wall-clock speed. The inset tracks the selected fragment with an adaptive width in km. The outermost points can fall beyond its edges. Use **Focus** to enlarge relative motion, **Replay event** to rewind, or **Restore parent** to return to the original clock and selection. Each event creates one reversible branch. Export before restoring to keep a copy.
+The default yield estimate differences the cumulative laws at 0.11 m and 2 m. The explosion model uses a length exponent of −1.6 and user-specified scale S. The impact model uses −1.71 with catastrophic and partial regimes separated at 40 J/g of target mass. Partial impacts use projectile mass times squared relative speed in km/s as the empirical effective mass. See [NASA Orbital Debris Quarterly News 15(4), p. 5](https://orbitaldebris.jsc.nasa.gov/newsletter/pdfs/odqnv15i4.pdf#page=5) and [NASA collision model overview](https://ntrs.nasa.gov/api/citations/20120003286/downloads/20120003286.pdf#page=31). The log-speed distributions have distinct slopes and offsets for explosions and impacts, as summarized in [equations 2.55–2.57](https://kth.diva-portal.org/smash/get/diva2%3A1807713/FULLTEXT01.pdf#page=38).
 
-The tracked model supplies the initial state from the displayed Hermite segment. Fresh fragments lack a tracking history, so their propagation uses Cartesian J2 and rotating drag in an approximately inertial frame with a fixed MSIS profile. Other objects continue on their original models. The density control affects new fragments. The event uses the constrained collision prior as a dispersion scenario for both buttons. Collision conserves total momentum including co-moving unresolved mass. The energy available for relative kicks is limited by both the user cap and the center-of-mass kinetic energy available from impact. Equal caps can give identical kicks with different cloud center velocities. Fragment yield and collision occurrence are prescribed. The first ten minutes are excluded only for pairs born together. The evolution plot measures the new packet, while the pass list covers the entire displayed scene.
+The empirical estimate is rounded and capped for display. Under **Release & screening settings**, the fixed-sample option replaces that count rule. Mass rejection can further reduce the sample. The modeled packet has zero net relative momentum, with unresolved mass moving at the center velocity. Partial impacts retain a bulk remnant. A sample of zero resolved fragments can leave only the remnant. The ejection budget cannot exceed the available relative kinetic energy for an impact. These constraints and the cap change the sampled distribution. This implementation does not reconstruct a true fragment inventory.
+
+The server computes the window on demand. Playback starts at 60× by default. Choose 1× for wall-clock speed. The inset follows relative displacement with an adaptive scale. **Focus** enlarges it. **Replay event** rewinds and **Restore parent** returns to the source. Export before restoring.
+
+## Learned follow-up
+
+Choose a new fragment and select **Neural forecast · days 8–9**. The isolated extension generates eight trailing six-hour arcs ending on days 1–8 using the fragment's J2 and drag model. Each arc provides 25 simulated positions. A numerical WGS72 fit estimates mean elements and B* from each past arc. Fits with RMS above 2 km, bound hits, inadequate history and failed trajectories are rejected. This is a software quality guard, not an empirical tracking accuracy threshold. A fragment consumed by a scheduled later contact cannot be extended.
+
+The model uses only those eight fits. Tracked sources retain their event-excluded fold. Controlled sources average parameters across the three development folds. The panel flags inputs clipped at four training standard deviations. **Play forecast on globe** compares one-minute paths over day nine. Use the ID selector for the shared Neural ODE, matched regression, fitted physics, SGP4 or the numerical reference. **Return to cloud** restores the original clock. Synthetic fits and a common numerical reference support software and sensitivity checks only. The day-nine experiment never drives physical contact decisions.
 
 ## Other workflows
 
@@ -84,7 +114,7 @@ Invoke-RestMethod -Uri 'http://127.0.0.1:8765/run' -Method Post -ContentType 'ap
 
 - The three learned or fitted rate models and WGS72 SGP4 start from the same last available general perturbations record. Each learned model excludes the event shown, grouping both 2009 parents together. The Models tab compares saved full matched development panels. The interactive sample is seeded independently. The neural predictor requires history and does not consume a fictitious tracking record at breakup. R6.1 and other validation populations are absent.
 - The tracked globe uses TEME with approximate sidereal rotation. The controlled cases use an inertial frame with an illustrative Earth orientation. Playback, marker size, trails and lighting are visual aids. Close-approach distances use the numerical state vectors.
-- The synthetic packet samples 0.11–2 m characteristic lengths, effective area-to-mass ratios and conditional speeds. It rejects overweight draws, leaves unresolved mass co-moving with the parent, subtracts the mass-weighted mean kick and limits relative kinetic energy. User inputs specify the count and available ejection energy. These constraints change the prior. The generator does not infer impact energy, fragment yield, residual body motion or a real breakup epoch.
+- The synthetic packet samples 0.11–2 m characteristic lengths, effective area-to-mass ratios and conditional speeds. It rejects overweight draws, leaves unresolved mass co-moving with the parent, subtracts the mass-weighted mean kick and limits relative kinetic energy. The fixed-count lab accepts a prescribed budget. Event modes additionally estimate the yield within the resolved size range. No mode infers a historical breakup epoch.
 - First archived mean axes are converted into equivalent tangential-speed offsets by a first-order circular-orbit approximation. A fixed ID split separates fitting and checking the interquartile range. Variable observation delay, survival and tracking selection confound this observable. The energy constraint overrides a requested dispersion. The simulator propagates a synthetic 53° circular release using RK4, J2 and rotating drag with Cd 2.2. A single orbit-averaged MSIS profile from 15 December 2021 is scaled by the user. Density is clamped above 1,100 km. Integration stops below 120 km. The first 600 seconds are excluded from pair screening because of common origin.
 - The reconstruction fixture uses a known parent, a 0–300 s time bracket, five in-domain fragments, six hours of synthetic positions, and an exponential atmosphere. Its Cartesian generator and equinoctial inverse share force assumptions. The 24 h position check is a model-consistency test.
 - All-pairs screening uses the chord with a conservative bound for the cubic Hermite segment, then checks stationary points of squared separation and segment ends. This bounds interpolation within the sampled model, not the unknown physical trajectory. A finite display window can miss other encounters. The controlled probability solver uses a 12-dimensional joint initial covariance, variational propagation, encounter-plane integration and short-window two-body sampling. Never use these demonstrations to make manoeuvre decisions.
@@ -99,8 +129,9 @@ $env:OMP_NUM_THREADS='1'
 $env:OPENBLAS_NUM_THREADS='1'
 python -m pytest -q tests
 python -m orbital_lab.validate --out results/integration-replay-01
-$env:NODE_PATH='Z:\Major\results\integration-v1\browser\node_modules'
+$env:NODE_PATH=(Resolve-Path results/integration-v1/browser/node_modules).Path
 node orbital_lab/browser_test.cjs 8765
+node orbital_lab/live_browser_test.cjs 8765
 ```
 
 [Validation outputs](examples/orbit_lab/) · [Odyssey preview](examples/orbit_lab/odyssey.png) · [Source](orbital_lab/)

@@ -82,21 +82,29 @@ function globe(size,angle){
  c.putImageData(d,0,0)
 }
 export function state(data,t,i){
- const f=clamp(t/data.step,0,data.states.length-1),k=Math.floor(f),u=f-k
- const a=data.states[k][i],b=data.states[k+1]?.[i]
+ const last=data.live?data.duration/data.step:data.states.length-1
+ const f=clamp(t/data.step,0,last),k=Math.floor(f)
+ const dt=k===last-1&&data.last_step?data.last_step:data.step
+ const u=clamp((t-k*data.step)/dt,0,1)
+ const base=data.live?(k*data.objects.length+i)*6:0
+ const end=data.live?base+data.objects.length*6:0
+ const a=data.live?data.buffer.subarray(base,base+6):data.states[k][i]
+ const b=data.live?(k===last?null:data.buffer.subarray(end,end+6)):data.states[k+1]?.[i]
+ if(data.live&&(!Number.isFinite(a[0])||(u&&b&&!Number.isFinite(b[0]))))return null
  if(!a||!b||!u)return a
  const s=[]
  for(let j=0;j<3;j++){
-  const d=b[j]-a[j],v=a[j+3]*data.step,w=b[j+3]*data.step
+  const d=b[j]-a[j],v=a[j+3]*dt,w=b[j+3]*dt
   const c=3*d-2*v-w,e=v+w-2*d
   s[j]=a[j]+u*(v+u*(c+e*u))
-  s[j+3]=(v+u*(2*c+3*e*u))/data.step
+  s[j+3]=(v+u*(2*c+3*e*u))/dt
  }
  return s
 }
 export function orient(d,i,t){
  const v=state(d,t,i)
  if(!v)return
+ if(d.live||d.event?.hypothetical)zoom=Math.min(zoom,1.5*R/Math.hypot(v[0],v[1],v[2]))
  yaw=Math.atan2(v[1],v[0])-.48
  pitch=Math.asin(clamp(v[2]/Math.hypot(...v.slice(0,3)),-1,1))-.18
  pitch=clamp(pitch,-1.5,1.5);dirty=true
@@ -120,14 +128,14 @@ export function render(data,t,selected,hit){
  if(!data)return
  const cx=W/2,cy=H*.49,r=Math.min(W*.39,H*.345)*zoom
  const cp=Math.cos(pitch),sp=Math.sin(pitch),co=Math.cos(yaw),so=Math.sin(yaw)
- const points=data.objects.map((_,i)=>state(data,t,i))
+ const points=data.objects.map((_,i)=>data.live&&!data.visible.has(i)?null:state(data,t,i))
  const near=focus&&points[selected]
  const center=near?points[selected]:[0,0,0]
  let scale=r/R
  if(near){
   let extent=hit&&points[hit.i]&&points[hit.j]?Math.hypot(...points[hit.i].slice(0,3).map((x,k)=>x-points[hit.j][k])):200
-  if(data.event&&!hit&&selected<data.config.count){
-   const ranges=points.slice(0,data.config.count).filter(Boolean).map(p=>Math.hypot(p[0]-center[0],p[1]-center[1],p[2]-center[2])).sort((a,b)=>a-b)
+  if(data.event&&!hit&&selected<data.release.law.resolved){
+   const ranges=points.slice(0,data.release.law.resolved).filter(Boolean).map(p=>Math.hypot(p[0]-center[0],p[1]-center[1],p[2]-center[2])).sort((a,b)=>a-b)
    extent=Math.max(25,ranges[Math.floor(.9*ranges.length)])
   }
   scale=Math.min(W,H)*.29*zoom/Math.max(.002,extent)
@@ -164,7 +172,7 @@ export function render(data,t,selected,hit){
    const at=t-Math.min(t,300)*(12-k)/12
    past.push([at,state(data,at,originIndex)])
   }
-  for(let i=0;i<data.config.count;i++){
+  for(let i=0;i<data.release.law.resolved;i++){
    if(!points[i])continue
    const [x,y]=offset(points[i],points[originIndex])
    if(trails){
@@ -178,42 +186,64 @@ export function render(data,t,selected,hit){
    if(!near){ctx.fillStyle=color(i);ctx.fillRect(x-1.5,y-1.5,3,3)}
   }
  }
- if(near&&data.event&&!hit&&selected<data.config.count)plume(selected,cx,cy,scale)
+ if(near&&data.event&&!hit&&selected<data.release.law.resolved)plume(selected,cx,cy,scale)
  // Trail geometry is sampled directly from each propagated arc, with Earth occultation.
- if(trails&&!near){
+ if(trails&&!near&&data.live){
+  for(const [id,line] of Object.entries(data.traces)){
+   const i=data.ids.get(id)
+   if(!data.visible.has(i)||(!data.faint.has(id)&&i!==selected))continue
+   const hot=i===selected
+   ctx.beginPath();let move=true
+   for(const p of line){
+    const xy=project(p)
+    if(!xy){move=true;continue}
+    if(move)ctx.moveTo(xy[0],xy[1]);else ctx.lineTo(xy[0],xy[1])
+    move=false
+   }
+   ctx.lineWidth=hot?1.4:.85;ctx.strokeStyle=hot?'#7fe3ffe6':'#b6e5ff40';ctx.stroke()
+  }
+ }
+ if(trails&&!near&&!data.live){
   for(let i=0;i<points.length;i++){
    if(!points[i])continue
    const hot=i===selected||alert.has(i)
-   const span=hot?9600:4800
+   if(!hot&&!data.event&&i%Math.ceil(points.length/12))continue
+   const span=hot?9600:7200
    ctx.beginPath();let move=true
-   const lo=Math.max(0,Math.floor((t-span*.6)/data.step)),hi=data.event&&i<data.config.count?Math.floor(t/data.step):Math.min(data.states.length-1,Math.ceil((t+span*.4)/data.step))
+   const lo=Math.max(0,Math.floor((t-span*.6)/data.step)),hi=data.event&&i<data.release.law.resolved?Math.floor(t/data.step):Math.min(data.states.length-1,Math.ceil((t+span*.4)/data.step))
    for(let k=lo;k<=hi;k++){
     const pos=data.states[k][i],xy=pos&&project(pos)
     if(!xy){move=true;continue}
     if(move)ctx.moveTo(xy[0],xy[1]);else ctx.lineTo(xy[0],xy[1]);move=false
    }
-   ctx.strokeStyle=color(i);ctx.globalAlpha=hot?.94:Math.min(.12,3/points.length)
+   ctx.strokeStyle=color(i);ctx.globalAlpha=hot?.94:data.event?Math.min(.12,3/points.length):.16
    ctx.lineWidth=hot?1.6:.8;ctx.stroke();ctx.globalAlpha=1
   }
  }
  marks=[]
  points.forEach((p,i)=>{const xy=p&&project(p);if(xy&&xy[0]>-10&&xy[0]<W+10&&xy[1]>-10&&xy[1]<H+10)marks.push([...xy,i])})
- marks.sort((a,b)=>a[2]-b[2])
+ if(!data.live)marks.sort((a,b)=>a[2]-b[2])
  if(hit&&points[hit.i]&&points[hit.j]){
   const a=project(points[hit.i]),b=project(points[hit.j])
   if(a&&b){ctx.setLineDash([4,5]);ctx.lineWidth=1.2;ctx.strokeStyle='#ffbd63';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();ctx.setLineDash([])}
  }
+ if(data.live){
+  ctx.fillStyle=marks.length>1200?'#c5dceba0':'#eef9ff'
+  const size=marks.length>1200?1.25:2.5
+  for(const p of marks)ctx.fillRect(p[0]-size/2,p[1]-size/2,size,size)
+ }
  for(const [x,y,z,i] of marks){
+  if(data.live&&i!==selected)continue
   const hot=i===selected||alert.has(i)
   ctx.fillStyle=color(i);ctx.shadowColor=color(i);ctx.shadowBlur=hot?10:2;ctx.beginPath();ctx.arc(x,y,hot?3.5:1.8,0,TAU);ctx.fill();ctx.shadowBlur=0
   if(hot){ctx.strokeStyle=color(i);ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.stroke()}
  }
  const mark=marks.find(m=>m[3]===selected)
  const other=hit&&marks.find(m=>m[3]!==selected&&alert.has(m[3]))
- if(mark)label(mark[0],mark[1],data.objects[selected].id,color(selected),W,H,other&&other[0]>mark[0])
+ if(mark)label(mark[0],mark[1],data.objects[selected].name?.slice(0,22)||data.objects[selected].id,color(selected),W,H,other&&other[0]>mark[0])
  else{ctx.font='11px Consolas,monospace';ctx.fillStyle='#a9bed6';ctx.fillText(points[selected]?'Selected object behind Earth':'Selected object outside model domain',20,H-115)}
  if(data.event&&!near){
-  const cloud=points.slice(0,data.config.count)
+  const cloud=points.slice(0,data.release.law.resolved)
   const ref=selected<cloud.length&&points[selected]?selected:cloud.findIndex(Boolean)
   if(ref<0)return
   const size=Math.min(268,W*.34,H*.32),x=W-size-15,y=H-size-112
@@ -257,12 +287,12 @@ canvas.onpointerup=e=>{
  if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5){
   const box=canvas.getBoundingClientRect()
   const closest=marks.map(([x,y,z,i])=>[Math.hypot(x-e.clientX+box.left,y-e.clientY+box.top),i]).sort((a,b)=>a[0]-b[0])[0]
-  if(closest&&closest[0]<15){const p=document.querySelector('#pick');p.value=closest[1];p.dispatchEvent(new Event('change'))}
+  if(closest&&closest[0]<15){const p=document.querySelector('#pick');if(!p.querySelector('option[value="'+closest[1]+'"]'))p.add(new Option('',closest[1]));p.value=closest[1];p.dispatchEvent(new Event('change'))}
  }
  drag=null
 }
 canvas.onpointercancel=e=>{drag=null;fingers.delete(e.pointerId)}
-function adjust(s){zoom=clamp(zoom*s,.5,5);update()}
+function adjust(s){zoom=clamp(zoom*s,.04,5);update()}
 canvas.onwheel=e=>{e.preventDefault();adjust(Math.exp(-e.deltaY*.001)) }
 document.querySelector('#in').onclick=()=>adjust(1.2)
 document.querySelector('#out').onclick=()=>adjust(1/1.2)
