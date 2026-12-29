@@ -12,8 +12,9 @@ from research.cloud_panel import save_csv
 OUT = Path("results/cloud-alt-v1")
 
 
-def observations():
-    for file in sorted(RAW.glob("Density_graceA*.gz")):
+def observations(root=RAW, higher=None):
+    higher = root/"higher" if higher is None else higher
+    for file in sorted(root.glob("Density_graceA*.gz")):
         year = int(file.name.split("_")[3])
         with tarfile.open(file) as t:
             for item in t:
@@ -26,9 +27,9 @@ def observations():
                 if len(a)<80:
                     continue
                 a = a[(a[:,16]>0)&(a[:,17]==0)&(a[:,15]>0)&(a[:,15]<a[:,11])]
-                sec = a[:,2]-(14 if year<2009 else 15)
+                sec = a[:,2]-(14 if year<2009 else 15+int(day>=int(np.datetime64('2012-07-01').astype(int))))
                 yield "GRACE-A",day,sec,a[:,5],a[:,4],a[:,6],a[:,11]
-    for file in sorted((RAW/"higher").glob("SW_OPER_DNSB*.ZIP")):
+    for file in sorted(higher.glob("SW_OPER_DNSB*.ZIP")):
         with TemporaryDirectory() as tmp, ZipFile(file) as z:
             p = Path(tmp)/"data.cdf"
             p.write_bytes(z.read(next(k for k in z.namelist() if k.endswith(".cdf"))))
