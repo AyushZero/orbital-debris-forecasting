@@ -1,3 +1,4 @@
+import {timeline,syncLog} from './timeline.js'
 import {state,render,orient,reset} from './globe.js'
 import {review} from './assessment.js'
 import {showExposure,planeFor,exportStudy} from './exposure.js'
@@ -70,7 +71,7 @@ function showLive(d,at,speed='1×',target='25544',move=true){
  $('earthMode').classList.add('on');$('fleetMode').classList.remove('on')
  $('now').hidden=false
  $('contact').innerHTML=''
- $('time').max=d.duration;$('marks').innerHTML='';$('tend').textContent=''
+ $('time').max=d.duration;timeline(d,d,0);$('tend').textContent=''
  $('frame').textContent='TEME / ESTIMATED · NOT TELEMETRY'
  $('legend').innerHTML='<span><i></i>Selected</span><span>GP · SGP4</span>'
  $('speed').value=speed
@@ -501,7 +502,11 @@ function display(next,restore=null){
   $('time').max=data.duration;$('tend').textContent=clock(data.duration)
   $('pick').value=pick
   $('speed').value=restore?.speed??(mode==='encounter'||(data.event&&prior?.speed==='1×')?'1×':mode==='fleet'&&!data.next?'10×':'60×')
-  $('marks').innerHTML=data.hits.slice(0,30).map(x=>'<span style="left:'+100*x.t/data.duration+'%"></span>').join('')
+  timeline(data,root,depth,a=>{
+   if(busy)return
+   play(false);pick=a.i;$('pick').value=pick;hit=a;t=a.t
+   orient(data,pick,t);panel('Passes');draw()
+  })
   if(data.forecast){
    const compare=data.forecast.comparison
    $('continuation').querySelector('h2').textContent=compare?'Engine comparison':'Day 9 · synthetic tracking'
@@ -538,6 +543,7 @@ function draw(){
   $('targetMass').dataset.selected=o.id
   $('targetMass').value=o.mass
  }
+ syncLog(t)
  $('time').value=t;fill($('time'));$('clock').textContent=clock(t)
  $('duration').textContent=d.epoch?new Date(Date.parse(d.epoch)+1000*t).toISOString().slice(0,19).replace('T',' ')+' UTC':'T + '+fmt(t,2)+' s'
  const active=d.live?d.visible.size:d.objects.filter((_,i)=>state(d,t,i)).length

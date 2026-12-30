@@ -11,7 +11,11 @@
 <div id="viewbar"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="home" aria-label="Reset camera">⟳</button></div>
 <div id="status" role="status"></div>
 <div class="foot">
-<div class="scrub"><input id="time" type="range" min="0" max="100" value="0" step=".01" aria-label="Simulation time"><div id="marks"></div></div>
+<div id="journal">
+<ol id="eventLog" aria-label="Simulation events, newest first" hidden></ol>
+<button id="logToggle" aria-expanded="false" aria-controls="eventLog">Event log <span id="logCount"></span></button>
+<span id="logLatest"></span></div>
+<div class="scrub"><div id="passTip" role="tooltip" hidden></div><input id="time" type="range" min="0" max="100" value="0" step=".01" aria-label="Simulation time"><div id="marks"></div></div>
 <div class="playrow"><button id="rewind" aria-label="Start of window" title="Start of window"><svg viewBox="0 0 20 20"><path d="M3 4h2v12H3zM16 4 6 10l10 6z"/></svg></button><button id="play" aria-label="Play"><svg viewBox="0 0 20 20"><path class="go" d="M5 3L17 10 5 17Z"/><path class="stop" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button><button id="now" hidden>Now</button>
 <select id="speed" aria-label="Playback speed"><option>1×</option><option>10×</option><option selected>60×</option><option>300×</option><option>900×</option></select><span id="tend"></span>
 <div class="switches"><button id="texture">Map</button><button id="trails" class="on">Trails</button><button id="focus">Focus</button></div></div>

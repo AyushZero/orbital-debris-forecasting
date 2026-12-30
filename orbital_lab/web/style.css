@@ -23,9 +23,9 @@ h1,#clock{font-size:13px;font-weight:600;letter-spacing:.18em;color:var(--ink)}
 #status:not(:empty){position:absolute;inset:45% 8% auto;text-align:center;padding:14px;background:#000e;color:var(--accent);border:1px solid var(--line)}
 .foot{bottom:12px;background:linear-gradient(transparent,#000b)}
 .switches{margin-left:auto}
-.scrub{position:relative;height:22px}
-#marks{position:absolute;inset:4px 7px;pointer-events:none}
-#marks span{position:absolute;width:2px;height:100%;background:var(--alert)}
+.scrub{position:relative;height:32px;padding-top:12px}
+#marks{position:absolute;inset:0 7px auto;height:14px;pointer-events:none}
+
 .playrow button,.playrow select{padding:4px 8px}
 #play,#rewind{width:35px}
 .bottom{margin-top:10px}
@@ -185,3 +185,24 @@ dialog.reviewDialog{width:min(650px,94vw)}
 #stateForm input[type=text]{padding:6px;background:#020608;color:var(--ink);border:1px solid var(--line)}
 #stateForm summary{cursor:pointer;color:var(--accent);margin:8px 0}
 @media(max-width:520px){#totals{grid-template-columns:1fr 1fr}}
+
+/* Separate marker targets from the range so dragging never seeks a pass. */
+#marks button{position:absolute;pointer-events:auto;transform:translateX(-50%);width:14px;height:14px;min-width:0;background:none;border:none;padding:0}
+#marks button:before{content:"";display:block;margin:auto;width:3px;height:10px;background:var(--alert);border-radius:1px}
+#marks .cluster:before{box-shadow:4px 0 var(--alert)}
+#marks button:is(:hover,:focus-visible):before{background:white;box-shadow:0 0 8px var(--alert)}
+#passTip,#eventLog{position:absolute;border:1px solid #304049;background:#060d11f7;box-shadow:0 6px 22px #0009;color:var(--ink);font-size:11px;letter-spacing:normal}
+#passTip{bottom:calc(100% + 35px);z-index:5;display:grid;gap:3px;padding:11px 13px;width:max-content;max-width:100%;overflow-wrap:anywhere;border-top:2px solid var(--alert);pointer-events:none}
+#passTip strong{color:var(--alert);text-transform:uppercase;letter-spacing:.09em;font-size:10px}
+#passTip small{color:var(--dim)}
+#journal{display:flex;align-items:center;position:relative;gap:10px;margin-bottom:4px}
+#logToggle{display:flex;align-items:center;gap:7px;white-space:nowrap;color:var(--accent);background:#081419e8;padding:5px 8px;font-size:10px}
+#logToggle:after{content:"▴"}
+#logToggle[aria-expanded=true]:after{content:"▾"}
+#logCount{color:var(--ink)}
+#logLatest{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#aec2cc;text-shadow:0 1px 3px black}
+#eventLog{bottom:100%;left:0;z-index:3;width:min(560px,100%);max-height:min(28vh,220px);margin:0 0 5px;overflow:auto;overscroll-behavior:contain;padding:0 12px;list-style:none}
+#eventLog li{display:flex;gap:10px;overflow-wrap:anywhere;padding:8px 0;border-bottom:1px solid var(--line)}
+#eventLog time{flex:none;color:var(--accent)}
+#eventLog .pass time,#eventLog .contact{color:var(--alert)}
+#eventLog .entry{color:#ffda98}

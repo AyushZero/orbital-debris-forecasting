@@ -146,6 +146,10 @@ if ($server.CommandLine -match ' -m orbital_lab\.server --no-browser --port 8765
 
 ## Console
 
+Hover over an orange timeline tick or focus it with Tab to see the two objects, segment time, separation, relative speed and UTC when available. Select the tick to pause and inspect the pair. Double ticks group nearby passes. Select repeatedly to cycle through the group. The timeline marks up to 30 passes per segment. Use Passes for the longer list. A close approach alone does not establish contact.
+
+**Event log** above the timeline shows the latest activity. Expand it to see the most recent 200 events up to the playhead, newest first. Times accumulate from the start of the run across collision generations. Scrubbing back hides later events. A trajectory becoming unavailable does not establish atmospheric entry.
+
 The dotted globe uses Natural Earth 110m land outlines from the supplied Odyssey.html. Drag or pinch to navigate. Map toggles the photographic globe. Follow keeps the selected trajectory in view. Focus switches to a relative view with a distance scale. The console scrolls independently on desktop and moves beneath the globe on narrow screens. Scroll to Analysis for model comparisons and close approaches.
 
 The displayed inclination, eccentricity and period are instantaneous two-body estimates derived from the interpolated state. The gravity readout is the central term. Exited counts objects outside model validity at the current time. Pairs counts screened approaches over the entire displayed window.
