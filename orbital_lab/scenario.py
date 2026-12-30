@@ -32,7 +32,10 @@ def settings(params):
             c[k]=int(x)
     if c['mode'] not in ('fleet','tracked','synthetic','encounter') or c['parent'] not in PARENTS or c['model'] not in MODELS:
         raise ValueError('Unknown scenario')
-    if c['calibration'] not in [None,*PARENTS] or type(c['edge'])!=bool:raise ValueError('Invalid controls')
+    choices=[None,*PARENTS]
+    if c['mode']=='synthetic':
+        choices.extend('transfer:'+g for g in ('cosmos1408','both2009','fengyun'))
+    if c['calibration'] not in choices or type(c['edge'])!=bool:raise ValueError('Invalid controls')
     return c
 
 def satellites(c,t):

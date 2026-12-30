@@ -1,4 +1,5 @@
 import {state,render,orient,reset} from './globe.js'
+import {showExposure,planeFor,exportStudy} from './exposure.js'
 import {windowAt,choices,partners,traces,separation} from './live.js'
 const $=id=>document.getElementById(id)
 const intro=$('intro')
@@ -166,7 +167,8 @@ function controls(){
   form.innerHTML=select('parent','Development population',parents)+select('model','Propagator',models)+count+
   num('day','Start day after issue',0,0,180)+window
  }else if(mode==='synthetic'){
-  form.innerHTML=select('calibration','Dispersion target',{none:'Collision prior',...parents})+count+
+  form.innerHTML=select('calibration','Dispersion target',{none:'Collision prior',...parents,
+   'transfer:cosmos1408':'Transfer · omit Cosmos-1408','transfer:fengyun':'Transfer · omit Fengyun','transfer:both2009':'Transfer · omit 2009 pair'})+count+
   pair(num('altitude','Altitude · km',450,300,900),num('mass','Mass · kg',1000,50,50000))+
   num('energy','Ejection energy limit · J',30000,1,10000000)+num('density','Density multiplier',1,.1,10,'any')+window
  }else{
@@ -194,7 +196,7 @@ function controls(){
  $('caveat').innerHTML={
   fleet:'Simulated satellites · A/m 0.01 m²/kg. The two-stage test aims a third satellite at a fragment. Only overlapping hard bodies trigger impacts. Up to four contacts per run.',
   tracked:'Synchronized day-120 histories. Random sample without replacement. Positions are catalogue forecasts. No calibrated collision probabilities.',
-  synthetic:'Co-located release · 53° inclination. J2 and rotating drag with a fixed MSIS profile. The count and energy are scenario inputs. Screening starts at +10 min.',
+  synthetic:'Co-located release · 53° inclination. J2 and rotating drag with a fixed MSIS profile. Screening starts at +10 min. Transfer applies a speed factor derived from the other two events. Parent names alone select legacy spread fits.',
   encounter:'Two simulated objects. Joint covariance and radius are assumptions. Each run draws 32,768 trajectories. No operational collision warnings.'
  }[mode]
 }
@@ -320,7 +322,7 @@ function display(next,restore=null){
    $('legend').textContent='Cyan · selected model   /   White · comparisons'
    tab='';follow(true);draw();play(true);return
   }
-  const tabs=mode==='tracked'?['Evolution','Passes','Models']:data.release?['Evolution','Passes','Release']:mode==='fleet'?['Evolution','Passes']:['Risk','Passes','Inputs']
+  const tabs=mode==='tracked'?['Evolution','Exposure','Passes','Models']:data.release?['Evolution','Passes','Release']:mode==='fleet'?['Evolution','Passes']:['Risk','Passes','Inputs']
   $('tabs').innerHTML=tabs.map(s=>'<button>'+s+'</button>').join('')
   $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>panel(b.textContent))
   panel(restore?.tab||tabs[0]);draw();message('')
@@ -392,7 +394,7 @@ function draw(){
  }
  $('learned').hidden=o.kick==null||pick>=(d.packet??c.count)
  if(following)orient(data,pick,t)
- render(data,t,pick,hit)
+ render(data,t,pick,hit,tab==='Exposure'?planeFor(data):null)
  if(tab==='Evolution')plot()
 }
 function plot(){
@@ -427,11 +429,26 @@ function plot(){
  const now=Math.min(max,t+(data.epoch?data.config.day*86400:0))
  c.strokeStyle='#eff6ff99';c.lineWidth=1;c.beginPath();c.moveTo(px(now),5);c.lineTo(px(now),h-20);c.stroke()
 }
+async function viewHorizon(source,day,model,remember){
+ if(busy||data!==source||mode!=='tracked')return
+ const c=source.config
+ saved.tracked={parent:c.parent,count:c.count,seed:c.seed,hours:c.hours,threshold:c.threshold,model,day}
+ controls()
+ await run()
+ if(data===source)return
+ remember(data)
+ t=0;panel('Exposure');draw()
+ $('sky').scrollIntoView({block:'nearest'})
+}
 function panel(name){
+ const clearProbe=tab==='Exposure'&&name!=='Exposure'
  tab=name
+ if(clearProbe)render(data,t,pick,hit)
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.textContent===name))
  const box=$('panel'),d=data,c=d.config,r=d.risk,b=d.release
- if(name==='Evolution'){
+ if(name==='Exposure'){
+  showExposure(d,box,api,download,draw,viewHorizon)
+ }else if(name==='Evolution'){
   box.innerHTML=select('metric','Cloud evolution',{1:'Active count',2:'10th percentile altitude · km',3:'Median altitude · km',4:'90th percentile altitude · km',5:'RMS spread · km'})+
    '<canvas id="plot"></canvas>'+(d.epoch?'<div class="micro">'+short.map((s,i)=>'<span style="color:'+colors[i]+'">'+s+'</span>').join(' · ')+'</div>':'')+
    note(d.epoch?'From issue through day 180 · 3-day samples. Valid forecasts only. An exit is not a confirmed reentry.':d.release?'New fragments only. Integration stops below 120 km.':'Simulated fleet through the selected window.')
@@ -443,6 +460,7 @@ function panel(name){
    note('Archived synchronized development data for '+parents[c.parent]+'. All matched fragments, independent of the displayed sample. Errors are against later catalogue fits.')
  }else if(name==='Passes'){
   box.innerHTML=line('Screening distance',c.threshold+' km')+
+   (c.mode==='tracked'?note(c.day>=30?'Long-lead passes are illustrative. Use Exposure for cloud forecasts. A missing pass does not establish safety.':'Short-window screening depends on observation age. Refresh orbital elements before interpreting a close approach.'):'')+
    note('Closest pass per pair on interpolated arcs. '+(d.skip?'First 10 min excluded for sibling fragments. ':'')+'Select to jump to TCA. '+(r?'':'No joint covariance. Probability unavailable.'))+
    '<div id="sensitivity"></div><div id="hitlist"></div>'
   const sensitivityButton=()=>{
@@ -474,6 +492,9 @@ function panel(name){
     line('Relative kinetic energy',fmt(b.kinetic_J/1000,2)+' kJ')+line('Energy cap',b.energy_limited?'Reached':'Below limit')+
     line('Net momentum',b.momentum_residual.toExponential(1)+' kg m/s')+line('RMS ejection',fmt(b.rms_m_s)+' m/s')+
     line('Tangential IQR',fmt(b.actual_iqr)+' m/s')+
+    (b.transfer?line('Held out',({both2009:'2009 pair',...parents})[b.transfer.excluded])+
+     line('Requested / applied Δv scale',fmt(b.transfer.requested,3)+' / '+fmt(b.scale,3))+
+     note('First 30 days of catalogue data · conditional on observed fragments. The energy limit still applies. Radar detects smaller debris beyond this 11 cm–2 m sample. No total yield inferred.'):'')+
     (b.target?line('Fit / check IQR',fmt(b.target.fit_iqr)+' / '+fmt(b.target.check_iqr)+' m/s')+
       note('Speed equivalents from first tracked mean axes. '+b.target.fit+' fit and '+b.target.check+' check IDs. Energy cap takes precedence over spread matching.'):note('Only the sampled packet is represented. Residual mass shares the center velocity. Partial impacts retain a bulk remnant.'))+
     (b.above_profile?note('Density clamped at 1,100 km for higher samples.'):'')
@@ -544,14 +565,14 @@ function reconstruction(){
   }catch(e){fit.textContent=e.message}finally{btn.disabled=false}
  }
 }
-$('info').onclick=()=>modal('<h2>Odyssey · Methods</h2><p>Live elements use an instantaneous two-body approximation. Gravity shows the central term only. Drag to rotate. Scroll to zoom. Pick an object or select a close pass to jump to its predicted time. Focus switches to a relative position view. Export saves the current run, including positions and velocities.</p><h3>Data and frames</h3><p>Artificial mode uses simulated histories. Archive mode uses development prefixes near day 120, with the entire event held out during training. SGP4 and three relaxation or constant-rate forecasts share a UTC clock. No forecasts are reset. The optional Earth texture is illustrative, with mean sidereal rotation for tracked arcs. Controlled scenarios use a local inertial clock.</p><h3>Breakup and decay</h3><p>The 11 cm to 2 m satellite branch uses NASA-based size, area and collision speed priors, followed by momentum and energy constraints. Rotation-aware drag uses Cd 2.2 and a fixed orbit-averaged MSIS profile for 15 December 2021. The yield law estimates a count in the 11 cm–2 m band. Only sampled bodies and explicitly modeled remnants can collide. The controlled fleet uses swept spherical contact. Sibling pairs are excluded for ten minutes. The two-stage test deliberately targets a fragment. Neural follow-up is an isolated day-nine comparison after simulated tracking.</p><h3>Close approaches</h3><p>Cubic Hermite interpolation refines the closest pass per pair between samples. It does not predict impacts from distance alone. Only the controlled encounter includes joint state uncertainty, a hard-body radius and finite-window collision sampling.</p><p>Globe imagery · NASA Blue Marble / WorldWind. See the local methods guide for assumptions and references.</p>')
+$('info').onclick=()=>modal('<h2>Odyssey · Methods</h2><p>Live elements use an instantaneous two-body approximation. Gravity shows the central term only. Drag to rotate. Scroll to zoom. Pick an object or select a close pass to jump to its predicted time. Focus switches to a relative position view. Export saves the current run, including positions and velocities.</p><h3>Data and frames</h3><p>Artificial mode uses simulated histories. Archive mode uses development prefixes near day 120, with the entire event held out during training. SGP4 and three relaxation or constant-rate forecasts share a UTC clock. No forecasts are reset. The optional Earth texture is illustrative, with mean sidereal rotation for tracked arcs. Controlled scenarios use a local inertial clock.</p><h3>Cloud exposure</h3><p>Tracked cloud → Exposure compares the same sample at 30, 90 and 180 days from issue, independently of playback. The circular probe orbits for one period centered on that date. Fixed uses 15-second trajectory samples with swept segments. Mixed averages over fragment mean anomaly with 512 quadrature points. Same IDs requires valid arcs under all six methods. The dashed orbit represents geometry only. Peak plane finds the highest mixed exposure on the grid. A fragment-second measures one fragment inside the neighborhood for one second, summed over fragments.</p><h3>Breakup and decay</h3><p>The 11 cm to 2 m satellite branch uses NASA-based size, area and collision speed priors, followed by momentum and energy constraints. Rotation-aware drag uses Cd 2.2 and a fixed orbit-averaged MSIS profile for 15 December 2021. The yield law estimates a count in the 11 cm–2 m band. Only sampled bodies and explicitly modeled remnants can collide. The controlled fleet uses swept spherical contact. Sibling pairs are excluded for ten minutes. The two-stage test deliberately targets a fragment. Neural follow-up is an isolated day-nine comparison after simulated tracking.</p><h3>Close approaches</h3><p>Cubic Hermite interpolation refines the closest pass per pair between samples. It does not predict impacts from distance alone. Only the controlled encounter includes joint state uncertainty, a hard-body radius and finite-window collision sampling.</p><p>Globe imagery · NASA Blue Marble / WorldWind. See the local methods guide for assumptions and references.</p>')
 $('close').onclick=()=>$('dialog').close()
 $('export').onclick=()=>{
  if(data?.live){
   const obj=data.objects[pick],v=state(data,t,pick)
   if(data.visible.has(pick))download({source:data.config,object:obj,at:t,utc:data.config.epoch+t,
     state:v?Array.from(v):null,units:'TEME km and km/s',provider:'CelesTrak GP / SGP4 estimate'},'odyssey-live-'+obj.id)
- }else if(root)download(data.forecast||root,'odyssey-'+(data.forecast?'day9':root.config.mode)+'-'+root.config.seed)
+ }else if(root)download(data.forecast||{...root,exposure:exportStudy(root)},'odyssey-'+(data.forecast?'day9':root.config.mode)+'-'+root.config.seed)
 }
 $('returnCloud').onclick=()=>{
  play(false)

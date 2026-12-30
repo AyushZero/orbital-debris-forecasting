@@ -10,15 +10,16 @@ OUT=Path('results/precise-gp-v1')
 IDS={'39452':'A','39451':'B','39453':'C','39634':'S1A'}
 
 
-def run():
-    OUT.mkdir(exist_ok=False)
+def run(ids=IDS,out=OUT):
+    out.mkdir(exist_ok=False)
+    allowed={k.encode() for k in ids}
     counts=Counter()
     for year in (2023,2022):
-        data={k:{} for k in IDS}
+        data={k:{} for k in ids}
         conflicts=set()
         with ZipFile(f'data/raw/space-track/tle{year}.txt.zip') as z,z.open(f'tle{year}.txt') as f:
             for a in f:
-                if a[:2]!=b'1 ' or a[2:7] not in (b'39451',b'39452',b'39453',b'39634'):
+                if a[:2]!=b'1 ' or a[2:7] not in allowed:
                     continue
                 b=next(f)
                 k=a[2:7].decode()
@@ -41,7 +42,7 @@ def run():
         for k,t in conflicts:
             del data[k][t]
         print(year,counts,len(conflicts),[(k,len(d),next(iter(d.values()))[0][:25] if d else '') for k,d in data.items()],flush=True)
-        (OUT/f'{year}.json').write_text(json.dumps(data))
+        (out/f'{year}.json').write_text(json.dumps(data))
 
 
 if __name__=='__main__':

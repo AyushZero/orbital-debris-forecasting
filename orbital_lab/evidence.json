@@ -1,0 +1,21 @@
+{
+  "transfer": {
+    "both2009": 0.7433723499940238,
+    "cosmos1408": 0.5935462520822125,
+    "fengyun": 0.5838314095463711
+  },
+  "mae": {
+    "constant_fixed": 0.0077826242546184,
+    "constant_mixed": 0.0060714360612519,
+    "regression_fixed": 0.0079893131129101,
+    "regression_mixed": 0.0060744523664708,
+    "sgp4_fixed": 0.0075211349650555,
+    "sgp4_mixed": 0.0062310193226671,
+    "shared_fixed": 0.0079571751564052,
+    "shared_mixed": 0.0060797859497244,
+    "untrained_fixed": 0.0076095550674712,
+    "untrained_mixed": 0.0060754434730771
+  },
+  "protocol": "P1 \u2022 mean count MAE, 150 km, matched GP within 6 h, 90 and 180 days, equal event weights",
+  "release": "Observed breakup v3 \u2022 seed 41, leave-event-out, early 30-day semimajor-axis IQR"
+}

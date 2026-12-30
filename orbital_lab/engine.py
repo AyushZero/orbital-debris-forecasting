@@ -16,6 +16,7 @@ R=6378.135
 DAY=86400.
 PORTABLE=not (BASE/'sync.json').exists()
 EXPORT=Path('examples/research_r')
+EVIDENCE=json.loads(Path(__file__).with_name('evidence.json').read_text(encoding='utf8'))
 
 @lru_cache(None)
 def demo_inputs():
@@ -90,6 +91,10 @@ class Tracked:
             fits.append(prefix(sats,times)[5])
             self.sats.append(sats[-1])
         self.params['least_squares']=torch.cat(fits)
+        recent,median,trend=a.T
+        self.params['constant']=torch.stack((recent,recent,torch.ones_like(recent)),1)
+        self.params['untrained']=torch.stack((recent,(median+trend)/2,
+                                             torch.full_like(recent,2*np.sqrt(60))),1)
 
     @torch.no_grad()
     def at(self,name,utc):

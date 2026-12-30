@@ -12,7 +12,7 @@ from research.cloud_area_synthetic import draw
 from research.cloud_area import mixture
 from research.cloud_atmosphere import profiles
 from research.native_elements import initial
-from orbital_lab.engine import records,PORTABLE,demo_inputs
+from orbital_lab.engine import records,PORTABLE,demo_inputs,EVIDENCE
 
 def spread(x):
     return float(np.subtract(*np.percentile(x,[75,25])))
@@ -76,8 +76,11 @@ def release(seed,count,mass,energy,parent=None,law=None):
     # Unresolved material co-moves with the centre of mass. No hidden momentum.
     along=np.array([0.,np.cos(np.deg2rad(53)),np.sin(np.deg2rad(53))])
     base=spread(dv@along) if count else 0.
-    target=calibration(parent) if parent else None
-    scale=target['fit_iqr']/base if target else 1.
+    transfer=parent.split(':',1)[1] if parent and parent.startswith('transfer:') else None
+    if transfer and (law or transfer not in EVIDENCE['transfer']):
+        raise ValueError('Transfer scaling is available only for controlled collision releases')
+    target=calibration(parent) if parent and not transfer else None
+    scale=EVIDENCE['transfer'][transfer] if transfer else target['fit_iqr']/base if target else 1.
     requested=.5*np.sum(m[:,None]*(dv*scale)**2)
     factor=min(1.,np.sqrt(energy/requested)) if requested else 1.
     dv*=factor*scale
@@ -86,6 +89,7 @@ def release(seed,count,mass,energy,parent=None,law=None):
               kinetic_J=float(.5*np.sum(m[:,None]*dv**2)),energy_limited=bool(factor<1),
               mass_rejections=attempt,scale=scale*factor,base_iqr=base,actual_iqr=spread(dv@along) if count else 0.,
               target=target,rms_m_s=np.sqrt(np.average((dv*dv).sum(1),weights=m)) if count else 0.)
+    if transfer:info['transfer']=dict(excluded=transfer,requested=scale,source=EVIDENCE['release'])
     if law:info['law']=dict(law,limit=limit,resolved=count)
     return m,length,area,dv,info
 

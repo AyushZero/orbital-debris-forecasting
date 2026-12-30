@@ -118,3 +118,24 @@ dialog h2{color:var(--accent);margin-right:32px}
 body:has(#liveTools:not([hidden])) #clock:before{content:""}
 [hidden]{display:none!important}
 @media(max-width:490px){#play,#rewind{width:27px;height:27px}.playrow button{letter-spacing:0;padding-inline:3px}.playrow{gap:3px}#speed{padding:4px 1px}}
+
+/* Tracked cloud research panel */
+#tabs{flex-wrap:wrap;gap:4px}
+#tabs button{letter-spacing:.03em}
+#calibration{max-width:194px}
+#exposure{padding:0;border:0}
+#exposure .xp-title{color:var(--accent);letter-spacing:.08em;font-size:11px;text-transform:uppercase}
+.xp-days{display:flex;gap:5px;margin:9px 0}
+.xp-days button{flex:1}
+#exposure select{width:100%;margin-top:3px}
+#exposure label{font-size:11px}
+.xp-metric{display:flex;align-items:center;justify-content:space-between;margin:12px 0 7px;border-top:1px solid var(--line);padding-top:10px;color:#c1abff}
+.xp-metric b{font-size:16px;font-weight:500}
+.xp-bar{display:grid;grid-template-columns:46px 1fr 78px;align-items:center;gap:5px;font-size:11px}
+.xp-bar div{background:#172129}
+.xp-bar i{display:block;height:4px;background:#c1abff;border-radius:1px;margin:0}
+.xp-bar span:last-child{text-align:right}
+#exposure table{font-size:11px;margin-top:9px}
+#exposure td,#exposure th{padding:4px 1px}
+.xp-on{color:var(--accent);background:#0c1a21}
+#exposure details{margin-top:12px}

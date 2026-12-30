@@ -14,8 +14,12 @@ Set-Location orbital-debris-forecasting
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-research.txt
 .\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m pytest -q tests
+.\.venv\Scripts\python.exe -m research.replay_p3
 .\.venv\Scripts\python.exe -m orbital_lab.server
 ```
+
+The [development replay](examples/p3/README.md) checks all nine comparisons. A False gate means the candidate missed its scientific acceptance criteria. Select tracked mode and Exposure to compare 30, 90 and 180 days. Portable histories are artificial and survival weighting requires the aligned local archive.
 
 Leave that terminal open. The first run compiles numerical routines and can take longer than subsequent launches. After setup, only the last line is needed. Use Ctrl+C to stop. For a quick check, pick **SAT-002**, click **Breakup**, then **Restore parent** and **Collision**. The inset should show fragments spreading in both runs.
 

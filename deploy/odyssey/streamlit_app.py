@@ -1,0 +1,48 @@
+"""Private Community Cloud entry point. Serve only the portable simulator."""
+import json
+import os
+from pathlib import Path
+import logging
+
+for key in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
+    os.environ[key] = '1'
+
+import streamlit as st
+import streamlit.components.v1 as components
+import torch
+from orbital_lab.engine import PORTABLE
+from orbital_lab.server import calculate, ENDPOINTS
+
+if not PORTABLE:
+    raise RuntimeError('Use the portable package for hosting')
+torch.set_num_threads(1)
+st.set_page_config(page_title='Odyssey', layout='wide', initial_sidebar_state='collapsed')
+st.markdown("""<style>
+[data-testid="stMainBlockContainer"] {padding: 3.7rem 0 0; max-width:none;}
+iframe[title$="odyssey"] {height:calc(100dvh - 4rem)!important;display:block;}
+</style>""", unsafe_allow_html=True)
+view = components.declare_component('odyssey', path=str(Path(__file__).parent/'orbital_lab/web'))
+
+
+def process():
+    req = st.session_state.get('globe')
+    if not isinstance(req, dict):
+        return
+    ident = req.get('id')
+    if not isinstance(ident, str) or len(ident)>80:
+        return
+    try:
+        path, body = req['path'], req['body']
+        if path not in ENDPOINTS or not isinstance(body,str) or len(body.encode())>4096:
+            raise ValueError
+        result = calculate(path, json.loads(body))
+        status = 200
+    except (ValueError, KeyError, TypeError, IndexError, ArithmeticError, RecursionError):
+        status, result = 400, b'{"error":"Check scenario inputs or catalogue availability."}'
+    except Exception:
+        logging.exception('Simulation failed')
+        status, result = 503, b'{"error":"Simulation unavailable. Please retry."}'
+    st.session_state.reply = dict(id=ident, status=status, payload=result)
+
+
+view(key='globe', on_change=process, default=None, **st.session_state.pop('reply', {}))

@@ -117,8 +117,8 @@ function label(x,y,text,color,W,H,left=false){
  ctx.fillStyle='#020304ee';ctx.beginPath();ctx.rect(px,py-9,len,22);ctx.fill();ctx.stroke()
  ctx.fillStyle=color;ctx.fillText(text,px+8,py+6)
 }
-export function render(data,t,selected,hit){
- lastFrame=[data,t,selected,hit]
+export function render(data,t,selected,hit,probe=null){
+ lastFrame=[data,t,selected,hit,probe]
  const W=canvas.clientWidth,H=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2)
  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){
   canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)
@@ -188,6 +188,19 @@ export function render(data,t,selected,hit){
  }
  if(near&&data.event&&!hit&&selected<data.release.law.resolved)plume(selected,cx,cy,scale)
  // Trail geometry is sampled directly from each propagated arc, with Earth occultation.
+ if(probe&&!near){
+  const [height,inc,node]=probe,i=inc*Math.PI/180,o=node*Math.PI/180,rad=6378.135+height
+  ctx.save();ctx.beginPath();ctx.setLineDash([5,5]);ctx.strokeStyle='#c1abff';ctx.lineWidth=1.4
+  let move=true
+  for(let n=0;n<=360;n++){
+   const u=n*Math.PI/180,x=rad*Math.cos(u),y=rad*Math.sin(u)
+   const xy=project([x*Math.cos(o)-y*Math.cos(i)*Math.sin(o),x*Math.sin(o)+y*Math.cos(i)*Math.cos(o),y*Math.sin(i)])
+   if(!xy){move=true;continue}
+   if(move)ctx.moveTo(xy[0],xy[1]);else ctx.lineTo(xy[0],xy[1])
+   move=false
+  }
+  ctx.stroke();ctx.restore()
+ }
  if(trails&&!near&&data.live){
   for(const [id,line] of Object.entries(data.traces)){
    const i=data.ids.get(id)
