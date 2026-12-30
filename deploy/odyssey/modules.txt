@@ -8,6 +8,8 @@ debris/run.py
 orbital_lab/catalog.py
 orbital_lab/conjunction.py
 orbital_lab/contacts.py
+orbital_lab/custom.py
+orbital_lab/demos.py
 orbital_lab/engine.py
 orbital_lab/exposure.py
 research/cloud_exposure.py

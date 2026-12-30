@@ -19,6 +19,7 @@
 </section>
 <aside>
 <div id="liveBar"><button id="earthMode"><i></i> Live Earth</button><button id="fleetMode">Satellite lab</button></div>
+<div id="demoBar"><button id="library">Demo library · Open JSON</button><button id="restartDemo" hidden>Restart</button></div>
 <section id="liveTools" hidden>
 <h2>Active catalogue</h2>
 <input id="lookup" type="search" placeholder="Find name or NORAD ID" aria-label="Find name or NORAD ID">
@@ -41,7 +42,7 @@
 <label><input type="checkbox" id="liveAuto" checked>Resolve simulated contacts</label>
 <div class="split"><label>Radius each · m<input id="assumeR" type="number" value="0.5" min=".01" max="10" step="any" required></label><label>Mass each · kg<input id="assumeM" type="number" value="1000" min="50" max="50000" required></label></div>
 <p class="note">Assumed sizes and masses. Screen the catalogue and simulate up to 48 nearby objects. Hypothetical impacts only.</p></details></div>
-<form id="eventInputs"></form>
+<div class="split"><button id="customEvent">Custom event</button><button id="comparePaths">Compare paths</button></div><form id="eventInputs"></form>
 <div class="split"><button class="primary" id="break">Breakup</button><button class="primary" id="collide">Collision</button></div>
 <div class="note">Manual scenario. Breakup uses an explosion law. The default impactor has equal speed. The fragment cap limits the sample.</div></section>
 <section id="after" hidden><h2>Event playback</h2><div id="eventInfo"></div>

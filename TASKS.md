@@ -4392,3 +4392,27 @@ python -m pytest -q tests
 - [x] Verified public release 7dc10cb via isolated checkout and HTTPS GitHub clone with Python 3.11 isolated dependencies. Each passed 460 tests with 35 archive, data or weight-dependent skips. Both replays passed in the clone (16102 paired errors and 42 subgroups in the earlier replay). Streamlit packaging and local portable Chrome workflow passed. Full training and per-object reproduction still require authorized inputs.
 - [x] Intermittent Streamlit stalls affected Exposure, reconstruction and encounter loading on different runs. Root cause unconfirmed. Demo e78e296 now retains the latest response per session, retries twice at 45 s intervals and releases the queue after 135 s. Checked missed and late responses, duplicate suppression, changed inputs, error invalidation, timeout and session isolation. 37 package tests passed again. Deployed Chrome checks confirmed the updated bridge, Exposure and full lab including cascades, reconstruction, controlled encounters, exports and mobile layout.
 - [x] Hosted Live Earth showed 16976 matching on CelesTrak backup fetched 2026-12-28 05:46 UTC. Direct refresh unavailable. Catalogue positions are estimates. Public local setup needs first feed access. R6.1 frozen and remaining validation events sealed.
+
+### Odyssey custom scenarios and engine comparison · local only
+- [x] Accept timestamped inertial state or instantaneous RTN offsets, finite input bounds and explicit physical assumptions. Verify impact and miss without forcing contact.
+- [x] Add component separation and directional partial release. Check total momentum including recoil, mass, cone and energy limits. Keep isotropic and forced modes.
+- [x] Reuse swept contacts and bounded cascades in fleet and Live Earth. Preserve tracked screen-only limits and catalogue sample disclosures.
+- [x] Compare eligible engines on the same clock, export paths and demonstrate model availability limits. Require automated browser and numerical regression checks. No new model training, validation access, deployment or Git changes.
+
+- [x] Implemented Scenario studio on existing /run. Added timing, arbitrary incoming XYZ or RTN state, optional perturbations, detach, directed cone, vector impact, engine comparison, pass deltas, contact timeline and reproducible exports. Existing shortcuts retained. See Odyssey-Guide.md.
+- [x] Repaired truncated incoming intervals at 120 km, variable catalogue step screening, remaining cascade time and the short-segment sibling exclusion. Rechecked 508/508 development and 48/48 staged package tests. Desktop and mobile custom, original lab, offline Live Earth and exposure browser workflows passed with development inputs.
+- [x] Added python -m orbital_lab.offline_browser using the existing Node and Chrome setup and 1102 artificial catalogue rows. No network catalogue, validation or Git operations required. Deployment remains unchanged.
+
+- [x] Final local portable check passed all four Chrome workflows with the staged model package, local web interface and isolated artificial Live Earth catalogue. No hosted update or external feed verification in this milestone. R6.1 remains frozen and validation remains sealed.
+
+### Reusable demonstrations · local
+- [x] Add a local JSON importer, example library, editable downloads and replay controls. Use the same physical engine and existing packaged simulator, with no external fetch or validation data.
+- [x] Verify file validation, custom orbits, collision vs miss, separation, repeatability, browser upload, restoration and portable packaging.
+
+- [x] Added five portable odyssey/1 inputs under orbital_lab/web/demos, browser preview, upload, session library, input download, satellites-only mode and full restart. Documented the format in Odyssey-Guide.md. Synthetic ECI numerical propagation only. Files describe initial conditions, never scripted contact outcomes.
+- [x] Controlled case measured 3.99988 s to first contact, 48 sampled pieces. Changing only the normal offset to 0.1 km yielded a 99.9996 m miss without contact. This verifies software behavior, not physical prediction accuracy.
+- [x] 525 development and 65 staged-package tests passed. Five local Chrome workflows passed, including edited file reimport, invalid file rejection, mobile layout, original lab, custom controls, synthetic Live Earth and exposure. No Git, remote deployment, sealed-event or R6.1 changes.
+
+### Scenario studio and demonstration release
+- [x] Merged simulator changes into the separate private deployment while retaining backup catalogue, historical replay and cloud transport. Private package passed 67 tests. Pushed a9a6212. Hosted component loaded with the new library.
+- [ ] Verify remote clone, isolated dependencies, offline workflows and hosted interactive checks. Validation inputs excluded.

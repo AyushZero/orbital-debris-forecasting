@@ -139,3 +139,30 @@ body:has(#liveTools:not([hidden])) #clock:before{content:""}
 #exposure td,#exposure th{padding:4px 1px}
 .xp-on{color:var(--accent);background:#0c1a21}
 #exposure details{margin-top:12px}
+
+#customEvent,#comparePaths{color:var(--accent);margin-bottom:8px}
+#studio fieldset{border:1px solid var(--line);padding:10px;margin:12px 0;min-width:0}
+#studio legend,#ce-results h3{color:var(--accent);font-size:12px}
+#studio label,#ce-results label{display:block;margin:7px 0 4px}
+#studio .vectors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#studio input,#studio select,#studio .split>div,#studio .vectors>div{min-width:0}
+#ce-feedback{color:var(--alert);margin:10px 0}
+#ce-results:not(:empty){border-top:1px solid var(--line);margin-top:15px;padding-top:12px}
+#studio input[type=datetime-local]{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:6px;font:inherit;color-scheme:dark}
+#studio summary{color:var(--accent);cursor:pointer;margin-top:10px}
+#studio .split{align-items:end}
+#ce-results table{width:100%;table-layout:fixed;overflow-wrap:anywhere}
+.timeline{display:grid;width:100%;height:auto;text-align:left;gap:6px;padding:12px;margin:8px 0;white-space:normal}
+.timeline b,#contactList{color:var(--accent)}
+.timeline span{color:var(--dim);line-height:1.45}
+#demoBar{display:flex;gap:6px;padding:0 12px 10px;border-bottom:1px solid var(--line)}
+#liveBar{border:0;padding-bottom:6px}
+#library{flex:1;color:var(--accent)}
+#demoDrop{display:block;text-align:center;cursor:pointer;border:1px dashed #40616b;color:var(--accent);padding:14px;margin:12px 0}
+#demoDrop.dragging,#demoDrop:hover,#demoDrop:focus-within{background:#0d2129}
+#demoFile{position:absolute;width:1px;height:1px;opacity:0}
+#demoPreview,#demoText{white-space:pre-wrap;overflow-wrap:anywhere;background:#09151a;padding:12px;line-height:1.75}
+#demoText{max-height:26vh;overflow:auto}
+#demoDetails{margin:12px 0;color:var(--dim)}
+#demoDetails summary{cursor:pointer}
+#demoStatus{color:var(--alert);overflow-wrap:anywhere}

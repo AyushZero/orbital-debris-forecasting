@@ -64,7 +64,7 @@ function showLive(d,at,speed='1×',target='25544',move=true){
  pick=d.ids.get(target)??0
  t=Math.min(d.duration,Math.max(0,at-d.config.epoch))
  $('liveTools').hidden=$('liveActions').hidden=false
- for(const id of ['after','continuation','learned'])$(id).hidden=true
+ for(const id of ['after','continuation','learned','restartDemo'])$(id).hidden=true
  $('tabs').parentElement.hidden=$('modes').parentElement.hidden=true
  $('earthMode').classList.add('on');$('fleetMode').classList.remove('on')
  $('now').hidden=false
@@ -96,7 +96,7 @@ $('earthMode').onclick=openLive
 $('now').onclick=openLive
 $('fleetMode').onclick=()=>{
  if(busy)return
- if(data?.live||data?.event||mode!=='fleet'){
+ if(data?.live||data?.event||data?.config.preset||mode!=='fleet'){
   mode='fleet';document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode==='fleet'))
   controls();run()
  }
@@ -138,6 +138,146 @@ function eventSettings(kind){
   energy:value('budget'),seed:value('eventSeed'),hours:value('eventHours'),
   threshold:value('eventScreen'),density:value('eventDensity')}
 }
+// Event editor uses the paused clock. State reconstruction stays on the server.
+$('customEvent').onclick=()=>editor('incoming')
+$('comparePaths').onclick=()=>editor('engines')
+function editor(initial){
+ if(busy||!data||data.live&&!data.visible.has(pick))return
+ play(false)
+ const d=data, sel=pick, tracked=d.config.mode==='tracked'
+ const epoch=d.live?d.config.epoch:tracked?Date.parse(d.epoch)/1000:d.config.preset?Date.parse(d.config.preset.epoch_utc)/1000:null
+ const clampTime=Math.min(d.duration,t)
+ const number=(id,label,value,min,max)=>num('ce-'+id,label,value,min,max,'any')
+ const val=id=>$('ce-'+id).valueAsNumber
+ const triple=(id,label,v,limit)=>'<fieldset><legend>'+label+'</legend><div class="vectors">'+
+  v.map((x,i)=>number(id+i,'RTN'[i]+' / '+'XYZ'[i],x,-limit,limit)).join('')+'</div></fieldset>'
+ const vec=id=>[0,1,2].map(i=>val(id+i))
+ modal('<h2>Scenario studio</h2><p id="ce-object"></p><form id="studio">'+
+  select('ce-kind','Operation',{incoming:'Incoming object · propagate',detach:'Component detachment',directed:'Directional explosion',collision:'Forced impact · vector',engines:'Propagator comparison'})+
+  '<div class="split">'+number('at','Scene offset · s',+clampTime.toFixed(6),0,d.duration)+
+  num('ce-hours','Forecast window · h',$('eventHours').value,1,24)+'</div><div id="ce-clock" class="note"></div>'+
+  '<div id="ce-inputs"></div><div id="ce-feedback" role="status"></div>'+
+  '<button class="primary wide" id="ce-submit">Simulate</button></form><div id="ce-results"></div>')
+ $('ce-object').textContent=d.objects[sel].id+' · '+d.frame+(tracked?' · '+models[d.config.model]:'')
+ $('ce-kind').value=initial
+ if(epoch!=null){
+  $('ce-clock').innerHTML='<label for="ce-utc">Start UTC · '+(d.live?'±48 h from snapshot view':'within this scene')+'</label><input type="datetime-local" id="ce-utc" step="0.001" required>'
+  if(d.live){$('ce-at').min=-172800;$('ce-at').max=172800}
+  $('ce-utc').oninput=()=>{
+   const delta=$('ce-utc').valueAsNumber/1000-epoch
+   $('ce-at').value=Number.isFinite(delta)?delta.toFixed(6):''
+  }
+ }
+ const clockLabel=()=>{
+  if(epoch==null)$('ce-clock').textContent='Local inertial clock · '+clock(val('at'))
+  else $('ce-utc').value=Number.isFinite(val('at'))&&$('ce-at').checkValidity()?
+    new Date(1000*(epoch+val('at'))).toISOString().slice(0,-1):''
+ }
+ $('ce-at').oninput=clockLabel;clockLabel()
+ function inputs(){
+  const kind=$('ce-kind').value
+  const incoming=kind==='incoming', detached=kind==='detach', cone=kind==='directed', comparison=kind==='engines'
+  $('ce-results').replaceChildren()
+  $('ce-feedback').textContent=''
+  $('ce-submit').textContent=comparison?'Compute eligible paths':incoming?'Propagate object':kind==='collision'?'Force impact':'Release'
+  const info=tracked?'Tracked populations support close-pass screening only.':(d.live?$('liveAuto').checked:d.config.auto!==false)?
+   'Physical contacts can create secondary clouds.':'Screen only. Automatic contacts are off.'
+  $('ce-inputs').innerHTML=(tracked?select('ce-parent','Parent and background engine',models):'')+(comparison?
+   number('am','Numerical area / mass · m²/kg',d.objects[sel].area??.01,.000001,1)+
+   note(tracked?'All four history forecasts retain their original issue time. Numerical J2 + drag starts at the selected model state.':
+   d.live?'SGP4 plus numerical J2 + drag. A single catalogue element set cannot supply the history required by the learned models.':
+   'Controlled state · numerical J2 + drag only. Select Tracked cloud to compare all five engines.'):
+   select('ce-frame','Vector components',{rtn:'RTN · instantaneous local axes',inertial:d.live||tracked?'TEME · inertial axes':'Controlled inertial XYZ'})+
+   note('R outward · T transverse along flight · N orbit normal. Velocities use inertial differences, without a rotating-frame correction.')+
+   (incoming?triple('p','Position · km',[1,0,0],100000)+note('RTN uses position and velocity offsets from the selected object. Inertial uses absolute Earth-centred position and velocity. Both are evaluated at the chosen start. No forced impact.'):'')+
+   (cone?triple('v','Ejection axis · normalized',[0,1,0],1e6):
+    triple('v',incoming?'Velocity · m/s':'Velocity relative to original parent · m/s',incoming?[0,-10,0]:detached?[.2,-1.5,.5]:[0,-1000,0],detached?1000:90000))+
+   pair(number('mass',cone?'Ejecta mass cap · kg':kind==='collision'?'Impactor mass · kg':'Object mass · kg',cone?100:10,kind==='collision'?.01:.001,kind==='collision'?5000:50000),
+      cone?number('cone','Cone half-angle · °',30,0,180):kind==='collision'?number('energy','Energy cap · J',$('budget').value,1,1e7):number('radius','Hard radius · m',.2,.001,100))+
+   (incoming||detached?number('area','Cross section · m²',.1,.000001,10000):'')+
+   (incoming?'<details><summary>Initial uncertainty · optional</summary>'+
+    pair(number('ps','Position σ · m',0,0,10000),number('vs','Speed component σ · m/s',0,0,100))+
+    note('Independent ±σ perturbations per axis. The nominal path drives contacts. No collision probability inferred.')+'</details>':'')+
+   (kind==='collision'?note('Co-located at start. The vector replaces the angle and any selected partner.'):
+   number('targetR',incoming?'Selected body radius · m':'Survivor radius · m',d.live?$('assumeR').value:d.objects[sel].radius_m??d.config.radius??.5,.001,100))+
+   (cone||detached?number('survivor','Survivor A/m · m²/kg',d.objects[sel].area??.01,.000001,1)+note('Parent recoil included. Same-release contacts excluded for 10 minutes.'):'')+
+   note(info+' Target '+$('targetMass').value+' kg · '+$('pieces').value+' pieces max · screen '+$('eventScreen').value+' km. Other settings use the event controls behind this window.'))
+  if(tracked)$('ce-parent').value=d.config.model
+ }
+ $('ce-kind').onchange=inputs;inputs()
+ $('studio').oninput=()=>{$('ce-results').replaceChildren()}
+ $('studio').onsubmit=async ev=>{
+  ev.preventDefault()
+  if(data!==d||pick!==sel||busy)return
+  const kind=$('ce-kind').value
+  const req=eventSettings(kind)
+  delete req.partner
+  if(tracked)req.source={...req.source,model:$('ce-parent').value}
+  req.at=val('at');req.hours=val('hours')
+  if(d.live&&(req.at<0||req.at>d.duration)){
+   req.source.epoch+=req.at
+   req.at=0
+  }
+  if(kind==='engines')req.custom={area_mass:val('am')}
+  else{
+   const o=req.custom={frame:$('ce-frame').value}
+   if(kind==='collision'){
+    req.impactor=val('mass');req.energy=val('energy');o.velocity=vec('v')
+   }else{
+    o.mass_kg=val('mass');o.target_radius_m=val('targetR')
+    if(kind!=='incoming')o.survivor_am=val('survivor')
+    if(kind==='directed'){o.direction=vec('v');o.cone_deg=val('cone')}
+    else{
+     o.velocity=vec('v');o.area_m2=val('area');o.radius_m=val('radius')
+     if(kind==='incoming'){
+      o.position=vec('p')
+      o.position_sigma_m=val('ps')
+      o.velocity_sigma_m_s=val('vs')
+     }
+    }
+   }
+  }
+  const feedback=$('ce-feedback'), form=$('studio')
+  $('ce-results').replaceChildren()
+  feedback.textContent='Propagating…'
+  busy=true
+  for(const el of form.elements)el.disabled=true
+  try{
+   const next=await api('/run',req)
+   if(!form.isConnected||!$('dialog').open)return
+   feedback.textContent=''
+   const old={data:d,pick:sel,t,hit,tab,speed:$('speed').value,following,partner:$('partner').value}
+   if(kind==='engines')return comparisonView(next,old)
+   prior=old;root=next;depth=0
+   $('dialog').close();display(next)
+  }catch(err){feedback.textContent=err.message}
+  finally{busy=false;for(const el of form.elements)el.disabled=false}
+ }
+}
+function comparisonView(result,old){
+ const paths=result.paths, keys=Object.keys(paths)
+ const labels={...models,numerical:'Numerical J2 + drag'}
+ const box=$('ce-results')
+ const last=paths.numerical.states.length-1
+ const distance=x=>x==null?'Exited':km(x)
+ box.innerHTML='<h3>Separation from numerical path</h3><table><tr><th>Engine</th><th>Start</th><th>End</th><th>Passes</th></tr>'+
+  keys.map(k=>'<tr><td>'+labels[k]+'</td><td>'+distance(paths[k].separation_km[0])+'</td><td>'+distance(paths[k].separation_km[last])+'</td><td>'+(paths[k].passes?.length??'—')+'</td></tr>').join('')+'</table>'+
+  note((old.data.live?'No catalogue screening in this overlay. ':('Passes within '+result.request.threshold+' km against the same surrounding paths. '))+'Separation measures model disagreement. No collision decisions use this overlay.'+(result.artificial?' Artificial histories.':''))+
+  select('ce-engine','Follow on globe',Object.fromEntries(keys.map(k=>[k,labels[k]])))+
+  '<div class="split"><button id="ce-watch">View paths</button><button id="ce-export">Export paths</button></div>'
+ $('ce-export').onclick=()=>download(result,'odyssey-paths')
+ $('ce-watch').onclick=()=>{
+  returnPoint=old
+  const index=keys.indexOf($('ce-engine').value)
+  $('dialog').close()
+  display({config:{mode:'forecast'},forecast:{...result,comparison:true},rotation:result.rotation,
+   step:result.step,duration:last*result.step,frame:result.frame,hits:[],
+   objects:keys.map(k=>({id:labels[k]})),states:paths.numerical.states.map((_,i)=>keys.map(k=>paths[k].states[i]))},
+   {pick:index,t:0,speed:'60×'})
+ }
+ box.scrollIntoView({block:'nearest'})
+}
+
 $('break').onclick=()=>run('breakup')
 $('collide').onclick=()=>run('collision')
 $('replay').onclick=()=>{if(!busy){t=0;pick=0;hit=null;$('pick').value='0';orient(data,pick,t);panel('Evolution');draw();play(true)}}
@@ -272,29 +412,40 @@ function display(next,restore=null){
   $('contact').innerHTML=data.next?line('Contact in segment',fmt(data.duration,3)+' s','warn')+
     '<button class="wide" id="toContact">Jump to contact</button>':data.halt?note(data.halt):''
   if($('toContact'))$('toContact').onclick=()=>advanceContact()
+  if(!data.forecast&&root?.contacts?.length){
+   const list=document.createElement('button')
+   list.id='contactList';list.className='wide'
+   list.textContent='Contact timeline · '+root.contacts.length
+   list.onclick=contactTimeline
+   $('contact').append(list)
+  }
   $('undo').textContent=depth?'Restore initial scene':'Restore parent'
   $('trigger').hidden=!['tracked','fleet'].includes(mode)
   for(const el of [form,$('run'),$('extra'),$('caveat')])el.hidden=!!data.event
   if(mode==='fleet'){
-   $('targetMass').value=c.mass
+   $('targetMass').value=data.objects[pick].mass
    $('source').textContent='CONTROLLED  /  SATELLITES'
    $('sceneName').textContent=$('geometry').selectedOptions[0].textContent
    $('stamp').textContent=c.count+' satellites · J2 + drag · '+(c.auto?'Auto contacts':'Screen only')
+   if(c.preset){
+    $('sceneName').textContent=c.preset.title
+    $('stamp').textContent=c.preset.epoch_utc+' · J2 + drag'
+    for(const el of [form,$('run'),$('extra'),$('caveat')])el.hidden=true
+   }
   }
   if(data.event){
-   const e=data.event,b=data.release
+   const e=data.event,b=data.release, incoming=c.kind==='incoming'
    $('source').textContent='SIMULATED  /  '+c.kind.toUpperCase()
    $('sceneName').textContent=c.target+' · '+resolved+' fragments'
    $('stamp').textContent='Released at '+clock(c.at)+' · J2 + drag'
-   $('eventInfo').innerHTML=line(c.kind==='collision'?'Collision':'Breakup',c.target)+
+   $('eventInfo').innerHTML=line(({incoming:'Reference',directed:'Directional',detach:'Detachment',collision:'Collision'})[c.kind]||'Breakup',c.target)+
     (e.generation?line('Automatic contact '+e.generation,fmt(e.contact_m,3)+' m'):'')+
-    line('Regime',b.law.regime)+line('Expected · 11 cm–2 m',fmt(b.law.unconstrained??b.law.expected,1))+
-    line('Simulated sample',resolved+' / cap '+b.law.limit)+
+    line('Regime',b.law.regime)+(b.law.expected==null?'':line('Expected · 11 cm–2 m',fmt(b.law.unconstrained??b.law.expected,1))+line('Simulated sample',resolved+' / cap '+b.law.limit))+
     line('Parent model',e.source_mode==='live'?'SGP4 / scenario':c.source.mode==='tracked'?models[c.source.model]:'J2 + drag')+
     (e.collision?line('Relative velocity',fmt(e.collision.relative_m_s/1000,3)+' km/s')+
      line('Center velocity change',fmt(Math.hypot(...e.center_si.slice(3).map((v,j)=>v-e.parent_si[j+3])),2)+' m/s'):'')+
-    line('Ejection energy',fmt(b.kinetic_J/1000,2)+' kJ')+
-    line('RMS kick',fmt(b.rms_m_s,2)+' m/s')+'<div id="spread"></div>'
+    (incoming?line('Incoming mass',fmt(b.fragment_kg,3)+' kg'):line('Ejection energy',fmt(b.kinetic_J/1000,2)+' kJ')+
+    line('RMS kick',fmt(b.rms_m_s,2)+' m/s'))+'<div id="spread"></div>'
    if(e.source_mode==='live'){
     $('source').textContent='HYPOTHETICAL / '+c.kind.toUpperCase()
     $('undo').textContent='Return to snapshot'
@@ -306,6 +457,24 @@ function display(next,restore=null){
      $('eventInfo').innerHTML+=line('Screened neighbors',n.eligible-n.unavailable)+line('In screen / displayed',n.within+' / '+n.shown)+note('Only displayed neighbors participate in subsequent hypothetical impacts. Masses and radii are assumed.')
     }
    }
+   if(incoming||c.kind==='detach'){
+    $('sceneName').textContent=incoming?'Incoming object · '+c.target:'Component · '+c.target
+    if(incoming&&!e.utc)$('stamp').textContent='Start '+clock(c.at)+' · J2 + drag'
+   }
+   if(b.boundary_s!=null)$('eventInfo').innerHTML+=line('120 km boundary',fmt(b.boundary_s,3)+' s')
+   if(e.auto!=null)$('eventInfo').innerHTML+=line('Contacts',e.auto?'Auto-resolve':'Screen only')
+   if(b.recoil_m_s)$('eventInfo').innerHTML+=line('Survivor recoil',fmt(Math.hypot(...b.recoil_m_s),4)+' m/s')
+   if(b.axis_eci)$('eventInfo').innerHTML+=line('Cone half-angle',fmt(b.cone_deg)+'°')
+  }
+  $('restartDemo').hidden=!root?.demo||!!data.forecast
+  if(root?.demo&&data.event){
+   $('source').textContent='DEMO / '+c.kind.toUpperCase()
+   $('stamp').textContent=data.event.utc||root.demo.epoch_utc
+   if(c.kind==='incoming'||c.kind==='detach'){
+    data.reference=data.objects.findIndex(o=>o.id===(c.kind==='incoming'?c.target:'Survivor'))
+    const pass=data.hits.find(h=>h.j===0&&h.i===data.reference)
+    if(pass)$('eventInfo').innerHTML+=line(data.next&&data.next.event.parents.includes('Incoming')?'First contact':'Closest screened pass',km(pass.km)+' · '+fmt(pass.t,3)+' s')
+   }
   }
   $('frame').textContent=data.frame+'   /   '+data.step+' s samples   /   km · km/s'
   $('legend').innerHTML='<span><i></i>Selection</span><span><i style="background:'+(data.release?'#ff996e':'#ffffff')+'"></i>Object</span><span><i style="background:#ff7a45"></i>Pair</span>'
@@ -316,9 +485,19 @@ function display(next,restore=null){
   $('speed').value=restore?.speed??(mode==='encounter'||(data.event&&prior?.speed==='1×')?'1×':mode==='fleet'&&!data.next?'10×':'60×')
   $('marks').innerHTML=data.hits.slice(0,30).map(x=>'<span style="left:'+100*x.t/data.duration+'%"></span>').join('')
   if(data.forecast){
+   const compare=data.forecast.comparison
+   $('continuation').querySelector('h2').textContent=compare?'Engine comparison':'Day 9 · synthetic tracking'
+   $('continuation').querySelector('.note').textContent='Select an engine in the ID menu. Distances are relative to numerical J2 + drag. These paths do not trigger impacts.'
+   $('returnCloud').textContent=compare?'Return to scene':'Return to cloud'
+   if(compare){
+    $('source').textContent='MODEL COMPARISON'
+    $('sceneName').textContent=data.forecast.request.target+' · '+data.objects.length+' paths'
+    $('stamp').textContent='Common clock · forecast differences only'
+   }else{
    $('source').textContent='EXPERIMENTAL  /  DAY 9'
    $('sceneName').textContent=data.forecast.id+' · five forecasts'
    $('stamp').textContent=Object.values(data.forecast.clipped_features).some(Boolean)?'Extrapolation · clipped model inputs':'Eight synthetic daily fits · one held-out day'
+   }
    $('legend').textContent='Cyan · selected model   /   White · comparisons'
    tab='';follow(true);draw();play(true);return
   }
@@ -337,6 +516,10 @@ function display(next,restore=null){
 function draw(){
  if(!data)return
  const d=data,c=d.config,o=d.objects[pick],s=state(d,t,pick)
+ if(c.preset&&$('targetMass').dataset.selected!==o.id){
+  $('targetMass').dataset.selected=o.id
+  $('targetMass').value=o.mass
+ }
  $('time').value=t;fill($('time'));$('clock').textContent=clock(t)
  $('duration').textContent=d.epoch?new Date(Date.parse(d.epoch)+1000*t).toISOString().slice(0,19).replace('T',' ')+' UTC':'T + '+fmt(t,2)+' s'
  const active=d.live?d.visible.size:d.objects.filter((_,i)=>state(d,t,i)).length
@@ -345,10 +528,19 @@ function draw(){
   const cloud=Array.from({length:count},(_,i)=>state(d,t,i)).filter(Boolean)
   const mean=[0,1,2].map(k=>cloud.reduce((s,p)=>s+p[k],0)/cloud.length)
   const spread=Math.sqrt(cloud.reduce((s,p)=>s+mean.reduce((r,x,k)=>r+(x-p[k])**2,0),0)/cloud.length)
-  $('spread').innerHTML=line('Active fragments',cloud.length+' / '+count)+line('RMS spread',cloud.length?km(spread):'—','good')
+  $('spread').innerHTML=line(c.kind==='incoming'?'Incoming active':'Active fragments',cloud.length+' / '+count)+line('RMS spread',cloud.length?km(spread):'—','good')
  }
  $('topstats').innerHTML=d.risk?stat(fmt(d.risk.miss_m,2),'Miss · m')+stat(fmt(d.risk.tca_s,2),'TCA · s'):
   stat(active,'Active')+stat(d.objects.length-active,'Exited')+stat(d.hits.length,'Pairs ≤ '+c.threshold+' km')
+ if(d.reference>0){
+  const object=state(d,t,0),reference=state(d,t,d.reference)
+  if(object&&reference){
+   const gap=km(Math.hypot(...object.slice(0,3).map((x,j)=>x-reference[j])))
+   const rate=fmt(Math.hypot(...object.slice(3).map((x,j)=>x-reference[j+3]))*1000,1)
+   $('topstats').innerHTML=stat(gap,'Separation')+stat(rate,'Relative m/s')+stat(fmt(t,2),'Elapsed s')
+   $('spread').innerHTML=line('Distance to '+d.objects[d.reference].id,gap,'good')
+  }
+ }
  const height=s?Math.hypot(...s.slice(0,3))-(c.mode==='tracked'?6378.135:6378.137):null
  let html=s?line('Altitude',fmt(height,2)+' km')+line('Speed',fmt(Math.hypot(...s.slice(3)),3)+' km/s'):note('Outside propagation domain')
  if(s){
@@ -388,9 +580,15 @@ function draw(){
  }
  $('state').innerHTML=html
  if(d.forecast){
-  const ref=state(d,t,4),diff=Math.hypot(...s.slice(0,3).map((x,i)=>x-ref[i]))
-  $('deviation').innerHTML=line('Separation',km(diff),'good')
-  $('topstats').innerHTML=stat('Day 9','Forecast')+stat(km(diff),'Separation')
+  const ref=state(d,t,d.objects.length-1)
+  const dist=s&&ref?km(Math.hypot(...s.slice(0,3).map((x,i)=>x-ref[i]))):'Unavailable'
+  $('deviation').innerHTML=line('Separation',dist,'good')
+  if(d.forecast.comparison){
+   const passes=Object.values(d.forecast.paths)[pick].passes
+   if(passes)$('deviation').innerHTML+=line('Screened pairs',passes.length)+
+    (passes.length?line('Closest · '+passes[0].id,km(passes[0].km)+' at '+clock(passes[0].t)):'')
+  }
+  $('topstats').innerHTML=stat(d.forecast.comparison?'Overlay':'Day 9','Forecast')+stat(dist,'Separation')
  }
  $('learned').hidden=o.kick==null||pick>=(d.packet??c.count)
  if(following)orient(data,pick,t)
@@ -451,8 +649,8 @@ function panel(name){
  }else if(name==='Evolution'){
   box.innerHTML=select('metric','Cloud evolution',{1:'Active count',2:'10th percentile altitude · km',3:'Median altitude · km',4:'90th percentile altitude · km',5:'RMS spread · km'})+
    '<canvas id="plot"></canvas>'+(d.epoch?'<div class="micro">'+short.map((s,i)=>'<span style="color:'+colors[i]+'">'+s+'</span>').join(' · ')+'</div>':'')+
-   note(d.epoch?'From issue through day 180 · 3-day samples. Valid forecasts only. An exit is not a confirmed reentry.':d.release?'New fragments only. Integration stops below 120 km.':'Simulated fleet through the selected window.')
-  $('metric').value=d.epoch?'3':'5';$('metric').onchange=plot;plot()
+   note(d.epoch?'From issue through day 180 · 3-day samples. Valid forecasts only. An exit is not a confirmed reentry.':c.kind==='incoming'?'Injected object only. Select Passes to inspect encounters.':d.release?'New fragments only. Integration stops below 120 km.':'Simulated fleet through the selected window.')
+  $('metric').value=d.epoch||['incoming','detach'].includes(c.kind)?'3':'5';$('metric').onchange=plot;plot()
  }else if(name==='Models'){
   box.innerHTML='<h3>Median position error · km</h3><table><tr><th>Model</th>'+d.benchmark.map(r=>'<th>'+r.h+'d</th>').join('')+'</tr>'+
    Object.keys(models).map((m,i)=>'<tr><td style="color:'+colors[i]+'">'+short[i]+'</td>'+d.benchmark.map(r=>'<td>'+fmt(r[m],0)+'</td>').join('')+'</tr>').join('')+
@@ -488,14 +686,23 @@ function panel(name){
   }
   more()
  }else if(name==='Release'){
-  box.innerHTML=line('Packet mass',fmt(b.fragment_kg,2)+' kg')+line('Unresolved mass',fmt(b.residual_kg,2)+' kg')+
+  if(c.kind==='incoming'){
+   const a=b.sensitivity
+   box.innerHTML=line('Injected mass',fmt(b.fragment_kg,3)+' kg')+line('Hard radius',fmt(c.custom.radius_m,3)+' m')+
+    (b.boundary_s?line('120 km boundary',fmt(b.boundary_s,3)+' s'):'')+
+    (a?line('Perturbed paths',a.samples)+line('Max offset at '+fmt(a.times_s.at(-1))+' s',a.max_offset_km.at(-1)==null?'Incomplete':km(a.max_offset_km.at(-1)))+
+     note('One input axis at a time. The export includes the offset history. This is a sensitivity check only.'):'')+
+    note('Free trajectory. No forced impact. Hard-body contacts depend on assumed radii. Integration stops at 120 km. No ablation or material failure model.')
+   return
+  }
+  box.innerHTML=line('Packet mass',fmt(b.fragment_kg,2)+' kg')+line(b.recoil_m_s?'Survivor mass':'Unresolved mass',fmt(b.residual_kg,2)+' kg')+
     line('Relative kinetic energy',fmt(b.kinetic_J/1000,2)+' kJ')+line('Energy cap',b.energy_limited?'Reached':'Below limit')+
     line('Net momentum',b.momentum_residual.toExponential(1)+' kg m/s')+line('RMS ejection',fmt(b.rms_m_s)+' m/s')+
     line('Tangential IQR',fmt(b.actual_iqr)+' m/s')+
     (b.transfer?line('Held out',({both2009:'2009 pair',...parents})[b.transfer.excluded])+
      line('Requested / applied Δv scale',fmt(b.transfer.requested,3)+' / '+fmt(b.scale,3))+
      note('First 30 days of catalogue data · conditional on observed fragments. The energy limit still applies. Radar detects smaller debris beyond this 11 cm–2 m sample. No total yield inferred.'):'')+
-    (b.target?line('Fit / check IQR',fmt(b.target.fit_iqr)+' / '+fmt(b.target.check_iqr)+' m/s')+
+    (b.recoil_m_s?note('Momentum and energy include survivor recoil.'):b.target?line('Fit / check IQR',fmt(b.target.fit_iqr)+' / '+fmt(b.target.check_iqr)+' m/s')+
       note('Speed equivalents from first tracked mean axes. '+b.target.fit+' fit and '+b.target.check+' check IDs. Energy cap takes precedence over spread matching.'):note('Only the sampled packet is represented. Residual mass shares the center velocity. Partial impacts retain a bulk remnant.'))+
     (b.above_profile?note('Density clamped at 1,100 km for higher samples.'):'')
  }else if(name==='Risk'){
@@ -517,8 +724,8 @@ function panel(name){
      line('Velocity · m/s',[3,4,5].map(j=>fmt(Math.sqrt(cov[k+j][k+j]),4)).join(', '))).join('')+note('The export includes both states and the full 12 × 12 covariance.')
  }
 }
-function download(obj,name){
- const url=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}))
+function download(obj,name,pretty=false){
+ const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,pretty?2:0)],{type:'application/json'}))
  const a=document.createElement('a');a.href=url;a.download=name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
 function modal(html){$('content').innerHTML=html;if(!$('dialog').open)$('dialog').showModal()}
@@ -572,11 +779,15 @@ $('export').onclick=()=>{
   const obj=data.objects[pick],v=state(data,t,pick)
   if(data.visible.has(pick))download({source:data.config,object:obj,at:t,utc:data.config.epoch+t,
     state:v?Array.from(v):null,units:'TEME km and km/s',provider:'CelesTrak GP / SGP4 estimate'},'odyssey-live-'+obj.id)
- }else if(root)download(data.forecast||{...root,exposure:exportStudy(root)},'odyssey-'+(data.forecast?'day9':root.config.mode)+'-'+root.config.seed)
+ }else if(root)download(data.forecast||{...root,exposure:exportStudy(root)},'odyssey-'+(data.forecast?.comparison?'paths':data.forecast?'day9':root.config.mode)+'-'+root.config.seed)
 }
 $('returnCloud').onclick=()=>{
  play(false)
  const old=returnPoint;returnPoint=null
+ if(old.data.live){
+  follow(old.following);showLive(old.data,old.data.config.epoch+old.t,old.speed,old.data.objects[old.pick].id)
+  return
+ }
  display(old.data,old)
 }
 $('learned').onclick=async()=>{
@@ -610,7 +821,7 @@ $('learned').onclick=async()=>{
 }
 $('modes').querySelectorAll('button').forEach(b=>b.onclick=()=>{
  if(busy)return
- if(mode===b.dataset.mode){if(data?.event)$('undo').click();return}
+ if(mode===b.dataset.mode&&!data?.config.preset){if(data?.event)$('undo').click();return}
  mode=b.dataset.mode;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b));controls();run()
 })
 form.oninput=()=>{$('run').textContent='Apply changes →'}
@@ -622,13 +833,33 @@ $('time').oninput=()=>{play(false);t=+$('time').value;draw()}
 $('pick').onchange=()=>{if(!data||busy)return;hit=null;pick=+$('pick').value;if(data.live)return selectLive(pick);orient(data,pick,t);draw();if(tab==='Passes')panel(tab)}
 $('speed').onchange=()=>{synced=false;last=performance.now();draw()}
 window.onresize=()=>{if(tab==='Evolution')plot()}
+function contactTimeline(){
+ play(false)
+ modal('<h2>Simulated contacts</h2><p>Time since the start of this run · '+root.frame+
+  ' · centre of mass at contact. Only resolved hard-body contacts are listed. Select a row to inspect the resulting cloud.</p>'+
+  root.contacts.map(e=>'<button class="timeline" data-generation="'+e.generation+'"><b>'+e.parents.join(' + ')+
+   ' · T + '+fmt(e.elapsed_s,3)+' s</b><span>'+fmt(e.altitude_km,2)+' km altitude · '+fmt(e.relative_m_s,2)+
+   ' m/s · '+e.regime+' · '+e.resolved+' pieces</span><span>XYZ km · '+e.position_km.map(v=>fmt(v,3)).join(' / ')+
+   '</span>'+(e.utc?'<span>'+new Date(e.utc).toISOString().slice(0,23).replace('T',' ')+' UTC</span>':'')+'</button>').join(''))
+ for(const btn of $('content').querySelectorAll('.timeline')){
+  btn.onclick=()=>{
+   if(!prior)prior={data:root,t:0,pick:0,tab:'Evolution',speed:$('speed').value}
+   depth=Number(btn.dataset.generation)
+   let next=root
+   for(let n=0;n<depth;n++)next=next.next
+   $('dialog').close()
+   display(next,{t:0,pick:0,speed:'1×',tab:'Release'})
+  }
+ }
+}
 function advanceContact(){
  if(!data.next||busy)return
  const speed=$('speed').value
  if(!prior)prior={data:root,t:0,pick:0,tab:'Evolution',speed}
  depth++
  display(data.next)
- $('speed').value=speed
+ $('speed').value=root.demo&&depth===1?'10×':speed
+ if(root.demo)$('focus').click()
 }
 function tick(now){
  if(playing&&data&&now-last>=32){
@@ -647,3 +878,112 @@ function tick(now){
  requestAnimationFrame(tick)
 }
 controls();run();requestAnimationFrame(tick)
+
+// Local scenario library. Documents contain inputs only, never trusted playback data.
+const demoNames={entry:'01   Incoming meteoroid',flyby:'02   Meteoroid near miss',panel:'03   Detached solar panel',cone:'04   Directional fragmentation',orbit:'05   Custom satellite orbit'}
+const uploadedDemos=new Map()
+let demoSelection='entry'
+$('library').onclick=()=>{
+ if(busy)return
+ play(false)
+ modal('<h2>Demo library</h2><p>Run a controlled scenario or load its satellites to try your own event. All orbits use the numerical engine.</p>'+
+  select('demoChoice','Choose a demonstration',demoNames)+
+  '<label id="demoDrop" for="demoFile">Choose or drop a JSON file<input type="file" id="demoFile" accept=".json,application/json"></label>'+
+  '<div id="demoPreview" aria-live="polite"></div><details id="demoDetails"><summary>Inspect inputs</summary><pre id="demoText"></pre></details>'+
+  '<p>Use a downloaded template to add a scenario. Files stay in this tab. The simulator receives the inputs when you run them. No live catalogue required.</p>'+
+  '<div role="status" id="demoStatus"></div><button class="primary" id="demoRun">Run demonstration →</button>'+
+  '<div class="split"><button id="demoOrbit">Satellites only</button><button id="demoSave">Save JSON</button></div>')
+ const choice=$('demoChoice'),file=$('demoFile'),drop=$('demoDrop'),status=$('demoStatus')
+ const actions=[$('demoRun'),$('demoOrbit'),$('demoSave')]
+ let documentData=null,version=0
+ const lock=on=>actions.forEach(b=>b.disabled=on)
+ for(const [key,doc] of uploadedDemos)choice.add(new Option('File · '+doc.title,key))
+ choice.value=demoSelection
+ async function preview(input){
+  const ticket=++version
+  documentData=null
+  lock(true)
+  status.textContent='Reading scenario…'
+  $('demoPreview').textContent=$('demoText').textContent=''
+  try{
+   let doc
+   if(input){
+    if(input.size>32768)throw Error('Choose a JSON template under 32 KiB, not an exported trajectory.')
+    doc=JSON.parse((await input.text()).replace(/^\uFEFF/,''))
+   }else if(uploadedDemos.has(choice.value))doc=uploadedDemos.get(choice.value)
+   else{
+    if(!Object.hasOwn(demoNames,choice.value))throw Error('Select a demo.')
+    const result=await fetch('./demos/'+choice.value+'.json')
+    if(!result.ok)throw Error('Cannot open example.')
+    doc=await result.json()
+   }
+   if(ticket!==version||!status.isConnected)return
+   if(doc?.format!=='odyssey/1'||!Array.isArray(doc.satellites)||!doc.satellites.length||typeof doc.title!=='string')
+    throw Error('Expected an odyssey/1 scenario. Download a template with Save JSON.')
+   if(new TextEncoder().encode(JSON.stringify({mode:'demo',document:doc,orbit_only:true})).length>4096)
+    throw Error('Scenario exceeds 4 KiB of compact inputs.')
+   const lines=[doc.title,doc.epoch_utc+'  ·  '+(doc.hours??1)+' h  ·  '+(doc.auto===false?'Screen only':'Auto contacts')]
+   for(const s of doc.satellites)lines.push(s.id+'  ·  '+s.mass_kg+' kg  ·  '+(s.circular?s.circular.altitude_km+' km circular':'Cartesian XYZ'))
+   const e=doc.event
+   if(e)lines.push(e.kind+'  /  '+e.target+'  ·  '+e.mass_kg+' kg  ·  '+String(e.frame).toUpperCase())
+   $('demoPreview').textContent=lines.join('\n')
+   $('demoText').textContent=JSON.stringify(doc,null,2)
+   if(input){
+    const key='upload-'+(uploadedDemos.size+1)
+    uploadedDemos.set(key,doc)
+    choice.add(new Option('File · '+doc.title,key))
+    choice.value=key
+   }
+   documentData=doc;demoSelection=choice.value
+   status.textContent=''
+   $('demoOrbit').hidden=!e
+   lock(false)
+  }catch(err){
+   if(ticket===version)status.textContent=err instanceof SyntaxError?'Invalid JSON. Check commas and quotation marks.':err.message
+  }
+ }
+ choice.onchange=()=>preview()
+ file.onchange=()=>{if(file.files[0])preview(file.files[0]);file.value=''}
+ drop.ondragover=e=>{e.preventDefault();drop.classList.add('dragging')}
+ drop.ondragleave=()=>drop.classList.remove('dragging')
+ drop.ondrop=e=>{e.preventDefault();drop.classList.remove('dragging');if(!busy&&e.dataTransfer.files[0])preview(e.dataTransfer.files[0])}
+ $('demoSave').onclick=()=>download(documentData,'odyssey-'+demoSelection,true)
+ async function launch(only){
+  if(!documentData||busy)return
+  busy=true;choice.disabled=file.disabled=true;lock(true)
+  status.textContent='Validating and propagating…'
+  try{
+   const doc=documentData
+   const base=await api('/run',{mode:'demo',document:doc,orbit_only:true})
+   const next=!only&&doc.event?await api('/run',{mode:'demo',document:doc}):base
+   if(!status.isConnected||!$('dialog').open)return
+   $('dialog').close()
+   mode='fleet';controls()
+   document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode==='fleet'))
+   if(next===base){
+    next.demo={...doc}
+    delete next.demo.event
+    prior=null
+   }else{
+    next.demo=doc
+    prior={data:base,t:0,pick:base.objects.findIndex(o=>o.id===doc.event.target),tab:'Evolution',hit:null,speed:'1×'}
+   }
+   root=next;depth=0;returnPoint=null
+   restartDemo()
+  }catch(err){status.textContent=err.message}
+  finally{busy=false;choice.disabled=file.disabled=false;lock(false)}
+ }
+ $('demoRun').onclick=()=>launch(false)
+ $('demoOrbit').onclick=()=>launch(true)
+ preview()
+}
+function restartDemo(){
+ if(!root?.demo)return
+ play(false);depth=0
+ display(root)
+ $('speed').value=root.demo.event?.kind==='incoming'?'1×':'60×'
+ if(root.event)$('focus').click()
+ $('sky').scrollIntoView({block:'nearest'})
+ play(true)
+}
+$('restartDemo').onclick=()=>{if(!busy)restartDemo()}

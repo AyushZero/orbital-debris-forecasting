@@ -10,6 +10,8 @@ from orbital_lab.engine import MODELS,PARENTS,DAY,tracked,curve,PORTABLE,EXPORT
 from orbital_lab.fragmentation import simulate,calibration,reconstruct_demo,fleet,impact,R,yield_law
 from orbital_lab.contacts import first_contact,collide,crossing,staged_third,MAX_EVENTS
 from orbital_lab.conjunction import screen,encounter,interpolate
+from orbital_lab.custom import custom_packet, compare, number, basis, vector
+from orbital_lab import demos
 
 DEFAULT=dict(mode='tracked',parent='cosmos1408',count=64,seed=7,model='shared',day=0,
              hours=3,threshold=25.,mass=1000.,energy=30000.,altitude=450.,density=1.,
@@ -19,12 +21,16 @@ BOUNDS=dict(count=(8,96),seed=(0,999999),day=(0,180),hours=(1,24),threshold=(.01
             radius=(.01,100.),correlation=(-.95,.95),scale=(.1,10.))
 
 def settings(params):
-    if type(params)!=dict or set(params)-set(DEFAULT)-{'geometry','auto','limit'}:raise ValueError('Unknown settings')
+    if type(params)!=dict or set(params)-set(DEFAULT)-{'geometry','auto','limit','preset'}:raise ValueError('Unknown settings')
     c={**DEFAULT,**params}
     if c.get('geometry','random') not in ('random','crossing','miss','cascade') or type(c.get('auto',True))!=bool:
         raise ValueError('Invalid contact settings')
     if type(c.get('limit',48))!=int or not 8<=c.get('limit',48)<=96:raise ValueError('Invalid sample cap')
     for k,(lo,hi) in BOUNDS.items():
+        if k=='count' and 'preset' in c:
+            if c['mode']!='fleet' or c.get('geometry','random')!='random':raise ValueError('Invalid preset mode')
+            _,bodies=demos.initial(c['preset'])
+            lo=hi=len(bodies)
         x=c[k]
         if type(x) not in (float,int) or not lo<=x<=hi:raise ValueError(f'{k} must be between {lo} and {hi}')
         if type(DEFAULT[k]) is int:
@@ -39,6 +45,7 @@ def settings(params):
     return c
 
 def satellites(c,t):
+    if 'preset' in c:return demos.propagate(c['preset'],t)
     y,objects=fleet(c,t)
     if c.get('geometry','random')!='random':
         y[:,:2]=crossing(t,50. if c['geometry']=='miss' else 0.)
@@ -80,8 +87,13 @@ def branch(params):
     """Reproduce the selected state from server-owned inputs and the playback clock."""
     fields={'mode','source','target','at','kind','impactor','angle','count','seed',
             'mass','energy','density','threshold','hours'}
-    if set(params)-{'yield_mode','explosion_scale','partner'}!=fields or params['kind'] not in ('breakup','collision'):
+    if set(params)-{'yield_mode','explosion_scale','partner','custom'}!=fields or params['kind'] not in ('breakup','collision','incoming','detach','directed','engines'):
         raise ValueError('Invalid event settings')
+    kind=params['kind']
+    opts=params.get('custom')
+    if opts is not None or kind not in ('breakup','collision'):
+        if type(opts)!=dict or kind=='breakup':raise ValueError('Invalid custom scenario')
+        if kind in ('detach','incoming','directed'):number(opts,'target_radius_m',.001,100.)
     scale=params.get('explosion_scale',1.)
     if type(scale) not in (int,float) or not .1<=scale<=1 or params.get('yield_mode','fixed') not in ('fixed','model'):
         raise ValueError('Invalid yield settings')
@@ -89,7 +101,7 @@ def branch(params):
     src=params['source'] if live else settings(params['source'])
     if src['mode'] not in ('fleet','tracked','live'):raise ValueError('Select a satellite or tracked object')
     partner=params.get('partner')
-    if partner is not None and (not live or params['kind']!='collision' or type(partner)!=str or not partner.isdigit()):
+    if partner is not None and (opts is not None or not live or params['kind']!='collision' or type(partner)!=str or not partner.isdigit()):
         raise ValueError('Invalid hypothetical partner')
     for key,lo,hi in [('at',0,1800 if live else 3600*src['hours']),('impactor',.01,5000),('angle',.1,180)]:
         if type(params[key]) not in (int,float) or not lo<=params[key]<=hi:
@@ -118,7 +130,7 @@ def branch(params):
         endpoints=p.at(src['model'],epoch+before[-2:])
     else:
         y,details=satellites(src,grid)
-        rotation=0.
+        rotation=gstime(2440587.5+demos.epoch(src['preset'])/DAY) if 'preset' in src else 0.
         endpoints=satellites(src,before)[0][-2:]
     if not live:
         y[np.maximum.accumulate(~np.isfinite(y).all(2),axis=0)]=np.nan
@@ -134,10 +146,34 @@ def branch(params):
         if not np.isfinite(y[np.searchsorted(grid,at),i]).all():raise ValueError('Target has exited')
     if not np.isfinite(parent).all() or np.linalg.norm(parent[:3])<R+120000:
         raise ValueError('Target outside model domain at event time')
+    if kind=='engines':
+        tracks={}
+        if tracked_source:
+            for model in MODELS:
+                tracks[model]=p.at(model,epoch+at+t)[:,i]
+        elif live:
+            from orbital_lab.live import paths,population
+            _,sats,_,lookup=population(src['snapshot'])
+            tracks['sgp4']=paths([sats[lookup[params['target']]]],epoch+at+t)[:,0]
+        background=None if live else np.delete(y[np.searchsorted(grid,at+t)],i,axis=1)
+        other=[] if live else [obj['id'] for j,obj in enumerate(details) if j!=i]
+        return dict(paths=compare(c,parent,t,params,tracks,background,other),step=60,request=params,
+                    frame='Controlled ECI' if not (tracked_source or live) else 'TEME approx.',
+                    utc=epoch+at if live or tracked_source else demos.epoch(src['preset'])+at if 'preset' in src else None,artificial=tracked_source and PORTABLE,
+                    rotation=rotation+at*7.292115e-5,units='km, km/s, elapsed seconds')
     center=parent.copy()
     collision=None
     if params['kind']=='collision':
-        if partner:
+        if opts is not None:
+            if opts.get('frame') not in ('rtn','inertial'):raise ValueError('Invalid impact frame')
+            v=vector(opts,'velocity',90000)
+            if opts['frame']=='rtn':v=basis(parent)@v
+            if not .01<=np.linalg.norm(v)<=90000:raise ValueError('Check relative speed')
+            m,n=c['mass'],params['impactor']
+            center[3:]+=n/(m+n)*v
+            collision=dict(relative_m_s=np.linalg.norm(v),available_J=.5*m*n/(m+n)*(v@v),
+                           projectile_m_s=(parent[3:]+v).tolist(),forced=True)
+        elif partner:
             # Explicit counterfactual co-location. Retain both instantaneous velocities.
             m,n=c['mass'],params['impactor']
             center[3:]=(m*parent[3:]+n*states[1,3:])/(m+n)
@@ -153,26 +189,49 @@ def branch(params):
     if params.get('yield_mode','fixed')=='fixed':
         law=dict(law,expected_fixed=c['count'],unconstrained=law['expected'])
         law['expected']=c['count']
-    cloud,frags,info=simulate(c,t,initial=center,law=law)
+    if kind in ('incoming','detach','directed'):
+        cloud,frags,info,t=custom_packet(c,parent,t,params)
+        if kind=='incoming' and not live:
+            grid=np.unique(np.r_[before[:-1],at+t])
+            y=p.at(src['model'],epoch+grid) if tracked_source else satellites(src,grid)[0]
+    else:
+        cloud,frags,info=simulate(c,t,initial=center,law=law)
     for o in frags:o.update(group=0,ready=600.,density=c['density'])
     event=dict(parent_si=parent.tolist(),center_si=center.tolist(),collision=collision,
                artificial=bool(PORTABLE or not tracked_source),source_mode=src['mode'])
     if live:
-        rest,details,coverage=neighbors(src,epoch+at,t,cloud,{params['target'],partner},c['threshold'])
+        exclude={partner} if kind=='incoming' else {params['target'],partner}
+        rest,details,coverage=neighbors(src,epoch+at,t,cloud,exclude,c['threshold'])
+        if kind=='incoming':
+            for obj in details:
+                if obj['id']==params['target']:
+                    obj.update(mass=c['mass'],radius_m=opts['target_radius_m'])
         event.update(catalogue=coverage,subject=chosen[0],hypothetical=True)
     else:
-        rest=np.delete(y[np.searchsorted(grid,at+t)],i,axis=1)
-        details.pop(i)
+        rest=y[np.searchsorted(grid,at+t)]
+        if kind!='incoming':
+            rest=np.delete(rest,i,axis=1)
+            details.pop(i)
+        elif not tracked_source:
+            details[i].update(mass=c['mass'],radius_m=opts['target_radius_m'])
     if tracked_source or live:event['utc']=datetime.fromtimestamp(epoch+at,timezone.utc).isoformat()
+    if 'preset' in src:event['utc']=datetime.fromtimestamp(demos.epoch(src['preset'])+at,timezone.utc).isoformat()
     auto=not tracked_source and src.get('auto',True)
+    event['auto']=auto
+    if kind=='incoming' and any(np.linalg.norm(cloud[0,0,:3]-s[:3])*1000<=frags[0]['radius_m']+o.get('radius_m',0)
+                                 for o,s in zip(details,rest[0])):
+        raise ValueError('Initial overlap. Start earlier or use a forced impact.')
     return finish(dict(params,source=src),t,np.concatenate([cloud,rest],axis=1),
                   frags+details,600.,rotation+at*7.292115e-5,
                   dict(event=event,release=info,packet=len(frags),trends={'release':curve(cloud[:,:info['law']['resolved']],t)},
                        frame='TEME approx.' if tracked_source or live else 'Controlled ECI'),
-                  dict(c,limit=params['count'],energy=params['energy'],
+                  dict(c,limit=params['count'],energy=params['energy'],window_s=c['hours']*3600,
                        live_epoch=epoch+at if live else None,snapshot=src.get('snapshot')) if auto else None)
 
 def scenario(params):
+    if isinstance(params,dict) and params.get('mode')=='demo':
+        demos.keys(params,['mode','document'],['orbit_only'])
+        params=demos.request(params['document'],params.get('orbit_only',False))
     if isinstance(params,dict) and params.get('mode')=='event':return branch(params)
     c=settings(params)
     mode=c['mode']
@@ -189,6 +248,7 @@ def scenario(params):
         extra.update(cohort=total,benchmark=benchmark(c['parent']),trends=trends,frame='TEME',
                      epoch=datetime.fromtimestamp(epoch,timezone.utc).isoformat())
     elif mode=='fleet':
+        if 'preset' in c:epoch=demos.epoch(c['preset'])
         y,details=satellites(c,t)
         extra.update(frame='Controlled ECI',trends={'fleet':curve(y,t)})
     elif mode=='synthetic':
@@ -214,9 +274,23 @@ def finish(c,t,y,details,skip,rotation,extra,auto=None,depth=0,elapsed=0.):
             at,i,j,k,u=hit
             nxt=collide(hit,y,t,details,auto,depth+1) if depth<MAX_EVENTS else None
             if nxt:
+                if 'release' in extra:
+                    # End any unperturbed free-flight diagnostics at contact.
+                    info=extra['release']
+                    info.pop('boundary_s',None)
+                    if 'sensitivity' in info:
+                        for key in ('times_s','max_offset_km'):
+                            info['sensitivity'][key]=info['sensitivity'][key][:k+1]
                 nt,ny,no,release,meta=nxt
                 n=release['law']['resolved']
                 meta['elapsed']=elapsed+at
+                if auto.get('live_epoch') is not None:
+                    meta['utc']=datetime.fromtimestamp(auto['live_epoch']+at,timezone.utc).isoformat()
+                preset=c.get('preset') or c.get('source',{}).get('preset')
+                if preset:
+                    auto=dict(auto,preset_epoch=demos.epoch(preset)+c.get('at',0))
+                if 'preset_epoch' in auto:
+                    meta['utc']=datetime.fromtimestamp(auto['preset_epoch']+elapsed+at,timezone.utc).isoformat()
                 cfg=dict(mode='event',kind='collision',target=' + '.join(meta['parents']),
                          at=elapsed+at,source={'mode':'fleet'},threshold=c['threshold'],seed=auto['seed'],
                          count=n,density=auto['density'])
@@ -235,6 +309,20 @@ def finish(c,t,y,details,skip,rotation,extra,auto=None,depth=0,elapsed=0.):
         ix=np.flatnonzero(~np.isfinite(y[:,i,0]))
         obj['exit_s']=float(t[ix[0]]) if len(ix) else None
     hits=screen(y,t,c['threshold'],skip,extra.get('packet',0)) if len(t)>1 else []
+    if depth==0 and auto:
+        timeline=[]
+        child=extra.get('next')
+        while child:
+            e=child['event']
+            center=np.array(e['center_si'][:3])/1000
+            timeline.append(dict(generation=e['generation'],parents=e['parents'],elapsed_s=e['elapsed'],
+                                 utc=e.get('utc'),position_km=center.tolist(),
+                                 altitude_km=np.linalg.norm(center)-R/1000,
+                                 relative_m_s=e['collision']['relative_m_s'],
+                                 regime=child['release']['law']['regime'],
+                                 resolved=child['release']['law']['resolved']))
+            child=child.get('next')
+        extra['contacts']=timeline
     return dict(config=c,version='1.1',units='km, km/s, elapsed seconds',step=step,
         duration=float(t[-1]),objects=details,states=serialize_states(y),hits=hits,
         skip=skip,rotation=rotation,**extra)

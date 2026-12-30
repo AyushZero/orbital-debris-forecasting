@@ -117,3 +117,29 @@ def test_swept_curved_path_and_prior_overlap():
     assert first_contact(y,t,bodies)[0]>60
     bodies[1]['catalogue']=True
     assert first_contact(y,t,bodies) is None
+
+
+def test_custom_incoming_and_comparison(demo):
+    key,now,*_=catalog.load()
+    src=dict(mode='live',snapshot=key,epoch=now,mass=500,radius=.5,auto=True)
+    req=dict(mode='event',kind='incoming',source=src,target='100000',at=0.,
+             count=8,seed=5,hours=1,density=1.,energy=30000,threshold=2,
+             mass=1000,impactor=10,angle=45,
+             custom=dict(frame='rtn',position=[0,.1,0],velocity=[0,-100,0],
+                         target_radius_m=.5,mass_kg=10,radius_m=.2,area_m2=.1))
+    scene=scenario(req)
+    assert scene['event']['catalogue']['eligible']==101
+    assert scene['event']['catalogue']['closest'][0]['id']=='100000'
+    assert set(scene['next']['event']['parents'])=={'100000','Incoming'}
+    assert scene['duration']==pytest.approx(.993,abs=.001)
+    assert scene['contacts'][0]['utc']==scene['next']['event']['utc']
+    assert scene['contacts'][0]['utc']!=scene['event']['utc']
+    out=scenario(dict(req,kind='engines',custom=dict(area_mass=.01)))
+    assert set(out['paths'])=={'sgp4','numerical'}
+    assert out['paths']['sgp4']['separation_km'][0]<1e-8
+    for mode in ('directed','detach'):
+        scene=scenario(dict(req,kind=mode,custom=dict(req['custom'],survivor_am=.01,
+                       direction=[0,1,0],cone_deg=10,velocity=[0,-1,0])))
+        assert scene['event']['catalogue']['eligible']==100
+        assert scene['release']['momentum_residual']<1e-6
+        assert scene['objects'][scene['release']['law']['resolved']]['id']=='Survivor'

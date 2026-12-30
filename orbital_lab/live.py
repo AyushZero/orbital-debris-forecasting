@@ -121,11 +121,12 @@ def seed(source,at,target,partner=None):
     return y,[objects[idx[i]] for i in names]
 
 @njit(cache=True)
-def sweep(cloud,others,limit):
+def sweep(cloud,others,limit,times=None):
     """Rank by chord miss, retain every interval that could enter the screen."""
     score=np.full(others.shape[1],np.inf)
     candidates=[]
     for k in range(len(cloud)-1):
+        dt=60. if times is None else times[k+1]-times[k]
         for i in range(others.shape[1]):
             for j in range(cloud.shape[1]):
                 x=others[k,i,0]-cloud[k,j,0]
@@ -141,8 +142,8 @@ def sweep(cloud,others,limit):
                 a=b=0.
                 for p in range(3):
                     chord=(others[k+1,i,p]-cloud[k+1,j,p])-(others[k,i,p]-cloud[k,j,p])
-                    a+=(60*(others[k,i,p+3]-cloud[k,j,p+3])-chord)**2
-                    b+=(60*(others[k+1,i,p+3]-cloud[k+1,j,p+3])-chord)**2
+                    a+=(dt*(others[k,i,p+3]-cloud[k,j,p+3])-chord)**2
+                    b+=(dt*(others[k+1,i,p+3]-cloud[k+1,j,p+3])-chord)**2
                 if np.sqrt(m)<=limit+4/27*(np.sqrt(a)+np.sqrt(b))+1e-8:
                     candidates.append((i,j,k))
     return score,candidates
@@ -154,11 +155,12 @@ def neighbors(source,epoch,t,cloud,exclude,limit):
     for start in range(0,len(ids),384):
         part=ids[start:start+384]
         y=paths([sats[i] for i in part],epoch+t)
-        scores,candidates=sweep(cloud,y,limit)
+        scores,candidates=sweep(cloud,y,limit,t)
         for i,j,k in candidates:
-            miss,u,v=refine(y[k,i]-cloud[k,j],y[k+1,i]-cloud[k+1,j],60.)
+            dt=t[k+1]-t[k]
+            miss,u,v=refine(y[k,i]-cloud[k,j],y[k+1,i]-cloud[k+1,j],dt)
             if miss<=limit and (part[i] not in hits or miss<hits[part[i]]['km']):
-                hits[part[i]]=dict(km=miss,t=t[k]+60*u,fragment=j,speed=v,id=objects[part[i]]['id'])
+                hits[part[i]]=dict(km=miss,t=t[k]+dt*u,fragment=j,speed=v,id=objects[part[i]]['id'])
         ranking.extend((d,i) for d,i in zip(scores,part) if np.isfinite(d))
         invalid+=int((~np.isfinite(scores)).sum())
     ranking.sort(key=lambda pair:(pair[1] not in hits,hits.get(pair[1],{}).get('km',pair[0])))

@@ -38,6 +38,44 @@ python -m orbital_lab.server
 
 The breakup and controlled encounter use the same numerical models in both installations. The portable copy includes the sampled log-density profile and aggregate spread targets. [Integration evidence](examples/orbit_lab/) records the original archive-backed run. Reproducing the tracked trajectories and the full validation command requires separately authorized local archives. No validation event is required to run the simulator.
 
+## Demonstrations from a file
+
+Open **Demo library** above Selected object. Pick a built-in example or drop in an edited JSON file. Use **Inspect inputs**, then **Run demonstration**. **Restart** returns to the original initial conditions even after impacts. **Satellites only** leaves out the scripted event so you can try the existing event buttons. Return to **Satellite lab** to restore the regular fleet controls.
+
+For a presentation, run [Incoming meteoroid](orbital_lab/web/demos/entry.json) first. Both objects start in the relative view. Contact occurs about four seconds later. Replay [Meteoroid near miss](orbital_lab/web/demos/flyby.json) with the same inputs except for a 0.1 km normal offset. Inspect **Passes** to see the roughly 100 m miss. These are controlled examples. No real orbit feeds, historical data, network access or training are needed after installation.
+
+Other examples include a [detached solar panel](orbital_lab/web/demos/panel.json), a [directional partial breakup](orbital_lab/web/demos/cone.json) and a [satellite given by a Cartesian state](orbital_lab/web/demos/orbit.json).
+
+### Make another demonstration
+
+1. Select a similar case and choose **Save JSON**. This saves editable input data. The main **Export JSON** button saves the much larger simulation result.
+2. Edit the template in a text editor, give it a distinct title and save as UTF-8 JSON. Upload it through **Demo library**. Uploaded cases remain available in that tab until reload. Keep the files for future sessions. The simulator receives the input document on Run. Use only demonstrator data.
+3. Keep `format` equal to `odyssey/1`. Enter a UTC epoch such as `2027-01-01T00:00:00Z`. All bodies share that epoch. If present, the event starts then. For a later release, load the satellites only and use Custom event.
+4. Add one to eight satellites. Use a unique ID starting with a letter, then letters, numbers, hyphens or underscores, up to 24 characters. Supply mass in kg (50 to 50000), radius in m, area in m² and **one** of the following orbit descriptions.
+   - A `circular` object uses altitude in km, inclination, ascending node longitude and phase in degrees. Phase is measured from the ascending node along the orbit.
+   - `position_km` and `velocity_km_s` use three Earth-centred inertial components each. Use a bound orbit. This format does not accept TLE text or geodetic coordinates.
+5. Set the event target to an existing ID. Incoming `position` is in km. Event `velocity` is in **m/s**. The incoming frame is either `rtn` for offsets from the target or `inertial` for absolute XYZ. Detachment and forced collision velocities are always increments relative to the parent, expressed in the chosen axes. The directed example uses an axis and a cone half-angle. Omit the event for orbit playback.
+6. A fixed seed repeats the sampled release. The optional `auto` switch enables contact resolution, `screen_km` controls close-pass reporting and `hours` can be 1 to 24. Keep the compact request under 4 KiB and the file under 32 KiB. Examples use assumed physical properties and fixed atmosphere for teaching. The date sets the clock and Earth rotation, not historical space weather.
+
+## Custom event and Compare paths
+
+Pause a scene, select an object, then choose **Custom event**. The selection is the reference for an incoming trajectory or the parent of a release. Set target mass, fragment cap, energy budget, screening distance, seed and atmospheric multiplier in the existing event controls. For a forced vector impact the editor overrides impactor mass and energy cap. Keep the original **Breakup** and **Collision** shortcuts for an isotropic explosion or an immediate forced collision.
+
+The editor uses seconds from scene start. Tracked and Live Earth scenes also accept UTC. Live Earth accepts offsets up to 48 hours either side of the view start, subject to snapshot validity. This propagates the same catalogue. It does not retrieve historical data or predict manoeuvres.
+
+| Operation | Inputs and interpretation |
+|---|---|
+| Incoming object | Give a single state at the chosen epoch. Inertial XYZ uses absolute Earth-centred km and m/s in the scene frame (TEME for catalogue scenes). Convert exported km/s to m/s first. RTN uses offsets from the selected body in km and inertial velocity differences in m/s. |
+| Component detachment | Set component mass, cross section, hard radius and velocity increment relative to the pre-release parent. The residual parent recoils. If separation plus recoil exceeds the budget, the run is rejected. |
+| Directional explosion | Set an ejecta mass ceiling, axis and cone half-angle. Directions are uniform in solid angle. Sampled mass can be below the ceiling. The survivor retains the remaining mass. Both kicks and recoil scale together if energy-limited. |
+| Forced impact | Supply relative velocity components in m/s. This assumes co-location and supersedes the partner selector. Use Incoming object to allow a miss. |
+
+R points outwards, N follows orbital angular momentum and T is N cross R. These are instantaneous axes. Velocity differences are not derivatives in a rotating frame. Hard radius governs contact. Cross section divided by mass governs drag. The incoming model is a near-Earth point mass with fixed drag assumptions. It has no ablation, structural failure, material response or atmospheric flight below 120 km. Optional uncertainty offsets perturb each specified axis separately and show maximum displacement before contact. They do not estimate collision probability.
+
+**Passes** lists close approaches. **Contact timeline** appears for resolved contacts and opens each resulting cloud. The JSON export includes contact times from run start, inertial centre positions, relative speeds and regimes. The Live Earth screen ranks the catalogue against the initial packet and keeps up to 48 neighbours for contact resolution. Subsequent generations use that retained population. Tracked history scenarios screen only. A missing contact does not establish safety.
+
+**Compare paths** continues the selected state numerically. Live Earth adds SGP4. Tracked cloud adds the shared Neural ODE, regression, fitted physics and SGP4 on their original history clocks. Differences at the start are possible. For tracked and fleet views, surrounding orbits are held fixed when counting passes. Live comparison does not rerun catalogue screening. Select an engine to follow it on the globe or export all eligible paths. Use the parent engine selector in a tracked custom event to change the background as well. A single state cannot supply a learned history.
+
 ## Optional browser verification from a fresh clone
 
 Keep the server running and open a second PowerShell at the repository root. With Chrome and Node.js 24 installed, run the following. Only the hosted commands need Streamlit. Local Live Earth needs a working CelesTrak connection or a valid cache.
@@ -45,10 +83,13 @@ Keep the server running and open a second PowerShell at the repository root. Wit
 ```powershell
 npm install --prefix .repro-ui --no-save playwright-core@1.62.1
 $env:NODE_PATH = (Resolve-Path .repro-ui\node_modules).Path
+.\.venv\Scripts\python.exe -m orbital_lab.offline_browser
 node deploy/odyssey/bridge_test.cjs
 node orbital_lab/exposure_browser_test.cjs 8765 portable
 node orbital_lab/browser_test.cjs 8765
 node orbital_lab/live_browser_test.cjs 8765
+node deploy/odyssey/check.cjs hosted demo
+node deploy/odyssey/check.cjs hosted custom
 node deploy/odyssey/check.cjs hosted portable
 node deploy/odyssey/check.cjs hosted lab
 node deploy/odyssey/check.cjs hosted live

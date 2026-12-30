@@ -1,0 +1,29 @@
+{
+  "format": "odyssey/1",
+  "title": "Custom satellite orbit",
+  "epoch_utc": "2027-01-01T00:00:00Z",
+  "hours": 1,
+  "seed": 7,
+  "fragment_cap": 48,
+  "screen_km": 2,
+  "energy_j": 200000,
+  "auto": true,
+  "satellites": [
+    {
+      "id": "Compass-1",
+      "mass_kg": 450,
+      "radius_m": 1.5,
+      "area_m2": 3,
+      "position_km": [
+        7000,
+        0,
+        0
+      ],
+      "velocity_km_s": [
+        0,
+        5.4,
+        5.3
+      ]
+    }
+  ]
+}

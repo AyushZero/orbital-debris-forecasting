@@ -1,0 +1,50 @@
+{
+  "format": "odyssey/1",
+  "title": "Directional fragmentation",
+  "epoch_utc": "2027-01-01T00:00:00Z",
+  "hours": 1,
+  "seed": 7,
+  "fragment_cap": 48,
+  "screen_km": 2,
+  "energy_j": 200000,
+  "auto": true,
+  "satellites": [
+    {
+      "id": "Aurora-1",
+      "mass_kg": 900,
+      "radius_m": 2,
+      "area_m2": 7.5,
+      "circular": {
+        "altitude_km": 550,
+        "inclination_deg": 53,
+        "raan_deg": 35,
+        "phase_deg": 20
+      }
+    },
+    {
+      "id": "Aurora-2",
+      "mass_kg": 900,
+      "radius_m": 2,
+      "area_m2": 7.5,
+      "circular": {
+        "altitude_km": 550,
+        "inclination_deg": 53,
+        "raan_deg": 35,
+        "phase_deg": 20.4
+      }
+    }
+  ],
+  "event": {
+    "target": "Aurora-1",
+    "frame": "rtn",
+    "kind": "directed",
+    "mass_kg": 95,
+    "direction": [
+      0,
+      1,
+      0.2
+    ],
+    "cone_deg": 20,
+    "survivor_am": 0.008
+  }
+}

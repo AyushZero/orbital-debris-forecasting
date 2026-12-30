@@ -883,3 +883,32 @@ python -m pytest -q tests
 - [x] Verified public release 7dc10cb via isolated checkout and HTTPS GitHub clone with Python 3.11 isolated dependencies. Each passed 460 tests with 35 archive, data or weight-dependent skips. Both replays passed in the clone (16102 paired errors and 42 subgroups in the earlier replay). Streamlit packaging and local portable Chrome workflow passed. Full training and per-object reproduction still require authorized inputs.
 - [x] Intermittent Streamlit stalls affected Exposure, reconstruction and encounter loading on different runs. Root cause unconfirmed. Demo e78e296 now retains the latest response per session, retries twice at 45 s intervals and releases the queue after 135 s. Checked missed and late responses, duplicate suppression, changed inputs, error invalidation, timeout and session isolation. 37 package tests passed again. Deployed Chrome checks confirmed the updated bridge, Exposure and full lab including cascades, reconstruction, controlled encounters, exports and mobile layout.
 - [x] Hosted Live Earth showed 16976 matching on CelesTrak backup fetched 2026-12-28 05:46 UTC. Direct refresh unavailable. Catalogue positions are estimates. Public local setup needs first feed access. R6.1 frozen and remaining validation events sealed.
+
+### Odyssey custom scenarios and engine comparison · local only
+- [x] Accept timestamped inertial state or instantaneous RTN offsets, finite input bounds and explicit physical assumptions. Verify impact and miss without forcing contact.
+- [x] Add component separation and directional partial release. Check total momentum including recoil, mass, cone and energy limits. Keep isotropic and forced modes.
+- [x] Reuse swept contacts and bounded cascades in fleet and Live Earth. Preserve tracked screen-only limits and catalogue sample disclosures.
+- [x] Compare eligible engines on the same clock, export paths and demonstrate model availability limits. Require automated browser and numerical regression checks. No new model training, validation access, deployment or Git changes.
+
+**Implementation decisions and evidence**
+
+- The incoming state is independent of the selected body in inertial mode. RTN components are instantaneous inertial differences. A hard sphere defines contact and an independent cross section sets drag. Optional axis perturbations are deterministic sensitivity bounds over the sampled directions only. No joint covariance, operational probability, ablation, composition model or real-world impact validation.
+- Partial releases use either an explicit component velocity or a uniform solid-angle cone and the existing explosion size/A/m and speed priors. The survivor carries the recoil. For explicit components we reject impossible energy requests. For a cone we reduce all kicks together. The new directions and survivor properties are scenario assumptions, not empirical calibration.
+- Incoming paths use 1 s RK4 internal steps and a bounded output grid, with terminal refinement to 120 km. The steep-entry test initially lost short passes because the global 600 s guard returned before checking unrelated pairs. The corrected filter excludes siblings only. One test with a -100 m/s tangential offset exited after roughly 1849 s, so the full-hour sensitivity check uses -10 m/s. Independent fast-entry tests retain the exit and check the remainder of the post-contact window.
+- A controlled 100 m offset and 100 m/s closing speed produces first entry near 0.993 s for 0.7 m combined radii. A 50 m normal offset produces only a pass. Incoming trajectories continue without forced impact. The timeline records only resolved contacts. Orbit uncertainty, interpolation, limited sample sizes and a maximum of four automatic generations constrain interpretation.
+- Tracked comparisons use existing development models with original epochs. The numerical path starts from the selected state. Holding other paths fixed isolates changes in candidate passes. Live Earth has a single GP state per satellite, so only SGP4 and a numerical continuation are eligible. New releases use numerical physics. Existing eight-day synthetic tracking supports the separate learned follow-up. No model promotion or changes to sealed inputs.
+- 508 development and 48 portable tests passed. Offline synthetic Live Earth, original lab, exposure and new browser scenarios passed on development inputs. Reproduction commands are in Odyssey-Guide.md.
+
+- [x] Final local portable check passed all four Chrome workflows with the staged model package, local web interface and isolated artificial Live Earth catalogue. No hosted update or external feed verification in this milestone. R6.1 remains frozen and validation remains sealed.
+
+### Reusable demonstrations · local
+- [x] Add a local JSON importer, example library, editable downloads and replay controls. Use the same physical engine and existing packaged simulator, with no external fetch or validation data.
+- [x] Verify file validation, custom orbits, collision vs miss, separation, repeatability, browser upload, restoration and portable packaging.
+
+- [x] Added five portable odyssey/1 inputs under orbital_lab/web/demos, browser preview, upload, session library, input download, satellites-only mode and full restart. Documented the format in Odyssey-Guide.md. Synthetic ECI numerical propagation only. Files describe initial conditions, never scripted contact outcomes.
+- [x] Controlled case measured 3.99988 s to first contact, 48 sampled pieces. Changing only the normal offset to 0.1 km yielded a 99.9996 m miss without contact. This verifies software behavior, not physical prediction accuracy.
+- [x] 525 development and 65 staged-package tests passed. Five local Chrome workflows passed, including edited file reimport, invalid file rejection, mobile layout, original lab, custom controls, synthetic Live Earth and exposure. No Git, remote deployment, sealed-event or R6.1 changes.
+
+### Scenario studio and demonstration release
+- [x] Merged simulator changes into the separate private deployment while retaining backup catalogue, historical replay and cloud transport. Private package passed 67 tests. Pushed a9a6212. Hosted component loaded with the new library.
+- [ ] Verify remote clone, isolated dependencies, offline workflows and hosted interactive checks. Validation inputs excluded.

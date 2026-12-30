@@ -137,6 +137,10 @@ export function render(data,t,selected,hit,probe=null){
   if(data.event&&!hit&&selected<data.release.law.resolved){
    const ranges=points.slice(0,data.release.law.resolved).filter(Boolean).map(p=>Math.hypot(p[0]-center[0],p[1]-center[1],p[2]-center[2])).sort((a,b)=>a-b)
    extent=Math.max(25,ranges[Math.floor(.9*ranges.length)])
+   if(data.reference>0&&points[data.reference]){
+    const distance=Math.hypot(...points[data.reference].slice(0,3).map((x,k)=>x-center[k]))
+    extent=data.config.kind==='detach'?Math.max(.3,distance):Math.max(2,Math.min(50,distance+5))
+   }
   }
   scale=Math.min(W,H)*.29*zoom/Math.max(.002,extent)
   ctx.strokeStyle='#223348';ctx.lineWidth=.7;ctx.beginPath()
@@ -252,7 +256,9 @@ export function render(data,t,selected,hit,probe=null){
   if(hot){ctx.strokeStyle=color(i);ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.stroke()}
  }
  const mark=marks.find(m=>m[3]===selected)
- const other=hit&&marks.find(m=>m[3]!==selected&&alert.has(m[3]))
+ const other=hit?marks.find(m=>m[3]!==selected&&alert.has(m[3])):
+  near&&data.reference>0&&selected===0&&marks.find(m=>m[3]===data.reference)
+ if(other&&!hit)label(other[0],other[1],data.objects[other[3]].id,'#ffbc76',W,H,other[0]<cx)
  if(mark)label(mark[0],mark[1],data.objects[selected].name?.slice(0,22)||data.objects[selected].id,color(selected),W,H,other&&other[0]>mark[0])
  else{ctx.font='11px Consolas,monospace';ctx.fillStyle='#a9bed6';ctx.fillText(points[selected]?'Selected object behind Earth':'Selected object outside model domain',20,H-115)}
  if(data.event&&!near){

@@ -1,13 +1,14 @@
 // Reuse the Odyssey Playwright workflows inside the Community Cloud component.
 const fs=require('node:fs')
 const hosted=process.argv[2]==='hosted'
-const file=process.argv[3]==='portable'?'exposure_browser_test':process.argv[3]==='live'?'live_browser_test':'browser_test'
+const file=({demo:'demo_browser_test',custom:'custom_browser_test',portable:'exposure_browser_test',live:'live_browser_test',lab:'browser_test'})[process.argv[3]||'lab']
+if(typeof file!=='string')throw Error('Choose demo, custom, portable, live or lab')
 const variable=file==='browser_test'?'page':'p'
 const src=fs.readFileSync('orbital_lab/'+file+'.cjs','utf8')
 .replaceAll('timeout:55000','timeout:150000')
 .replace(/setDefaultTimeout\(\d+\)/g,'setDefaultTimeout(150000)')
-.replace('const '+variable+'=await browser.newPage','const topPage=await browser.newPage')
-.replace(/(const topPage=await browser.newPage.*)/, `$1
+.replace(new RegExp('const '+variable+'=await (browser|b)\\.newPage'),'const topPage=await $1.newPage')
+.replace(/(const topPage=await (?:browser|b)\.newPage.*)/, `$1
 const ${variable}=wrap(topPage)`)
 function wrap(topPage){
  let frame
@@ -26,6 +27,7 @@ function wrap(topPage){
    if(!frame)throw Error('Missing Odyssey component')
    if(hosted)topPage.on('pageerror',e=>console.log(e.message.slice(0,160)))
    await frame.waitForSelector('#run')
+   await frame.waitForSelector('#library')
    if(hosted)console.log('Bounded cloud retry loaded',await frame.evaluate(()=>typeof transmit==='function'))
    console.log('Frame ready',new URL(frame.url()).pathname)
   }

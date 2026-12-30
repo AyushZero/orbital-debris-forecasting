@@ -62,7 +62,9 @@ def screen(y,times,limit,skip=0.,siblings=0):
     if not np.all(np.diff(times)>0) or y.shape!=(len(times),y.shape[1],6) or limit<=0:
         raise ValueError('invalid sampling')
     start=int(np.searchsorted(times,skip))
-    if start>=len(times)-1:return []
+    # Sibling suppression must not suppress encounters with unrelated bodies
+    # when a segment ends before the ten-minute exclusion expires.
+    if start>=len(times)-1 and not siblings:return []
     hits={}
     for i,j,k in shortlist(y,times,0 if siblings else start,limit,siblings,start):
         first=0 if siblings and i>=siblings else start

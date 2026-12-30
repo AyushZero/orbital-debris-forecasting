@@ -109,7 +109,7 @@ def collide(hit,y,t,objects,config,generation):
     if cap<1 or energy<=0:return None
     # Child states are sampled from the exact contact time. The final partial
     # minute is clipped in playback and screening by the caller.
-    duration=t[-1]-at
+    duration=(config.get('window_s',t[-1]) if generation==1 else t[-1])-at
     nt=np.arange(0,duration,60.)
     nt=np.r_[nt,duration]
     c=dict(seed=(config['seed']+generation*109)%1000000,count=cap,mass=m+n,

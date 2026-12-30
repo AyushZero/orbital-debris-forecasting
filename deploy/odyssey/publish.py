@@ -9,12 +9,14 @@ ROOT = HERE.parents[1]
 FILES = """
 requirements.txt requirements-research.txt debris/__init__.py
 orbital_lab/evidence.json orbital_lab/web/exposure.js
+orbital_lab/web/demos/entry.json orbital_lab/web/demos/flyby.json orbital_lab/web/demos/panel.json
+orbital_lab/web/demos/cone.json orbital_lab/web/demos/orbit.json tests/test_demos.py
 orbital_lab/__init__.py orbital_lab/portable.json orbital_lab/followup.py
 orbital_lab/web/index.html orbital_lab/web/style.css orbital_lab/web/earth.jpg
 orbital_lab/web/app.js orbital_lab/web/coast.js orbital_lab/web/live.js orbital_lab/web/globe.js
 examples/orbit.json examples/encounter.json examples/encounter_edge.json
 examples/research_r/errors.csv tests/test_orbital_lab.py tests/test_odyssey_contacts.py
-tests/test_live_earth.py tests/test_odyssey_exposure.py
+tests/test_live_earth.py tests/test_odyssey_exposure.py tests/test_custom_odyssey.py
 """.split()
 
 

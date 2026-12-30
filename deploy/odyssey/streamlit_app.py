@@ -41,8 +41,17 @@ def process():
             return
         result = calculate(path, json.loads(body))
         status = 200
-    except (ValueError, KeyError, TypeError, IndexError, ArithmeticError, RecursionError):
+    except (ValueError, KeyError, TypeError, IndexError, ArithmeticError, RecursionError) as error:
         status, result = 400, b'{"error":"Check scenario inputs or catalogue availability."}'
+        if path=='/run' and isinstance(error, ValueError):
+            safe = {'hours must be between 1 and 24', 'Unknown settings', 'Invalid event settings',
+                    'Event target must match a satellite ID', 'Supply one to eight satellites',
+                    'Select inertial or RTN coordinates', 'Specify a nonzero release axis',
+                    'Satellite bodies overlap at the initial epoch',
+                    'Insufficient ejecta mass for resolved fragments',
+                    'Use nonzero separation and an energy cap covering separation plus recoil'}
+            if str(error) in safe:
+                result = json.dumps({'error':str(error)}).encode()
     except Exception:
         logging.exception('Simulation failed')
         status, result = 503, b'{"error":"Simulation unavailable. Please retry."}'
