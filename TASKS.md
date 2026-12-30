@@ -4415,4 +4415,10 @@ python -m pytest -q tests
 
 ### Scenario studio and demonstration release
 - [x] Merged simulator changes into the separate private deployment while retaining backup catalogue, historical replay and cloud transport. Private package passed 67 tests. Pushed a9a6212. Hosted component loaded with the new library.
-- [ ] Verify remote clone, isolated dependencies, offline workflows and hosted interactive checks. Validation inputs excluded.
+- [x] Verify remote clone, isolated dependencies, offline workflows and hosted interactive checks. Validation inputs excluded.
+
+- [x] Released d45fdb5 and 18f1509. HTTPS GitHub checkout, new Python 3.11 environment, documented requirements and local Playwright 1.62.1 installation passed pip check. 490 tests passed and 35 requiring local archives, inputs or trained weights skipped. Both aggregate replays passed. The package built from this clone passed 65 tests. Offline browser tests passed for five workflows plus bridge queue recovery.
+- [x] Initial hosted component loads showed new controls but both demo and custom requests returned input errors. A backend/UI mismatch was suspected. Triggered a rebuild with private 27a6814 and added allowlisted input error messages. Hosted Chrome workflows then passed for demo library, custom studio, Live Earth, exposure and full lab. Verified editable JSON round trip, invalid inputs, contact timeline, cascade, five-engine comparison, reconstruction, encounter export and mobile layout. Some cloud requests took tens of seconds. Streamlit shell analytics/account requests returned 403/404 while simulator controls worked.
+- [x] Hosted Live Earth used CelesTrak backup fetched 2026-12-28 05:46 UTC, with 16976 matching on the tested view. Direct refresh reported network offline. Public local Live Earth still needs initial feed access. Built-in examples and isolated simulated catalogue tests work offline. No sealed event access, training changes, paper or report edits.
+
+- [x] Final hosted custom run executed from the fresh clone. Verified the absolute inertial state, all 12 one-axis perturbation paths counted in the sensitivity export, custom contacts, comparison playback and Live Earth branches. Sensitivity is not calibrated collision probability.
