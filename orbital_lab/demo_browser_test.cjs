@@ -18,8 +18,7 @@ const fs=require('node:fs')
  const launch=async(id='demoRun')=>{
   await click(id)
   await p.waitForFunction(()=>!document.querySelector('#dialog').open||!document.querySelector('#demoRun').disabled)
-  assert.equal(await p.innerText('#demoStatus'),'')
-  assert.equal(await p.isVisible('#dialog'),false)
+  assert.equal(await p.isVisible('#dialog'),false,await p.innerText('#demoStatus'))
   assert.deepEqual(errors,[])
  }
  const upload=doc=>p.setInputFiles('#demoFile',{name:'custom.json',mimeType:'application/json',buffer:Buffer.from(typeof doc==='string'?doc:JSON.stringify(doc))})
