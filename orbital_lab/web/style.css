@@ -166,3 +166,22 @@ body:has(#liveTools:not([hidden])) #clock:before{content:""}
 #demoDetails{margin:12px 0;color:var(--dim)}
 #demoDetails summary{cursor:pointer}
 #demoStatus{color:var(--alert);overflow-wrap:anywhere}
+#demoBar button{min-width:0;padding:6px 8px;flex:1}
+#summaryText{font-size:11px;color:var(--ink);line-height:1.6}
+#review,#stateEditor,.reviewRow b{color:var(--accent)}
+dialog.reviewDialog{width:min(650px,94vw)}
+.reviewRow{display:grid;text-align:left;gap:5px;padding:9px 6px;line-height:1.45;width:100%;height:auto;white-space:normal;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
+.reviewRow span{font-size:11px;color:var(--dim)}
+#totals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#08161c}
+#totals b{font-size:18px}
+#reviewSearch,#demoText,#stateForm input,#stateForm select,#opsScope{width:100%;min-width:0;margin:5px 0}
+#approaches{max-height:28vh;overflow:auto}
+.groundMap{width:100%;height:auto}
+#demoText{background:#09151a;color:var(--ink);font:11px/1.45 monospace;border:1px solid var(--line);height:180px;resize:vertical}
+#stateForm label{display:block;margin-top:6px}
+#stateForm .triple{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#stateForm .split{align-items:end}
+#stateForm .split>div,#stateForm .triple>div{min-width:0}
+#stateForm input[type=text]{padding:6px;background:#020608;color:var(--ink);border:1px solid var(--line)}
+#stateForm summary{cursor:pointer;color:var(--accent);margin:8px 0}
+@media(max-width:520px){#totals{grid-template-columns:1fr 1fr}}

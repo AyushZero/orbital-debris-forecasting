@@ -10,14 +10,14 @@ from orbital_lab.live import live_window,orbit
 from orbital_lab.exposure import analysis
 
 WEB=Path(__file__).parent/'web'
-STATIC={'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript'),
+STATIC={'/assessment.js':('assessment.js','text/javascript'),'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript'),
         '/live.js':('live.js','text/javascript'),
         '/exposure.js':('exposure.js','text/javascript'),
         '/coast.js':('coast.js','text/javascript'),
         '/style.css':('style.css','text/css'),'/earth.jpg':('earth.jpg','image/jpeg'),
         '/globe.js':('globe.js','text/javascript')}
 compute=threading.Lock()
-for preset in ('entry','flyby','panel','cone','orbit'):
+for preset in ('entry','flyby','panel','cone','orbit','shift','arrival','descent'):
     STATIC[f'/demos/{preset}.json']=(f'demos/{preset}.json','application/json')
 
 ENDPOINTS=('/run','/reconstruct','/sensitivity','/forecast','/live','/orbit','/exposure')
@@ -59,7 +59,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed() or self.path not in ENDPOINTS:return self.respond(403,b'{}')
         try:
             size=int(self.headers.get('Content-Length','0'))
-            if not 0<size<=4096 or self.headers.get_content_type()!='application/json':raise ValueError('Expected a small JSON object')
+            if not 0<size<=65536 or self.headers.get_content_type()!='application/json':raise ValueError('Expected a small JSON object')
             settings=json.loads(self.rfile.read(size))
             result=calculate(self.path,settings)
         except (ValueError,TypeError,KeyError,ArithmeticError) as e:

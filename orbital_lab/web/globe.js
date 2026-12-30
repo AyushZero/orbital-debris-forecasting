@@ -163,6 +163,27 @@ export function render(data,t,selected,hit,probe=null){
   if(!near&&front<0&&e*e+n*n<R*R)return null
   return [cx+scale*e,cy-scale*n,front]
  }
+ if(data.baseline){
+  ctx.beginPath();ctx.strokeStyle='#b8a0ff';ctx.setLineDash([5,4])
+  let start=true
+  for(const s of data.baseline){
+   const p=s&&project(s)
+   if(!p){start=true;continue}
+   if(start)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1])
+   start=false
+  }
+  ctx.stroke();ctx.setLineDash([])
+ }
+ if(!near&&data.flags){
+  ctx.strokeStyle='#ff9c4a';ctx.lineWidth=1.3
+  for(const flag of data.flags){
+   const p=project(flag.position)
+   if(!p)continue
+   const [x,y]=p
+   ctx.beginPath();ctx.arc(x,y,5,0,TAU);ctx.stroke()
+   if(Math.abs(t-flag.t)<.02)label(x,y,flag.other,'#ffae66',W,H,x<cx)
+  }
+ }
  const alert=new Set(hit?[hit.i,hit.j]:[])
  const color=i=>alert.has(i)?'#ff7a45':i===selected?'#7fe3ff':data.objects[i].kick!=null?'#ff996e':'#ffffff'
  // Draw only elapsed motion in the translating, non-rotating fragment frame.

@@ -38,9 +38,36 @@ python -m orbital_lab.server
 
 The breakup and controlled encounter use the same numerical models in both installations. The portable copy includes the sampled log-density profile and aggregate spread targets. [Integration evidence](examples/orbit_lab/) records the original archive-backed run. Reproducing the tracked trajectories and the full validation command requires separately authorized local archives. No validation event is required to run the simulator.
 
+## Assess a new observation
+
+Choose **Add / update** for manual entry or **Import data** for a file. The example picker uses the same assessment path. For a first run try [independent arrival](orbital_lab/web/demos/arrival.json), [changed orbit](orbital_lab/web/demos/shift.json) and [entry sensitivity](orbital_lab/web/demos/descent.json). All three contain invented inputs and run offline. **Save JSON** saves the scenario. **Inspect results → Export assessment** includes the scope, assumptions and snapshot key for an imported run. Replaying a live run requires the corresponding cached catalogue.
+
+- **Independent arrival** needs no target. Enter a UTC epoch ending in Z, Earth-centred TEME position in km and velocity in km/s, body mass in kg, cross section in m² and effective radius in m. Choose a screen distance and forecast window. **Add** uses the same state workflow for a new body. A sampled miss or an empty list cannot establish safety.
+- **Replace an existing state** uses the file ID or numeric catalogue ID. In Live Earth select a satellite first to prefill its estimated state at the paused clock. Change the state and supply physical inputs. The original trajectory stays visible as a dashed reference and is excluded from contact decisions. The catalogue on disk stays unchanged.
+- **Release** from a selected live satellite with Custom event or use **Import data → Directed release template**. The template takes the selected ID and clock. Replace the illustrative mass, radius, energy budget, ejected mass, axis, cone half-angle and remnant area-to-mass ratio in m²/kg. Apply the edited JSON before running. An odyssey/2 live release accepts directed, detach or breakup. For detach replace direction and cone with velocity in m/s, radius_m and area_m2. Omit release for breakup. Frame rtn uses instantaneous radial, transverse and normal axes. Inertial uses the scene axes.
+- **Scope** defaults to file-only for embedded populations. Selecting Live Earth adds active records from the pinned or available snapshot within eight days of its fetch time. Enter assumed neighbour masses and radii. Check the fetch time, unavailable records and partial arcs. Live Earth is a propagated catalogue estimate. It cannot identify an unobserved object or manoeuvre. Supply only data permitted on the server you use.
+
+### Accepted observation files
+
+Use UTF-8 text under 60,000 bytes and an encoded request under 64 KiB. The importer supports these restricted profiles.
+
+| Input | Interpretation |
+|---|---|
+| Odyssey JSON | odyssey/1 uses the satellite and event schema below. odyssey/2 uses the state and release examples above. |
+| State CSV | Header `epoch_utc,x_km,y_km,z_km,vx_km_s,vy_km_s,vz_km_s`. Use UTC ending in Z and TEME axes. |
+| TLE or OMM | One checksummed TLE pair or one compatible SGP4 [GP record](https://celestrak.org/NORAD/elements/index.php) in JSON, CSV or OMM KVN. SGP4 gives the state at the element epoch, then numerical propagation takes over. Check identity, mass, radius and area before running. |
+| OEM KVN | One Earth TEME UTC segment with position and velocity, without covariance. Multi-row CSV and OEM use 2–360 uniformly spaced samples 1–120 s apart. Only the supplied interval is screened for that trajectory. |
+| CDM KVN | Review the two object designators, UTC TCA and reported miss distance in metres. No impact simulation, covariance ingestion or probability calculation from a CDM. |
+
+### Interpreting results
+
+Select **Inspect results** to search passes, jump to a time or contact generation, compare updated positions and review entry cases. Orange points indicate closest approaches at different times. The catalogue summary retains the closest modeled pass per satellite per segment, including IDs outside the playback subset. The event budget is four contacts and up to 256 active bodies. A stopped chain is unresolved. The optional one-axis perturbations measure sensitivity. They do not provide calibrated probabilities.
+
+Only confirmed descending numerical arcs with an Earth clock enter the 120 km list, capped at 128. For the first four, Odyssey continues a hypothetical intact body up to one hour with 0.75×, 1× and 1.25× drag, a fixed reference atmosphere and a rotating spherical Earth. The map shows the nominal track and conditional endpoints. Skip-outs and timeouts have no endpoint. No ablation, survival, lift, winds, terrain, impact probability or casualty prediction is available. See [ESA re-entry safety](https://technology.esa.int/page/re-entry-safety) for the broader assessment problem.
+
 ## Demonstrations from a file
 
-Open **Demo library** above Selected object. Pick a built-in example or drop in an edited JSON file. Use **Inspect inputs**, then **Run demonstration**. **Restart** returns to the original initial conditions even after impacts. **Satellites only** leaves out the scripted event so you can try the existing event buttons. Return to **Satellite lab** to restore the regular fleet controls.
+Open **Import data** above Selected object. Pick a built-in example or drop in an edited JSON file. Use **Inspect or edit input JSON**, then **Run assessment**. **Restart** returns to the original initial conditions even after impacts. **Satellites only** leaves out the scripted event so you can try the existing event buttons. Return to **Satellite lab** to restore the regular fleet controls.
 
 For a presentation, run [Incoming meteoroid](orbital_lab/web/demos/entry.json) first. Both objects start in the relative view. Contact occurs about four seconds later. Replay [Meteoroid near miss](orbital_lab/web/demos/flyby.json) with the same inputs except for a 0.1 km normal offset. Inspect **Passes** to see the roughly 100 m miss. These are controlled examples. No real orbit feeds, historical data, network access or training are needed after installation.
 
@@ -49,13 +76,13 @@ Other examples include a [detached solar panel](orbital_lab/web/demos/panel.json
 ### Make another demonstration
 
 1. Select a similar case and choose **Save JSON**. This saves editable input data. The main **Export JSON** button saves the much larger simulation result.
-2. Edit the template in a text editor, give it a distinct title and save as UTF-8 JSON. Upload it through **Demo library**. Uploaded cases remain available in that tab until reload. Keep the files for future sessions. The simulator receives the input document on Run. Use only demonstrator data.
+2. Edit the template in a text editor, give it a distinct title and save as UTF-8 JSON. Upload it through **Import data**. Uploaded cases remain available in that tab until reload. Keep the files for future sessions. Non-scenario formats are sent to the simulator for parsing on selection. Running an assessment sends the edited document. Use only demonstrator data.
 3. Keep `format` equal to `odyssey/1`. Enter a UTC epoch such as `2027-01-01T00:00:00Z`. All bodies share that epoch. If present, the event starts then. For a later release, load the satellites only and use Custom event.
 4. Add one to eight satellites. Use a unique ID starting with a letter, then letters, numbers, hyphens or underscores, up to 24 characters. Supply mass in kg (50 to 50000), radius in m, area in m² and **one** of the following orbit descriptions.
    - A `circular` object uses altitude in km, inclination, ascending node longitude and phase in degrees. Phase is measured from the ascending node along the orbit.
    - `position_km` and `velocity_km_s` use three Earth-centred inertial components each. Use a bound orbit. This format does not accept TLE text or geodetic coordinates.
 5. Set the event target to an existing ID. Incoming `position` is in km. Event `velocity` is in **m/s**. The incoming frame is either `rtn` for offsets from the target or `inertial` for absolute XYZ. Detachment and forced collision velocities are always increments relative to the parent, expressed in the chosen axes. The directed example uses an axis and a cone half-angle. Omit the event for orbit playback.
-6. A fixed seed repeats the sampled release. The optional `auto` switch enables contact resolution, `screen_km` controls close-pass reporting and `hours` can be 1 to 24. Keep the compact request under 4 KiB and the file under 32 KiB. Examples use assumed physical properties and fixed atmosphere for teaching. The date sets the clock and Earth rotation, not historical space weather.
+6. A fixed seed repeats the sampled release. The optional `auto` switch enables contact resolution, `screen_km` controls close-pass reporting and `hours` can be 1 to 24. Keep the uploaded file below 60,000 bytes and each encoded request below 64 KiB. Examples use assumed physical properties and fixed atmosphere for teaching. The date sets the clock and Earth rotation, not historical space weather.
 
 ## Custom event and Compare paths
 
@@ -72,7 +99,7 @@ The editor uses seconds from scene start. Tracked and Live Earth scenes also acc
 
 R points outwards, N follows orbital angular momentum and T is N cross R. These are instantaneous axes. Velocity differences are not derivatives in a rotating frame. Hard radius governs contact. Cross section divided by mass governs drag. The incoming model is a near-Earth point mass with fixed drag assumptions. It has no ablation, structural failure, material response or atmospheric flight below 120 km. Optional uncertainty offsets perturb each specified axis separately and show maximum displacement before contact. They do not estimate collision probability.
 
-**Passes** lists close approaches. **Contact timeline** appears for resolved contacts and opens each resulting cloud. The JSON export includes contact times from run start, inertial centre positions, relative speeds and regimes. The Live Earth screen ranks the catalogue against the initial packet and keeps up to 48 neighbours for contact resolution. Subsequent generations use that retained population. Tracked history scenarios screen only. A missing contact does not establish safety.
+**Passes** lists close approaches. **Contact timeline** appears for resolved contacts and opens each resulting cloud. The JSON export includes contact times from run start, inertial centre positions, relative speeds and regimes. Each generation screens the eligible catalogue. Up to 48 neighbours enter playback, with earliest predicted contacts taking priority. Tracked history scenarios screen only. A missing contact does not establish safety.
 
 **Compare paths** continues the selected state numerically. Live Earth adds SGP4. Tracked cloud adds the shared Neural ODE, regression, fitted physics and SGP4 on their original history clocks. Differences at the start are possible. For tracked and fleet views, surrounding orbits are held fixed when counting passes. Live comparison does not rerun catalogue screening. Select an engine to follow it on the globe or export all eligible paths. Use the parent engine selector in a tracked custom event to change the background as well. A single state cannot supply a learned history.
 
@@ -130,7 +157,7 @@ Click a visible satellite or search by name or NORAD ID. The menu shows the firs
 
 **Breakup** starts a hypothetical cloud at the selected time. For **Collision**, choose a synthetic projectile or a satellite from the nearby list. The list refreshes when opened with a pointer. The forced scenario moves the partner to the target while preserving its estimated velocity. Check the displayed separation and set the assumed impactor and target masses. Restore the parent to return to the pre-event view.
 
-The server evaluates SGP4 at the event time and propagates the sampled debris with J2 and drag. Treat high-altitude releases as illustrative. The initial cloud is screened against the remaining eligible population. Up to 48 neighbors, prioritizing close approaches, continue on SGP4 in playback. **Surrounding satellites** controls assumed mass, radius and automatic resolution for the scenario. Existing overlaps and pairs of catalogue satellites cannot trigger a new catalogue impact on their own. Later clouds interact only within the retained simulation. These experiments provide no operational warning or calibrated probability.
+The server evaluates SGP4 at the event time and propagates the sampled debris with J2 and drag. Treat high-altitude releases as illustrative. The initial cloud is screened against the remaining eligible population. Up to 48 neighbors, prioritizing close approaches, continue on SGP4 in playback. **Surrounding satellites** controls assumed mass, radius and automatic resolution for the scenario. Existing overlaps and pairs of catalogue satellites cannot trigger a new catalogue impact on their own. Later generations screen the same snapshot again after removing consumed catalogue IDs. These experiments provide no operational warning or calibrated probability.
 
 ## Automatic contact and subsequent clouds
 

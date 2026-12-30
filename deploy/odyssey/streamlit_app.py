@@ -33,7 +33,7 @@ def process():
         return
     try:
         path, body = req['path'], req['body']
-        if path not in ENDPOINTS or not isinstance(body,str) or len(body.encode())>4096:
+        if path not in ENDPOINTS or not isinstance(body,str) or len(body.encode())>65536:
             raise ValueError
         # A retry can reuse only this session's identical last request.
         key = (ident, path, body)

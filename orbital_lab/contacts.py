@@ -104,13 +104,16 @@ def collide(hit,y,t,objects,config,generation):
     energy=.5*(m/(m+n))*n*speed**2
     law=yield_law(m,n,speed)
     law['target_area']=objects[i]['area']
-    other=[s for s in range(len(objects)) if s not in (i,j) and np.isfinite(y[k+1,s,0])]
-    cap=min(config.get('limit',48),MAX_ACTIVE-len(other)-1)
+    refresh=config.get('rescreen',False)
+    other=[s for s in range(len(objects)) if s not in (i,j) and np.isfinite(y[k+1,s,0])
+           and not (refresh and objects[s].get('catalogue'))]
+    cap=min(config.get('limit',48),MAX_ACTIVE-len(other)-1-(48 if refresh else 0))
     if cap<1 or energy<=0:return None
     # Child states are sampled from the exact contact time. The final partial
     # minute is clipped in playback and screening by the caller.
     duration=(config.get('window_s',t[-1]) if generation==1 else t[-1])-at
-    nt=np.arange(0,duration,60.)
+    sampled=any(objects[s].get('ephemeris') for s in other)
+    nt=np.arange(0,duration,min(60.,t[1]-t[0]) if sampled else 60.)
     nt=np.r_[nt,duration]
     c=dict(seed=(config['seed']+generation*109)%1000000,count=cap,mass=m+n,
            energy=min(config['energy'],energy),calibration=None,density=config['density'])
@@ -123,7 +126,18 @@ def collide(hit,y,t,objects,config,generation):
         initial=np.array([1000*interpolate(y[k,s],y[k+1,s],t[k+1]-t[k],u) for s in other])
         area=np.array([o['area']*o.get('density',1.) for o in survivors])
         rest=integrate(initial,area,nt,profile(),10.)/1000
-        if config.get('live_epoch'):
+        # A different pair can collide while an uploaded OEM arc survives.
+        # Keep the supplied trajectory instead of fitting a new numerical orbit.
+        for a,s in enumerate(other):
+            if not objects[s].get('ephemeris'):continue
+            for l,time in enumerate(at+nt):
+                if time>t[-1]+1e-6:
+                    rest[l,a]=np.nan
+                    continue
+                b=min(len(t)-2,max(0,np.searchsorted(t,time)-1))
+                dt=t[b+1]-t[b]
+                rest[l,a]=interpolate(y[b,s],y[b+1,s],dt,min(1.,(time-t[b])/dt))
+        if config.get('live_epoch') and not refresh:
             from orbital_lab.live import population,paths
             _,sats,_,lookup=population(config['snapshot'])
             indices=[a for a,obj in enumerate(survivors) if obj.get('catalogue')]

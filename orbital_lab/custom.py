@@ -68,7 +68,7 @@ def custom_packet(c, parent, times, params):
             bodies.append(dict(id=f'F-{i+1:03}',mass=m[i],length=length[i],area=area[i],
                                radius_m=np.sqrt(m[i]*area[i]/np.pi)))
     else:
-        m = np.array([number(opts,'mass_kg',.001,50000 if kind=='incoming' else mass-.001)])
+        m = np.array([number(opts,'mass_kg',.001,50000 if kind=='incoming' else mass-.001)],float)
         area = number(opts,'area_m2',1e-6,1e4)/m[0]
         if area > 10:
             raise ValueError('A/m above 10 m²/kg outside this approximation')
@@ -85,7 +85,7 @@ def custom_packet(c, parent, times, params):
             initial += parent
         if not R+120000 <= np.linalg.norm(initial[:3]) <= 1e8 or np.linalg.norm(initial[3:]) > 90000:
             raise ValueError('Check altitude (≥120 km), frame and velocity (≤90 km/s)')
-        if np.linalg.norm(initial[:3]-parent[:3]) <= bodies[0]['radius_m']+opts['target_radius_m']:
+        if parent is not None and np.linalg.norm(initial[:3]-parent[:3]) <= bodies[0]['radius_m']+opts['target_radius_m']:
             raise ValueError('Start outside the selected body. Use Collision for forced contact.')
         start = initial[None,:]
         info.update(initial_si=initial.tolist(),fragment_kg=m[0],residual_kg=0.,

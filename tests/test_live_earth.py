@@ -143,3 +143,60 @@ def test_custom_incoming_and_comparison(demo):
         assert scene['event']['catalogue']['eligible']==100
         assert scene['release']['momentum_residual']<1e-6
         assert scene['objects'][scene['release']['law']['resolved']]['id']=='Survivor'
+
+def test_independent_live_event(demo):
+    from orbital_lab.operations import stamp
+    key,now,*_=catalog.load()
+    src=dict(mode='live',snapshot=key,epoch=now,mass=500,radius=.5,auto=True)
+    rv=live.seed(src,0,'100000')[0][0]/1000
+    rv[0]+=.1
+    rv[3]-=.1
+    doc=dict(format='odyssey/2',epoch_utc=stamp(now),frame='TEME',kind='incoming',title='Arrival',
+             mass_kg=1,radius_m=.2,area_m2=.01,position_km=rv[:3].tolist(),velocity_km_s=rv[3:].tolist(),fragment_cap=8)
+    req=dict(mode='operations',document=doc,scope='live',snapshot=key,neighbor_mass_kg=500,neighbor_radius_m=.5)
+    a=scenario(req)['assessment']
+    assert a['contacts'] and [c['eligible'] for c in a['coverage'][:2]]==[101,100]
+    assert all(r['other']!='100000' for r in a['encounters'] if r['segment'])
+    doc.update(kind='update',id='100000')
+    a=scenario(req)['assessment']
+    assert a['coverage'][0]['eligible']==100 and a['deviation_km'][0]==pytest.approx(.1,abs=.0001)
+    assert not any(r['other']=='100000' for r in a['encounters'])
+
+
+def test_screen_beyond_playback(demo):
+    from orbital_lab.operations import stamp
+    for i,row in enumerate(demo[2]):
+        row['MEAN_ANOMALY']=demo[2][0]['MEAN_ANOMALY']+i*.003
+    key,now,*_=catalog.load()
+    src=dict(mode='live',snapshot=key,epoch=now,mass=500,radius=.5,auto=False)
+    rv=live.seed(src,0,'100000')[0][0]/1000
+    doc=dict(format='odyssey/2',epoch_utc=stamp(now),frame='TEME',kind='update',id='100000',title='Update',
+             mass_kg=500,radius_m=.5,area_m2=2,position_km=rv[:3].tolist(),velocity_km_s=rv[3:].tolist(),
+             screen_km=150,auto=False)
+    a=scenario(dict(mode='operations',document=doc,scope='live',snapshot=key,
+                    neighbor_mass_kg=500,neighbor_radius_m=.5))['assessment']
+    assert a['affected']==100 and a['coverage'][0]['shown']==48
+
+def test_mixed_and_release(demo):
+    from orbital_lab import demos
+    from orbital_lab.operations import stamp
+    key,now,*_=catalog.load()
+    doc=json.loads(Path('orbital_lab/web/demos/cone.json').read_text())
+    doc.update(epoch_utc=stamp(int(now)),auto=False,fragment_cap=8)
+    req=demos.request(doc)
+    req.update(at=65,screen_source=dict(mode='live',snapshot=key,epoch=int(now),mass=500,radius=.5,auto=False))
+    d=scenario(req)
+    assert d['assessment']['coverage'][0]['eligible']==101
+    assert d['event']['catalogue']['epoch']==int(now)+65
+    d=scenario(dict(req,target='100000'))
+    assert d['assessment']['coverage'][0]['eligible']==100
+    assert 'Aurora-1' in {o['id'] for o in d['objects']}
+    assert d['event']['subject']['id']=='100000'
+    release=dict(doc['event'])
+    del release['target'],release['kind']
+    standalone=dict(format='odyssey/2',frame='TEME',epoch_utc=stamp(int(now)),title='Release',
+                    mass_kg=900,radius_m=2,id='100000',kind='directed',release=release,fragment_cap=8,auto=False)
+    d=scenario(dict(mode='operations',scope='live',document=standalone,snapshot=key,
+                    neighbor_mass_kg=500,neighbor_radius_m=.5))
+    assert d['assessment']['coverage'][0]['eligible']==100
+    assert d['release']['axis_eci']

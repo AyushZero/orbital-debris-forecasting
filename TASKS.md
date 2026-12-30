@@ -4422,3 +4422,14 @@ python -m pytest -q tests
 - [x] Hosted Live Earth used CelesTrak backup fetched 2026-12-28 05:46 UTC, with 16976 matching on the tested view. Direct refresh reported network offline. Public local Live Earth still needs initial feed access. Built-in examples and isolated simulated catalogue tests work offline. No sealed event access, training changes, paper or report edits.
 
 - [x] Final hosted custom run executed from the fresh clone. Verified the absolute inertial state, all 12 one-axis perturbation paths counted in the sensitivity export, custom contacts, comparison playback and Live Earth branches. Sensitivity is not calibrated collision probability.
+
+### U1–U7 · Odyssey engineering only · local execution
+- [x] U1–2 One importer for user and sample files, manual state updates and events. Require explicit frames, units, epochs, catalogue identity and source provenance. No silent substitution of missing catalogue data.
+- [x] U3–4 Screen independent arrivals, replacements and release packets against the eligible catalogue. Re-screen surviving simulated objects after contacts, exclude consumed originals, report coverage and respect finite budgets. Preserve negative/near-miss outcomes and distinguish sensitivity from probability.
+- [x] U5 Consolidated assessment, reference versus supplied state, marked encounters with time navigation, event chronology and export. Retain previous workflows.
+- [x] U6 Identify numerical 120 km crossings. Evaluate an explicitly conditional intact-body descent envelope with documented assumptions. No survival probability, operational ground prediction or casualty estimate.
+- [x] U7 Test controlled hit/miss/replacement, catalogue refresh, validation failures, packaging and browser regressions. Stop at validated engineering scope. No Git, deployment, training, research code, new data studies or sealed inputs.
+
+**U1–U7 local engineering acceptance** — 539 tests passed in the workspace, 79 passed in a separately staged portable package (overlapping suite), and six offline Chrome workflows passed with a 1,102-object artificial catalogue. The final sampled-survivor change was checked by both Python suites after the browser run. Reproduce with `python -m pytest -q tests`, `python -m orbital_lab.offline_browser` and `python deploy/odyssey/publish.py --prepare .repro-odyssey-verify-new` followed by the test command inside that new directory. Use the Python 3.11 simulator environment, Chrome and Playwright as described in Odyssey-Guide.md.
+
+Local only. No live-provider reliability or hosted deployment test in this phase. No Git, publication, training or validation changes. R6.1 remains frozen and all sealed events stay sealed. Use Import data or Add / update, then Inspect results. Screening and intact-body descent are engineering scenarios only.

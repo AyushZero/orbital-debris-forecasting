@@ -1,4 +1,5 @@
 import {state,render,orient,reset} from './globe.js'
+import {review} from './assessment.js'
 import {showExposure,planeFor,exportStudy} from './exposure.js'
 import {windowAt,choices,partners,traces,separation} from './live.js'
 const $=id=>document.getElementById(id)
@@ -64,7 +65,7 @@ function showLive(d,at,speed='1×',target='25544',move=true){
  pick=d.ids.get(target)??0
  t=Math.min(d.duration,Math.max(0,at-d.config.epoch))
  $('liveTools').hidden=$('liveActions').hidden=false
- for(const id of ['after','continuation','learned','restartDemo'])$(id).hidden=true
+ for(const id of ['after','continuation','learned','restartDemo','summaryCard'])$(id).hidden=true
  $('tabs').parentElement.hidden=$('modes').parentElement.hidden=true
  $('earthMode').classList.add('on');$('fleetMode').classList.remove('on')
  $('now').hidden=false
@@ -132,7 +133,10 @@ function eventSettings(kind){
  const value=id=>$(id).valueAsNumber
  const source=data.live?{...data.config,auto:$('liveAuto').checked,mass:value('assumeM'),radius:value('assumeR')}:data.config
  const partner=data.live&&kind==='collision'?$('partner').value:''
- return {mode:'event',source,target:data.objects[pick].id,at:t,kind,...(partner?{partner}:{}),
+ const op=data.operation
+ const screen_source=op?.snapshot&&source.preset?{mode:'live',snapshot:op.snapshot,epoch:op.epoch,
+   auto:source.auto,mass:op.request.neighbor_mass_kg,radius:op.request.neighbor_radius_m}:null
+ return {mode:'event',source,target:data.objects[pick].id,at:t,kind,...(partner?{partner}:{}),...(screen_source?{screen_source}:{}),
   count:value('pieces'),mass:value('targetMass'),impactor:value('impactor'),angle:value('angle'),
   yield_mode:$('yieldMode').value,explosion_scale:value('explosionScale'),
   energy:value('budget'),seed:value('eventSeed'),hours:value('eventHours'),
@@ -291,7 +295,11 @@ $('undo').onclick=()=>{
   if(old.partner){partners(data,t,pick,old.partner);draw()}
   return
  }
- root=old.data;depth=0;display(old.data,old)
+ if(old.mode){
+  mode=old.mode;controls()
+  document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode))
+ }
+ root=old.root||old.data;depth=old.depth||0;display(old.data,old)
 }
 function controls(){
  const count=pair(num('count','Fragments',64,8,96),num('seed','Seed',7,0,999999))
@@ -390,6 +398,13 @@ async function run(kind=null){
 }
 function display(next,restore=null){
   data=next;pick=restore?.pick??0;hit=restore?.hit??null
+  const assessment=root?.assessment
+  $('summaryCard').hidden=!assessment||!!data.forecast
+  if(assessment&&!data.forecast){
+   $('summaryText').textContent=assessment.encounters.length+' passes · '+assessment.contacts+' contacts · '+assessment.entries.length+' entries'+
+    (assessment.coverage[0].eligible!=null?' · '+assessment.affected+' catalogue IDs in screen':' · scenario population')
+   data.flags=assessment.encounters.filter(x=>x.segment===depth&&x.position)
+  }
   prefetch=null;synced=false
   $('liveTools').hidden=$('liveActions').hidden=$('now').hidden=true
   $('earthMode').classList.remove('on');$('fleetMode').classList.toggle('on',data.config.mode==='fleet')
@@ -419,7 +434,7 @@ function display(next,restore=null){
    list.onclick=contactTimeline
    $('contact').append(list)
   }
-  $('undo').textContent=depth?'Restore initial scene':'Restore parent'
+  $('undo').hidden=!prior; $('undo').textContent=depth?'Restore initial scene':'Restore parent'
   $('trigger').hidden=!['tracked','fleet'].includes(mode)
   for(const el of [form,$('run'),$('extra'),$('caveat')])el.hidden=!!data.event
   if(mode==='fleet'){
@@ -441,7 +456,7 @@ function display(next,restore=null){
    $('eventInfo').innerHTML=line(({incoming:'Reference',directed:'Directional',detach:'Detachment',collision:'Collision'})[c.kind]||'Breakup',c.target)+
     (e.generation?line('Automatic contact '+e.generation,fmt(e.contact_m,3)+' m'):'')+
     line('Regime',b.law.regime)+(b.law.expected==null?'':line('Expected · 11 cm–2 m',fmt(b.law.unconstrained??b.law.expected,1))+line('Simulated sample',resolved+' / cap '+b.law.limit))+
-    line('Parent model',e.source_mode==='live'?'SGP4 / scenario':c.source.mode==='tracked'?models[c.source.model]:'J2 + drag')+
+    line(e.operation?'Input model':'Parent model',e.operation?(data.objects[0].ephemeris?'Supplied samples':'State + J2 + drag'):e.source_mode==='live'?'SGP4 / scenario':c.source.mode==='tracked'?models[c.source.model]:'J2 + drag')+
     (e.collision?line('Relative velocity',fmt(e.collision.relative_m_s/1000,3)+' km/s')+
      line('Center velocity change',fmt(Math.hypot(...e.center_si.slice(3).map((v,j)=>v-e.parent_si[j+3])),2)+' m/s'):'')+
     (incoming?line('Incoming mass',fmt(b.fragment_kg,3)+' kg'):line('Ejection energy',fmt(b.kinetic_J/1000,2)+' kJ')+
@@ -454,7 +469,7 @@ function display(next,restore=null){
     if(e.collision?.partner)$('eventInfo').innerHTML+=line('Forced partner',e.collision.partner.name)+line('Estimated separation at start',km(e.collision.original_distance_km))
     if(e.catalogue){
      const n=e.catalogue
-     $('eventInfo').innerHTML+=line('Screened neighbors',n.eligible-n.unavailable)+line('In screen / displayed',n.within+' / '+n.shown)+note('Only displayed neighbors participate in subsequent hypothetical impacts. Masses and radii are assumed.')
+     $('eventInfo').innerHTML+=line('Screened neighbors',n.eligible-n.unavailable)+line('In screen / displayed',n.within+' / '+n.shown)+note('Active catalogue re-screened after contacts. Masses and radii are assumed.')
     }
    }
    if(incoming||c.kind==='detach'){
@@ -468,9 +483,12 @@ function display(next,restore=null){
   }
   $('restartDemo').hidden=!root?.demo||!!data.forecast
   if(root?.demo&&data.event){
-   $('source').textContent='DEMO / '+c.kind.toUpperCase()
+   $('undo').hidden=!prior
+   $('undo').textContent='Return to previous scene'
+   $('source').textContent='SCENARIO / '+(data.event.operation||c.kind).toUpperCase()
    $('stamp').textContent=data.event.utc||root.demo.epoch_utc
-   if(c.kind==='incoming'||c.kind==='detach'){
+   if(data.event.operation)$('sceneName').textContent=root.demo.title
+   if(!data.event.operation&&(c.kind==='incoming'||c.kind==='detach')){
     data.reference=data.objects.findIndex(o=>o.id===(c.kind==='incoming'?c.target:'Survivor'))
     const pass=data.hits.find(h=>h.j===0&&h.i===data.reference)
     if(pass)$('eventInfo').innerHTML+=line(data.next&&data.next.event.parents.includes('Incoming')?'First contact':'Closest screened pass',km(pass.km)+' · '+fmt(pass.t,3)+' s')
@@ -571,6 +589,11 @@ function draw(){
  }else $('angle').parentElement.hidden=false
  if(c.mode==='tracked')html+=line('Last fix before issue',fmt(o.age_s/3600,1)+' h')
  if(o.catalogue)html+=line('Object',o.name)+line('Neighbor model','SGP4')
+ if(d.baseline&&pick===0){
+  const i=Math.min(Math.round(t/d.step),d.baseline.length-1)
+  const diff=d.assessment.deviation_km[i]
+  html+=line('Offset · nearest sample',diff==null?'Unavailable':km(diff))+note('Dashed line shows the original path.')
+ }
  if(o.kick!=null)html+=line('Mass / A:m',fmt(o.mass,3)+' kg · '+fmt(o.area,3)+' m²/kg')+line('Impulse speed',fmt(o.kick)+' m/s')
  else if(o.area!=null)html+=line('Area / mass',fmt(o.area,3)+' m²/kg')
  if(o.exit_s!=null)html+=line('First invalid sample',clock(o.exit_s),'warn')
@@ -792,7 +815,7 @@ $('returnCloud').onclick=()=>{
 }
 $('learned').onclick=async()=>{
  play(false)
- const req={root:root.config,depth,id:data.objects[pick].id}
+ const req={root:root.operation?.request||root.config,depth,id:data.objects[pick].id}
  modal('<h2>Simulated tracking · '+req.id+'</h2><div id="forecast">Fitting eight past arcs and propagating day 9…</div>')
  const box=$('forecast')
  try{
@@ -833,6 +856,22 @@ $('time').oninput=()=>{play(false);t=+$('time').value;draw()}
 $('pick').onchange=()=>{if(!data||busy)return;hit=null;pick=+$('pick').value;if(data.live)return selectLive(pick);orient(data,pick,t);draw();if(tab==='Passes')panel(tab)}
 $('speed').onchange=()=>{synced=false;last=performance.now();draw()}
 window.onresize=()=>{if(tab==='Evolution')plot()}
+$('review').onclick=()=>{
+ if(!root?.assessment||busy)return
+ play(false)
+ review(root,modal,(segment,at,pair)=>{
+  let scene=root
+  for(let i=0;i<segment;i++)scene=scene.next
+  depth=segment
+  const first=scene.objects.findIndex(o=>o.id===pair?.source)
+  const second=scene.objects.findIndex(o=>o.id===pair?.other)
+  const h=pair&&second>=0?scene.hits.find(x=>x.i===second&&x.j===first||x.j===second&&x.i===first):null
+  $('dialog').close()
+  display(scene,{t:Math.min(at,scene.duration),pick:Math.max(0,first),hit:h,tab:'Passes',speed:'1×'})
+  if(pair?.position&&!h)$('stamp').textContent=pair.other+' · '+pair.name+' · '+km(pair.km)
+  $('sky').scrollIntoView({block:'nearest'})
+ },download)
+}
 function contactTimeline(){
  play(false)
  modal('<h2>Simulated contacts</h2><p>Time since the start of this run · '+root.frame+
@@ -879,60 +918,136 @@ function tick(now){
 }
 controls();run();requestAnimationFrame(tick)
 
-// Local scenario library. Documents contain inputs only, never trusted playback data.
-const demoNames={entry:'01   Incoming meteoroid',flyby:'02   Meteoroid near miss',panel:'03   Detached solar panel',cone:'04   Directional fragmentation',orbit:'05   Custom satellite orbit'}
+// One input path for manual observations, selected examples and file uploads.
+const demoNames={entry:'Incoming meteoroid',flyby:'Meteoroid near miss',panel:'Detached solar panel',cone:'Directional fragmentation',orbit:'Custom satellite orbit',arrival:'Independent arrival',shift:'Changed orbit',descent:'Entry sensitivity'}
 const uploadedDemos=new Map()
 let demoSelection='entry'
-$('library').onclick=()=>{
+$('library').onclick=()=>openInputs()
+$('stateEditor').onclick=()=>{
+ if(!data||busy)return
+ play(false)
+ const live=data.live&&data.visible.has(pick)
+ const epoch=live?data.config.epoch+t:Date.now()/1000
+ const v=live?state(data,t,pick):null
+ openInputs({format:'odyssey/2',frame:'TEME',title:live?'Updated satellite state':'New state',
+  epoch_utc:new Date(1000*epoch).toISOString(),kind:live?'update':'incoming',
+  ...(live?{id:data.objects[pick].id}:{}),hours:1,screen_km:2,
+  position_km:v?Array.from(v.slice(0,3)):null,velocity_km_s:v?Array.from(v.slice(3)):null})
+}
+function openInputs(manual=null){
  if(busy)return
  play(false)
- modal('<h2>Demo library</h2><p>Run a controlled scenario or load its satellites to try your own event. All orbits use the numerical engine.</p>'+
-  select('demoChoice','Choose a demonstration',demoNames)+
-  '<label id="demoDrop" for="demoFile">Choose or drop a JSON file<input type="file" id="demoFile" accept=".json,application/json"></label>'+
-  '<div id="demoPreview" aria-live="polite"></div><details id="demoDetails"><summary>Inspect inputs</summary><pre id="demoText"></pre></details>'+
-  '<p>Use a downloaded template to add a scenario. Files stay in this tab. The simulator receives the inputs when you run them. No live catalogue required.</p>'+
-  '<div role="status" id="demoStatus"></div><button class="primary" id="demoRun">Run demonstration →</button>'+
+ const old={mode,root,depth,data,pick,t,hit,tab,speed:$('speed').value,following,partner:$('partner').value}
+ modal('<h2>Import & assess</h2><p>Use an observation, an event file or an example. Inputs are processed by the simulator. Use only data you can share with this instance.</p>'+
+  select('demoChoice','Examples and session files',demoNames)+
+  '<label id="demoDrop" for="demoFile">Choose or drop a file<input type="file" id="demoFile" accept=".json,.csv,.txt,.tle,.omm,.oem,.cdm,.kvn"></label>'+
+  '<p>Odyssey JSON · TEME state CSV · TLE / OMM · TEME OEM · CDM review</p>'+
+  '<div id="demoPreview" aria-live="polite"></div>'+
+  '<form id="stateForm"></form>'+
+  (old.data.live&&old.data.visible.has(old.pick)?'<button id="makeRelease" class="wide">Directed release template · '+old.data.objects[old.pick].id+'</button>':'')+
+  '<details id="demoDetails"><summary>Inspect or edit input JSON</summary>'+
+  '<textarea id="demoText" aria-label="Scenario JSON"></textarea><button id="applyDoc">Apply JSON</button></details>'+
+  '<div id="scopeBox">'+select('opsScope','Screen against',{file:'File population only',live:'Live Earth + supplied population'})+
+  '<div id="opsAssume">'+pair(num('opsMass','Other mass · kg',1000,50,50000,'any'),num('opsRadius','Other radius · m',.5,.01,10,'any'))+
+  note('Assumed per catalogue object. Uses the displayed snapshot or the active feed. Epoch must be within eight days of its fetch time.')+'</div></div>'+
+  '<div role="status" id="demoStatus"></div><button class="primary" id="demoRun">Run assessment →</button>'+
   '<div class="split"><button id="demoOrbit">Satellites only</button><button id="demoSave">Save JSON</button></div>')
- const choice=$('demoChoice'),file=$('demoFile'),drop=$('demoDrop'),status=$('demoStatus')
+ const choice=$('demoChoice'),file=$('demoFile'),drop=$('demoDrop'),status=$('demoStatus'),scope=$('opsScope'),form=$('stateForm')
  const actions=[$('demoRun'),$('demoOrbit'),$('demoSave')]
  let documentData=null,version=0
  const lock=on=>actions.forEach(b=>b.disabled=on)
  for(const [key,doc] of uploadedDemos)choice.add(new Option('File · '+doc.title,key))
  choice.value=demoSelection
- async function preview(input){
+ scope.onchange=()=>$('opsAssume').hidden=scope.value!=='live'
+ function stateForm(doc){
+  form.replaceChildren()
+  if(doc.format!=='odyssey/2'||!['incoming','update','add'].includes(doc.kind))return
+  const xyz=(key,label,values,limit)=>'<label>'+label+'</label><div class="triple">'+[0,1,2].map(i=>
+   num(key+i,'XYZ'[i],Number.isFinite(values?.[i])?values[i]:'',-limit,limit,'any')).join('')+'</div>'
+  const field=(key,label,value,min,max)=>num(key,label,Number.isFinite(value)?value:'',min,max,'any')
+  form.innerHTML=select('opsKind','Observation',{incoming:'Independent arrival',add:'Add an object',update:'Replace an existing state'})+
+   '<label id="opsID">Original ID<input type="text" id="opsIdent" maxlength="24"></label>'+
+   pair(field('opsKg','Mass · kg',doc.mass_kg,.001,50000),field('opsArea','Area · m²',doc.area_m2,.000001,10000))+
+   pair(field('opsR','Radius · m',doc.radius_m,.001,100),field('opsLimit','Screen · km',doc.screen_km??2,.01,150))+
+   (doc.samples?note(doc.samples.length+' supplied samples · interpolated only within their window.'):
+   '<label>UTC epoch<input type="text" id="opsUTC" required></label>'+
+   xyz('opsP','TEME position · km',doc.position_km,100000)+xyz('opsV','TEME velocity · km/s',doc.velocity_km_s,90)+
+   num('opsH','Hours',Number.isInteger(doc.hours)?doc.hours:1,1,24)+
+   '<details><summary>Independent sensitivity inputs</summary>'+pair(field('opsPS','Position σ · m',doc.position_sigma_m??0,0,10000),
+    field('opsVS','Velocity σ · m/s',doc.velocity_sigma_m_s??0,0,100))+'</details>')+
+   note('Numerical state continuation or supplied arc. Updated IDs replace their original path for this run only. GP inputs initialize at their element epoch.')
+  $('opsIdent').value=doc.id??''
+  if($('opsUTC'))$('opsUTC').value=doc.epoch_utc
+  $('opsKind').value=doc.kind
+  $('opsKind').onchange=()=>{
+   $('opsID').hidden=$('opsKind').value!=='update'
+   $('opsIdent').required=!$('opsID').hidden
+  }
+  $('opsKind').onchange()
+  form.onsubmit=e=>e.preventDefault()
+ }
+ function current(){
+  const doc={...documentData}
+  if($('opsKind')){
+   if(!form.reportValidity())throw Error('Complete the physical inputs.')
+   const value=id=>$(id).valueAsNumber
+   doc.kind=$('opsKind').value
+   if(doc.kind==='update')doc.id=$('opsIdent').value.trim()
+   else delete doc.id
+   Object.assign(doc,{mass_kg:value('opsKg'),area_m2:value('opsArea'),radius_m:value('opsR'),screen_km:value('opsLimit')})
+   if(!doc.samples)Object.assign(doc,{position_km:[0,1,2].map(i=>value('opsP'+i)),
+     velocity_km_s:[0,1,2].map(i=>value('opsV'+i)),epoch_utc:$('opsUTC').value.trim(),
+     hours:value('opsH'),position_sigma_m:value('opsPS'),velocity_sigma_m_s:value('opsVS')})
+  }
+  return doc
+ }
+ async function preview(input=null,preset=null){
   const ticket=++version
-  documentData=null
-  lock(true)
-  status.textContent='Reading scenario…'
-  $('demoPreview').textContent=$('demoText').textContent=''
+  documentData=null;lock(true)
+  status.textContent='Reading inputs…'
+  $('demoPreview').textContent=$('demoText').value=''
+  form.replaceChildren()
   try{
    let doc
-   if(input){
-    if(input.size>32768)throw Error('Choose a JSON template under 32 KiB, not an exported trajectory.')
-    doc=JSON.parse((await input.text()).replace(/^\uFEFF/,''))
+   if(preset)doc=preset
+   else if(input){
+    if(input.size>60000)throw Error('Choose an input under 60 kB, not an exported trajectory.')
+    const raw=(await input.text()).trim()
+    if(raw.startsWith('{')||raw.startsWith('[')){
+     doc=JSON.parse(raw)
+     if(!doc?.format)doc=await api('/run',{mode:'import',text:raw})
+    }else doc=await api('/run',{mode:'import',text:raw})
    }else if(uploadedDemos.has(choice.value))doc=uploadedDemos.get(choice.value)
    else{
-    if(!Object.hasOwn(demoNames,choice.value))throw Error('Select a demo.')
+    if(!Object.hasOwn(demoNames,choice.value))throw Error('Select a file.')
     const result=await fetch('./demos/'+choice.value+'.json')
     if(!result.ok)throw Error('Cannot open example.')
     doc=await result.json()
    }
    if(ticket!==version||!status.isConnected)return
-   if(doc?.format!=='odyssey/1'||!Array.isArray(doc.satellites)||!doc.satellites.length||typeof doc.title!=='string')
-    throw Error('Expected an odyssey/1 scenario. Download a template with Save JSON.')
-   if(new TextEncoder().encode(JSON.stringify({mode:'demo',document:doc,orbit_only:true})).length>4096)
-    throw Error('Scenario exceeds 4 KiB of compact inputs.')
-   const lines=[doc.title,doc.epoch_utc+'  ·  '+(doc.hours??1)+' h  ·  '+(doc.auto===false?'Screen only':'Auto contacts')]
-   for(const s of doc.satellites)lines.push(s.id+'  ·  '+s.mass_kg+' kg  ·  '+(s.circular?s.circular.altitude_km+' km circular':'Cartesian XYZ'))
+   $('demoDetails').open=false
+   const review=doc?.format==='cdm-review'
+   $('scopeBox').hidden=$('demoDetails').hidden=review
+   if(review){
+    $('demoPreview').textContent='Reported CDM · '+doc.objects.join(' / ')+'\n'+doc.tca+' · '+doc.miss_m+' m\nReview only. No trajectory or probability was computed.'
+    status.textContent=''
+    return
+   }
+   if(!['odyssey/1','odyssey/2'].includes(doc?.format)||typeof doc.title!=='string')throw Error('Expected Odyssey JSON or a supported observation.')
+   const lines=[doc.title,doc.epoch_utc+' · '+(doc.auto===false?'Screen only':'Auto contacts')]
+   for(const s of doc.satellites||[])lines.push(s.id+' · '+s.mass_kg+' kg · '+(s.circular?s.circular.altitude_km+' km circular':'Cartesian XYZ'))
    const e=doc.event
-   if(e)lines.push(e.kind+'  /  '+e.target+'  ·  '+e.mass_kg+' kg  ·  '+String(e.frame).toUpperCase())
+   if(e)lines.push(e.kind+' / '+e.target+' · '+e.mass_kg+' kg · '+String(e.frame).toUpperCase())
+   if(doc.kind)lines.push(doc.kind+' · '+doc.frame+(doc.id?' · '+doc.id:''))
    $('demoPreview').textContent=lines.join('\n')
-   $('demoText').textContent=JSON.stringify(doc,null,2)
-   if(input){
+   $('demoText').value=JSON.stringify(doc,null,2)
+   scope.value=doc.satellites?.length?'file':'live'
+   scope.options[0].disabled=!doc.satellites?.length
+   scope.onchange()
+   stateForm(doc)
+   if(input||preset){
     const key='upload-'+(uploadedDemos.size+1)
-    uploadedDemos.set(key,doc)
-    choice.add(new Option('File · '+doc.title,key))
-    choice.value=key
+    uploadedDemos.set(key,doc);choice.add(new Option('File · '+doc.title,key));choice.value=key
    }
    documentData=doc;demoSelection=choice.value
    status.textContent=''
@@ -942,32 +1057,49 @@ $('library').onclick=()=>{
    if(ticket===version)status.textContent=err instanceof SyntaxError?'Invalid JSON. Check commas and quotation marks.':err.message
   }
  }
+ $('demoText').oninput=()=>{lock(true);status.textContent='Apply edited JSON first.'}
+ $('applyDoc').onclick=()=>{
+  try{preview(null,JSON.parse($('demoText').value))}
+  catch{status.textContent='Invalid JSON. Check commas and quotation marks.'}
+ }
  choice.onchange=()=>preview()
+ if($('makeRelease'))$('makeRelease').onclick=async()=>{
+  const doc={format:'odyssey/2',kind:'directed',frame:'TEME',title:'Illustrative directional release',
+   epoch_utc:new Date(1000*(old.data.config.epoch+old.t)).toISOString(),id:old.data.objects[old.pick].id,
+   mass_kg:900,radius_m:2,energy_j:200000,fragment_cap:48,screen_km:2,hours:1,
+   release:{frame:'rtn',mass_kg:95,direction:[0,1,.2],cone_deg:20,survivor_am:.008}}
+  await preview(null,doc)
+  $('demoDetails').open=true
+  status.textContent='Example physical inputs only. Edit and apply JSON or save as a template.'
+ }
  file.onchange=()=>{if(file.files[0])preview(file.files[0]);file.value=''}
  drop.ondragover=e=>{e.preventDefault();drop.classList.add('dragging')}
  drop.ondragleave=()=>drop.classList.remove('dragging')
  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('dragging');if(!busy&&e.dataTransfer.files[0])preview(e.dataTransfer.files[0])}
- $('demoSave').onclick=()=>download(documentData,'odyssey-'+demoSelection,true)
+ $('demoSave').onclick=()=>{
+  try{download(current(),'odyssey-'+demoSelection,true)}catch(err){status.textContent=err.message}
+ }
  async function launch(only){
   if(!documentData||busy)return
   busy=true;choice.disabled=file.disabled=true;lock(true)
   status.textContent='Validating and propagating…'
   try{
-   const doc=documentData
-   const base=await api('/run',{mode:'demo',document:doc,orbit_only:true})
-   const next=!only&&doc.event?await api('/run',{mode:'demo',document:doc}):base
+   const doc=current()
+   const req={mode:'operations',document:doc,scope:scope.value,orbit_only:only}
+   if(scope.value==='live'){
+    req.neighbor_mass_kg=$('opsMass').valueAsNumber
+    req.neighbor_radius_m=$('opsRadius').valueAsNumber
+    if(old.data.live)req.snapshot=old.data.config.snapshot
+   }
+   const next=await api('/run',req)
+   const base=!only&&doc.event?await api('/run',{...req,orbit_only:true}):null
    if(!status.isConnected||!$('dialog').open)return
    $('dialog').close()
    mode='fleet';controls()
    document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.mode==='fleet'))
-   if(next===base){
-    next.demo={...doc}
-    delete next.demo.event
-    prior=null
-   }else{
-    next.demo=doc
-    prior={data:base,t:0,pick:base.objects.findIndex(o=>o.id===doc.event.target),tab:'Evolution',hit:null,speed:'1×'}
-   }
+   next.demo={...doc}
+   if(only)delete next.demo.event
+   prior=base?{data:base,t:0,pick:base.objects.findIndex(o=>o.id===doc.event.target),tab:'Evolution',hit:null,speed:'1×'}:old
    root=next;depth=0;returnPoint=null
    restartDemo()
   }catch(err){status.textContent=err.message}
@@ -975,14 +1107,14 @@ $('library').onclick=()=>{
  }
  $('demoRun').onclick=()=>launch(false)
  $('demoOrbit').onclick=()=>launch(true)
- preview()
+ preview(null,manual)
 }
 function restartDemo(){
  if(!root?.demo)return
  play(false);depth=0
  display(root)
- $('speed').value=root.demo.event?.kind==='incoming'?'1×':'60×'
- if(root.event)$('focus').click()
+ $('speed').value=(root.demo.event?.kind||root.demo.kind)==='incoming'?'1×':'60×'
+ if(root.event&&!root.event.operation)$('focus').click()
  $('sky').scrollIntoView({block:'nearest'})
  play(true)
 }

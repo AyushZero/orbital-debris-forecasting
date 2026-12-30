@@ -1,0 +1,58 @@
+{
+  "format": "odyssey/2",
+  "epoch_utc": "2027-01-01T00:00:00Z",
+  "frame": "TEME",
+  "title": "Off-course satellite",
+  "hours": 1,
+  "auto": true,
+  "screen_km": 2,
+  "mass_kg": 400,
+  "area_m2": 2,
+  "radius_m": 1,
+  "id": "Scout",
+  "kind": "update",
+  "position_km": [
+    7000,
+    3,
+    0.35
+  ],
+  "velocity_km_s": [
+    0,
+    7.52,
+    0
+  ],
+  "satellites": [
+    {
+      "id": "Vega",
+      "position_km": [
+        7000,
+        0,
+        0
+      ],
+      "velocity_km_s": [
+        0,
+        7.54,
+        0
+      ],
+      "radius_m": 1,
+      "mass_kg": 400,
+      "area_m2": 2
+    },
+    {
+      "id": "Scout",
+      "position_km": [
+        7000,
+        12,
+        0
+      ],
+      "velocity_km_s": [
+        0,
+        7.54,
+        0
+      ],
+      "radius_m": 1,
+      "mass_kg": 400,
+      "area_m2": 2
+    }
+  ]
+}

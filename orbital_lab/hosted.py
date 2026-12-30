@@ -40,7 +40,7 @@ def application(origin):
             return reply(403, b'{"error":"Open the application from its Space URL."}')
         try:
             size = int(env.get('CONTENT_LENGTH') or 0)
-            if not 0 < size <= 4096 or env.get('CONTENT_TYPE','').split(';')[0] != 'application/json':
+            if not 0 < size <= 65536 or env.get('CONTENT_TYPE','').split(';')[0] != 'application/json':
                 raise ValueError('Expected a small JSON object')
             result = calculate(path, json.loads(env['wsgi.input'].read(size)))
         except (TypeError, KeyError, ValueError, ArithmeticError, IndexError, RecursionError):
@@ -59,7 +59,7 @@ def main():
         raise RuntimeError('Expected a private Space hostname')
     torch.set_num_threads(1)
     serve(application('https://' + host), host='0.0.0.0', port=7860,
-          threads=4, connection_limit=48, max_request_body_size=4096, channel_timeout=300)
+          threads=4, connection_limit=48, max_request_body_size=65536, channel_timeout=300)
 
 
 if __name__ == '__main__':

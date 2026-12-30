@@ -97,3 +97,6 @@ research/tle_pool.py
 research/trajectory_recovery.py
 research/transfer_data.py
 research/unified_env.py
+orbital_lab/operations.py
+orbital_lab/descent.py
+orbital_lab/formats.py

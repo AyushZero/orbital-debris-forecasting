@@ -1,0 +1,41 @@
+{
+  "format": "odyssey/2",
+  "epoch_utc": "2027-01-01T00:00:00Z",
+  "frame": "TEME",
+  "title": "Independent arrival",
+  "hours": 1,
+  "auto": true,
+  "screen_km": 2,
+  "mass_kg": 5,
+  "area_m2": 0.06,
+  "radius_m": 0.2,
+  "kind": "incoming",
+  "position_km": [
+    7005,
+    0,
+    0
+  ],
+  "velocity_km_s": [
+    -5,
+    7.54,
+    0
+  ],
+  "satellites": [
+    {
+      "id": "Vega",
+      "position_km": [
+        7000,
+        0,
+        0
+      ],
+      "velocity_km_s": [
+        0,
+        7.54,
+        0
+      ],
+      "radius_m": 1,
+      "mass_kg": 400,
+      "area_m2": 2
+    }
+  ]
+}

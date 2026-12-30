@@ -83,11 +83,11 @@ def serialize_states(y):
     a=np.round(y,9)
     return [[s if np.isfinite(s[0]) else None for s in row] for row in a.tolist()]
 
-def branch(params):
+def branch(params,background=None):
     """Reproduce the selected state from server-owned inputs and the playback clock."""
     fields={'mode','source','target','at','kind','impactor','angle','count','seed',
             'mass','energy','density','threshold','hours'}
-    if set(params)-{'yield_mode','explosion_scale','partner','custom'}!=fields or params['kind'] not in ('breakup','collision','incoming','detach','directed','engines'):
+    if set(params)-{'yield_mode','explosion_scale','partner','custom','screen_source'}!=fields or params['kind'] not in ('breakup','collision','incoming','detach','directed','engines'):
         raise ValueError('Invalid event settings')
     kind=params['kind']
     opts=params.get('custom')
@@ -114,6 +114,23 @@ def branch(params):
     # fractional event epoch inside the last step would change its endpoint.
     grid=np.unique(np.r_[before[:-1],at+t])
     tracked_source=src['mode']=='tracked'
+    mixed_parent=False
+    if 'screen_source' in params:
+        from orbital_lab.live import validate_source
+        screen_src=params['screen_source']
+        validate_source(screen_src)
+        if 'preset' not in src or screen_src['epoch']!=demos.epoch(src['preset']):
+            raise ValueError('Catalogue and file epochs must agree')
+        background=dict(screen_src,epoch=screen_src['epoch']+at,exclude=set())
+        mixed_parent=isinstance(params['target'],str) and params['target'].isdigit()
+        if mixed_parent:
+            from orbital_lab.live import seed
+            new_src=dict(screen_src,epoch=background['epoch'])
+            states,chosen=seed(new_src,0,params['target'])
+            parent=states[0]
+            if kind=='incoming':
+                background.update(masses={params['target']:c['mass']},radii={params['target']:opts['target_radius_m']})
+            else:background['exclude'].add(params['target'])
     if live:
         from orbital_lab.live import seed,neighbors
         states,chosen=seed(src,at,params['target'],partner)
@@ -132,7 +149,7 @@ def branch(params):
         y,details=satellites(src,grid)
         rotation=gstime(2440587.5+demos.epoch(src['preset'])/DAY) if 'preset' in src else 0.
         endpoints=satellites(src,before)[0][-2:]
-    if not live:
+    if not live and not mixed_parent:
         y[np.maximum.accumulate(~np.isfinite(y).all(2),axis=0)]=np.nan
         ids=[o['id'] for o in details]
         if params['target'] not in ids:raise ValueError('Unknown target')
@@ -151,14 +168,15 @@ def branch(params):
         if tracked_source:
             for model in MODELS:
                 tracks[model]=p.at(model,epoch+at+t)[:,i]
-        elif live:
+        elif live or mixed_parent:
             from orbital_lab.live import paths,population
-            _,sats,_,lookup=population(src['snapshot'])
+            if mixed_parent:epoch=screen_src['epoch']
+            _,sats,_,lookup=population(screen_src['snapshot'] if mixed_parent else src['snapshot'])
             tracks['sgp4']=paths([sats[lookup[params['target']]]],epoch+at+t)[:,0]
-        background=None if live else np.delete(y[np.searchsorted(grid,at+t)],i,axis=1)
-        other=[] if live else [obj['id'] for j,obj in enumerate(details) if j!=i]
+        background=None if live else y[np.searchsorted(grid,at+t)] if mixed_parent else np.delete(y[np.searchsorted(grid,at+t)],i,axis=1)
+        other=[] if live else [obj['id'] for j,obj in enumerate(details) if mixed_parent or j!=i]
         return dict(paths=compare(c,parent,t,params,tracks,background,other),step=60,request=params,
-                    frame='Controlled ECI' if not (tracked_source or live) else 'TEME approx.',
+                    frame='Controlled ECI' if not (tracked_source or live or mixed_parent) else 'TEME approx.',
                     utc=epoch+at if live or tracked_source else demos.epoch(src['preset'])+at if 'preset' in src else None,artificial=tracked_source and PORTABLE,
                     rotation=rotation+at*7.292115e-5,units='km, km/s, elapsed seconds')
     center=parent.copy()
@@ -201,15 +219,16 @@ def branch(params):
                artificial=bool(PORTABLE or not tracked_source),source_mode=src['mode'])
     if live:
         exclude={partner} if kind=='incoming' else {params['target'],partner}
-        rest,details,coverage=neighbors(src,epoch+at,t,cloud,exclude,c['threshold'])
+        background=dict(src,epoch=epoch+at,exclude={x for x in exclude if x})
+        rest,details=np.empty((len(t),0,6)),[]
         if kind=='incoming':
-            for obj in details:
-                if obj['id']==params['target']:
-                    obj.update(mass=c['mass'],radius_m=opts['target_radius_m'])
-        event.update(catalogue=coverage,subject=chosen[0],hypothetical=True)
+            background.update(masses={params['target']:c['mass']},radii={params['target']:opts['target_radius_m']})
+        event.update(subject=chosen[0],hypothetical=True)
     else:
         rest=y[np.searchsorted(grid,at+t)]
-        if kind!='incoming':
+        if mixed_parent:
+            event.update(subject=chosen[0],hypothetical=True,source_mode='live')
+        elif kind!='incoming':
             rest=np.delete(rest,i,axis=1)
             details.pop(i)
         elif not tracked_source:
@@ -224,15 +243,27 @@ def branch(params):
     return finish(dict(params,source=src),t,np.concatenate([cloud,rest],axis=1),
                   frags+details,600.,rotation+at*7.292115e-5,
                   dict(event=event,release=info,packet=len(frags),trends={'release':curve(cloud[:,:info['law']['resolved']],t)},
-                       frame='TEME approx.' if tracked_source or live else 'Controlled ECI'),
+                       frame='TEME approx.' if tracked_source or background else 'Controlled ECI'),
                   dict(c,limit=params['count'],energy=params['energy'],window_s=c['hours']*3600,
-                       live_epoch=epoch+at if live else None,snapshot=src.get('snapshot')) if auto else None)
+                       live_epoch=epoch+at if live else None,snapshot=src.get('snapshot')) if auto else None,
+                  background=background)
 
 def scenario(params):
+    from orbital_lab.operations import evaluate, assess, ingest
+    if isinstance(params,dict) and params.get('mode')=='import':
+        return ingest(params)
+    if isinstance(params,dict) and params.get('mode')=='operations':
+        return evaluate(params)
+    result=simulate_scene(params)
+    if 'event' in result or 'preset' in result.get('config',{}) or result.get('contacts'):
+        assess(result)
+    return result
+
+def simulate_scene(params,background=None):
     if isinstance(params,dict) and params.get('mode')=='demo':
         demos.keys(params,['mode','document'],['orbit_only'])
         params=demos.request(params['document'],params.get('orbit_only',False))
-    if isinstance(params,dict) and params.get('mode')=='event':return branch(params)
+    if isinstance(params,dict) and params.get('mode')=='event':return branch(params,background)
     c=settings(params)
     mode=c['mode']
     t=np.arange(0,3600*c['hours']+1,60.,dtype=float)
@@ -250,7 +281,7 @@ def scenario(params):
     elif mode=='fleet':
         if 'preset' in c:epoch=demos.epoch(c['preset'])
         y,details=satellites(c,t)
-        extra.update(frame='Controlled ECI',trends={'fleet':curve(y,t)})
+        extra.update(frame='TEME approx.' if background else 'Controlled ECI',trends={'fleet':curve(y,t)})
     elif mode=='synthetic':
         y,details,info=simulate(c,t)
         skip=600.
@@ -260,14 +291,28 @@ def scenario(params):
         details=[dict(id='Primary'),dict(id='Secondary')]
         extra.update(risk=risk,frame='Controlled ECI',trends={'relative':curve(y,t)})
     return finish(c,t,y,details,skip,gstime(2440587.5+epoch/DAY) if epoch else 0.,extra,
-                  c if mode=='fleet' and c.get('auto',True) else None)
+                  c if mode=='fleet' and c.get('auto',True) else None,background=background)
 
-def finish(c,t,y,details,skip,rotation,extra,auto=None,depth=0,elapsed=0.):
+def finish(c,t,y,details,skip,rotation,extra,auto=None,depth=0,elapsed=0.,background=None):
     # Once a displayed arc leaves the model domain it is never silently revived.
     bad=np.maximum.accumulate(~np.isfinite(y).all(2),axis=0)
     y=y.copy()
     y[bad]=np.nan
     step=float(t[1]-t[0])
+    if background:
+        from orbital_lab.live import neighbors
+        packet=len(details)
+        def scan(times,states):
+            return neighbors(background,background['epoch']+elapsed,times,states[:,:packet],
+                             background['exclude'],c['threshold'],details[:packet])
+        rest,others,coverage=scan(t,y)
+        y=np.concatenate([y,rest],axis=1)
+        details=details+others
+        if c.get('kind')=='incoming' and any(np.linalg.norm(y[0,0,:3]-s[:3])*1000<=details[0]['radius_m']+o['radius_m']
+                                               for s,o in zip(rest[0],others)):
+            raise ValueError('Initial catalogue overlap. Start earlier.')
+        if auto:
+            auto=dict(auto,rescreen=True,live_epoch=background['epoch']+elapsed,snapshot=background['snapshot'])
     if auto:
         hit=first_contact(y,t,details)
         if hit and hit[0]<t[-1]-1e-6:
@@ -294,16 +339,27 @@ def finish(c,t,y,details,skip,rotation,extra,auto=None,depth=0,elapsed=0.):
                 cfg=dict(mode='event',kind='collision',target=' + '.join(meta['parents']),
                          at=elapsed+at,source={'mode':'fleet'},threshold=c['threshold'],seed=auto['seed'],
                          count=n,density=auto['density'])
+                following=background
+                if background:
+                    following=dict(background,exclude=background['exclude']|set(meta['parents']))
                 extra['next']=finish(cfg,nt,ny,no,600.,rotation+at*7.292115e-5,
                     dict(event=meta,release=release,packet=n+int(any(o.get('remnant') and o.get('group')==depth+1 for o in no)),
                          trends={'release':curve(ny[:,:n],nt)},frame=extra['frame']),
-                    dict(auto,live_epoch=auto['live_epoch']+at) if auto.get('live_epoch') else auto,depth+1,elapsed+at)
+                    dict(auto,live_epoch=auto['live_epoch']+at) if auto.get('live_epoch') else auto,depth+1,elapsed+at,following)
             else:extra['halt']='Unresolved contact or event budget reached'
             # Stop at first entry. Never show a post-contact forecast of the removed parents.
             end=np.array([interpolate(a,b,t[k+1]-t[k],u) for a,b in zip(y[k],y[k+1])])
             y=np.concatenate((y[:k+1],end[None]),axis=0) if u else y[:k+1]
             t=np.r_[t[:k+1],at] if u else t[:k+1]
+            if background and len(t)==1:
+                coverage.update(closest=[],within=0)
+            elif background:
+                # Remove passes after the first impact. Keep original playback IDs.
+                coverage=scan(t,y)[2]
+                coverage['shown']=len(others)
             extra['trends']={'release':curve(y[:,:extra['release']['law']['resolved']],t)} if 'event' in extra else {'fleet':curve(y,t)}
+    if background:
+        extra.get('event',extra)['catalogue']=coverage
     if len(t)>1 and t[-1]-t[-2]!=step:extra['last_step']=float(t[-1]-t[-2])
     for i,obj in enumerate(details):
         ix=np.flatnonzero(~np.isfinite(y[:,i,0]))

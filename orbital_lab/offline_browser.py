@@ -31,7 +31,7 @@ def main():
          server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler) as http:
         Thread(target=http.serve_forever,daemon=True).start()
         try:
-            for prefix in ('demo_', 'custom_', 'live_', '', 'exposure_'):
+            for prefix in ('operations_', 'demo_', 'custom_', 'live_', '', 'exposure_'):
                 subprocess.run(['node',f'orbital_lab/{prefix}browser_test.cjs',str(http.server_port),
                                 'portable' if PORTABLE else 'development',
                                 'offline-live'],check=True)

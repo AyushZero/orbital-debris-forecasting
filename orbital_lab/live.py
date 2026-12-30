@@ -148,24 +148,42 @@ def sweep(cloud,others,limit,times=None):
                     candidates.append((i,j,k))
     return score,candidates
 
-def neighbors(source,epoch,t,cloud,exclude,limit):
-    _,sats,objects,_=population(source['snapshot'])
+def neighbors(source,epoch,t,cloud,exclude,limit,bodies=None):
+    from orbital_lab.contacts import entry
+    from orbital_lab.conjunction import interpolate
+    stamp,sats,objects,_=population(source['snapshot'])
     ids=[i for i,o in enumerate(objects) if o['id'] not in exclude]
-    ranking=[];hits={};invalid=0
+    ranking=[];hits={};invalid=0;partial=0;entries={}
+    radii=[b.get('radius_m',0.) for b in bodies] if bodies else [0.]*cloud.shape[1]
+    def radius(i):
+        return source.get('radii',{}).get(objects[i]['id'],source['radius'])
+    max_radius=max([source['radius'],*source.get('radii',{}).values()])
+    search=max(limit,(max_radius+max(radii,default=0.))/1000)
     for start in range(0,len(ids),384):
         part=ids[start:start+384]
         y=paths([sats[i] for i in part],epoch+t)
-        scores,candidates=sweep(cloud,y,limit,t)
+        scores,candidates=sweep(cloud,y,search,t)
+        partial+=int(np.sum(np.isfinite(scores)&~np.isfinite(y[:,:,0]).all(0)))
         for i,j,k in candidates:
             dt=t[k+1]-t[k]
-            miss,u,v=refine(y[k,i]-cloud[k,j],y[k+1,i]-cloud[k+1,j],dt)
-            if miss<=limit and (part[i] not in hits or miss<hits[part[i]]['km']):
-                hits[part[i]]=dict(km=miss,t=t[k]+dt*u,fragment=j,speed=v,id=objects[part[i]]['id'])
+            index=part[i]
+            a,b=y[k,i]-cloud[k,j],y[k+1,i]-cloud[k+1,j]
+            miss,u,v=refine(a,b,dt)
+            bound=(radii[j]+radius(index))/1000
+            if radii[j]>0 and miss<=bound and np.linalg.norm(a[:3])>bound:
+                first=entry(a,b,dt,bound)
+                if first is not None:
+                    entries[index]=min(entries.get(index,np.inf),t[k]+dt*first)
+            if miss<=limit and (index not in hits or miss<hits[index]['km']):
+                hits[index]=dict(km=miss,t=t[k]+dt*u,fragment=j,speed=v,id=objects[index]['id'],
+                    name=objects[index]['name'],position=interpolate(y[k,i],y[k+1,i],dt,u)[:3].tolist())
         ranking.extend((d,i) for d,i in zip(scores,part) if np.isfinite(d))
         invalid+=int((~np.isfinite(scores)).sum())
-    ranking.sort(key=lambda pair:(pair[1] not in hits,hits.get(pair[1],{}).get('km',pair[0])))
+    ranking.sort(key=lambda pair:(entries.get(pair[1],np.inf),pair[1] not in hits,hits.get(pair[1],{}).get('km',pair[0])))
     chosen=[i for _,i in ranking[:DISPLAY]]
-    records=[dict(objects[i],mass=source['mass'],radius_m=source['radius'],area=.01,catalogue=True) for i in chosen]
-    meta=dict(eligible=len(ids),unavailable=invalid,shown=len(chosen),within=len(hits),
+    records=[dict(objects[i],mass=source.get('masses',{}).get(objects[i]['id'],source['mass']),
+                  radius_m=radius(i),area=.01,catalogue=True) for i in chosen]
+    meta=dict(eligible=len(ids),unavailable=invalid,partial=partial,shown=len(chosen),within=len(hits),
+              fetched=stamp,snapshot=source['snapshot'],epoch=epoch,
               closest=sorted(hits.values(),key=lambda h:h['km']))
     return (paths([sats[i] for i in chosen],epoch+t) if chosen else np.empty((len(t),0,6))),records,meta
