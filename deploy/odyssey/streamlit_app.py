@@ -35,6 +35,10 @@ def process():
         path, body = req['path'], req['body']
         if path not in ENDPOINTS or not isinstance(body,str) or len(body.encode())>4096:
             raise ValueError
+        # A retry can reuse only this session's identical last request.
+        key = (ident, path, body)
+        if st.session_state.get('last_request') == key and 'reply' in st.session_state:
+            return
         result = calculate(path, json.loads(body))
         status = 200
     except (ValueError, KeyError, TypeError, IndexError, ArithmeticError, RecursionError):
@@ -42,7 +46,8 @@ def process():
     except Exception:
         logging.exception('Simulation failed')
         status, result = 503, b'{"error":"Simulation unavailable. Please retry."}'
+    st.session_state.last_request = (ident, req.get('path'), req.get('body')) if status == 200 else None
     st.session_state.reply = dict(id=ident, status=status, payload=result)
 
 
-view(key='globe', on_change=process, default=None, **st.session_state.pop('reply', {}))
+view(key='globe', on_change=process, default=None, **st.session_state.get('reply', {}))

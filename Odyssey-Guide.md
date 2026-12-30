@@ -38,6 +38,24 @@ python -m orbital_lab.server
 
 The breakup and controlled encounter use the same numerical models in both installations. The portable copy includes the sampled log-density profile and aggregate spread targets. [Integration evidence](examples/orbit_lab/) records the original archive-backed run. Reproducing the tracked trajectories and the full validation command requires separately authorized local archives. No validation event is required to run the simulator.
 
+## Optional browser verification from a fresh clone
+
+Keep the server running and open a second PowerShell at the repository root. With Chrome and Node.js 24 installed, run the following. Only the hosted commands need Streamlit. Local Live Earth needs a working CelesTrak connection or a valid cache.
+
+```powershell
+npm install --prefix .repro-ui --no-save playwright-core@1.62.1
+$env:NODE_PATH = (Resolve-Path .repro-ui\node_modules).Path
+node deploy/odyssey/bridge_test.cjs
+node orbital_lab/exposure_browser_test.cjs 8765 portable
+node orbital_lab/browser_test.cjs 8765
+node orbital_lab/live_browser_test.cjs 8765
+node deploy/odyssey/check.cjs hosted portable
+node deploy/odyssey/check.cjs hosted lab
+node deploy/odyssey/check.cjs hosted live
+```
+
+The hosted checks exercise the deployed service. Run them sequentially and inspect the Live Earth timestamp and backup label before interpreting simulated positions. The portable tests use exported weights and artificial prefixes. Local archive-dependent tests skip on a clean clone.
+
 ## Start or stop
 
 Run from PowerShell in the project root. The launcher opens the browser. Keep its terminal open while using the app and press Ctrl+C there to stop that instance.

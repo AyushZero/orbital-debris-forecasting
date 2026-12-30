@@ -26,6 +26,7 @@ function wrap(topPage){
    if(!frame)throw Error('Missing Odyssey component')
    if(hosted)topPage.on('pageerror',e=>console.log(e.message.slice(0,160)))
    await frame.waitForSelector('#run')
+   if(hosted)console.log('Bounded cloud retry loaded',await frame.evaluate(()=>typeof transmit==='function'))
    console.log('Frame ready',new URL(frame.url()).pathname)
   }
   const receiver=frame&& !['title','screenshot','waitForEvent','setViewportSize','on','setDefaultTimeout'].includes(k)?frame:target
