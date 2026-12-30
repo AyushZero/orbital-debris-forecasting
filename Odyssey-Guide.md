@@ -115,6 +115,7 @@ node deploy/odyssey/bridge_test.cjs
 node orbital_lab/exposure_browser_test.cjs 8765 portable
 node orbital_lab/browser_test.cjs 8765
 node orbital_lab/live_browser_test.cjs 8765
+node deploy/odyssey/check.cjs hosted operations
 node deploy/odyssey/check.cjs hosted demo
 node deploy/odyssey/check.cjs hosted custom
 node deploy/odyssey/check.cjs hosted portable
