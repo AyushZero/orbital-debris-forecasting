@@ -44,6 +44,23 @@ const fs=require('node:fs')
   await p.waitForSelector('#lookup')
   const expected=Number((await p.innerText('#stamp')).match(/([0-9,]+) active records/)[1].replaceAll(',',''))-1
   assert.ok(expected>1000)
+  // Playback omits objects invalid at the view epoch. Screening still counts
+  // those catalogue records and reports unavailable arcs separately.
+  let eligible
+  async function verifyCoverage(){
+   const download=p.waitForEvent('download')
+   await click('saveReview')
+   const report=JSON.parse(fs.readFileSync(await (await download).path(),'utf8'))
+   const stats=report.assessment.coverage[0]
+   console.log('Coverage',expected,stats.eligible,stats.unavailable,stats.partial)
+   if(process.argv.includes('offline-live'))assert.equal(stats.eligible,expected)
+   assert.ok(stats.eligible>=expected && stats.eligible-stats.unavailable>1000)
+   assert.equal(stats.snapshot,report.operation.snapshot)
+   assert.equal(report.operation.document.id,'20580')
+   assert.ok(!report.assessment.encounters.some(h=>h.other==='20580'))
+   if(eligible!=null)assert.equal(stats.eligible,eligible)
+   eligible=stats.eligible
+  }
   await p.fill('#lookup','20580')
   await p.waitForTimeout(550)
   await click('stateEditor')
@@ -51,7 +68,7 @@ const fs=require('node:fs')
   await p.fill('#opsP0',String(Number(await p.inputValue('#opsP0'))+1))
   for(const [id,val] of Object.entries({opsKg:'500',opsArea:'5',opsR:'.5'}))await p.fill('#'+id,val)
   await launch()
-  assert.ok((await p.innerText('#coverage')).includes('/ '+expected+' screened'))
+  await verifyCoverage()
   await p.keyboard.press('Escape')
   await click('undo')
   await p.waitForSelector('#lookup')
@@ -63,7 +80,7 @@ const fs=require('node:fs')
   await p.fill('#demoText',JSON.stringify(release))
   await click('applyDoc')
   await launch()
-  assert.ok((await p.innerText('#coverage')).includes('/ '+expected+' screened'))
+  await verifyCoverage()
   await p.keyboard.press('Escape')
   await click('undo')
   await p.waitForSelector('#lookup')
@@ -75,6 +92,25 @@ const fs=require('node:fs')
   await upload('epoch_utc,x_km,y_km,z_km,vx_km_s,vy_km_s,vz_km_s\n2027-01-01T00:00:00Z,7000,0,0,0,7.5,0')
   await p.waitForSelector('#opsKg')
   assert.equal(await p.inputValue('#opsP0'),'7000')
+  const tle='1 99999U 00001A   20152.00000000  .00000000  00000-0  40000-4 0    07\n2 99999  68.7549  22.9183 0030000  17.1887   5.7296 14.82367542    07'
+  await upload(tle)
+  await p.waitForFunction(()=>document.querySelector('#opsIdent')?.value==='99999')
+  const gpX=Number(await p.inputValue('#opsP0'))
+  const gp={OBJECT_NAME:'Artificial',OBJECT_ID:'2000-001A',EPOCH:'2020-05-31T00:00:00.000000',
+   MEAN_MOTION:14.82367542,ECCENTRICITY:.003,INCLINATION:68.7549,RA_OF_ASC_NODE:22.9183,
+   ARG_OF_PERICENTER:17.1887,MEAN_ANOMALY:5.7296,EPHEMERIS_TYPE:0,CLASSIFICATION_TYPE:'U',
+   NORAD_CAT_ID:99998,ELEMENT_SET_NO:0,REV_AT_EPOCH:0,BSTAR:.00004,MEAN_MOTION_DOT:0,MEAN_MOTION_DDOT:0}
+  await upload(JSON.stringify(gp))
+  await p.waitForFunction(()=>document.querySelector('#opsIdent')?.value==='99998')
+  assert.ok(Math.abs(Number(await p.inputValue('#opsP0'))-gpX)<.01)
+  await upload('CCSDS_OEM_VERS = 2.0\nMETA_START\nCENTER_NAME = EARTH\nREF_FRAME = TEME\nTIME_SYSTEM = UTC\nMETA_STOP\n2027-01-01T00:00:00Z 7000 3 0.35 0 7.52 0\n2027-01-01T00:00:10Z 6999.6 78.2 .35 -.08 7.52 0')
+  await p.waitForFunction(()=>document.querySelector('#demoPreview').textContent.includes('OEM samples'))
+  const arc=JSON.parse(await p.inputValue('#demoText'))
+  const population=JSON.parse(fs.readFileSync('orbital_lab/web/demos/shift.json','utf8'))
+  await upload(JSON.stringify({...population,...arc,kind:'update'}))
+  await p.waitForFunction(()=>document.querySelector('#opsIdent')?.value==='Scout')
+  await launch()
+  assert.match(await p.innerText('#comparison'),/difference/)
   assert.deepEqual(errors,[])
   console.log('Operations browser passed')
  }catch(e){
