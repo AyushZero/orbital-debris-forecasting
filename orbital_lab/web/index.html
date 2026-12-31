@@ -7,7 +7,7 @@
 <section id="sky">
 <canvas id="globe" aria-label="Orbit view. Drag to rotate, scroll or pinch to zoom, select an object to inspect."></canvas>
 <div class="hud"><div><h1>ODYSSEY</h1><div id="source">RESEARCH SIMULATION</div><strong id="sceneName"></strong><div id="stamp"></div><div id="visibilityNote" hidden></div></div>
-<div class="right"><output id="clock">00:00:00</output><div id="duration"></div><div id="frame"></div></div></div>
+<div class="right"><output id="clock">00:00:00</output><div id="duration"></div><div id="frame"></div><div id="cameraScale" hidden></div></div></div>
 <div id="viewbar"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="home" aria-label="Reset camera">⟳</button></div>
 <div id="status" role="status"></div>
 <div class="foot">
@@ -18,13 +18,13 @@
 <div class="scrub"><div id="passTip" role="tooltip" hidden></div><input id="time" type="range" min="0" max="100" value="0" step=".01" aria-label="Simulation time"><div id="marks"></div></div>
 <div class="playrow"><button id="rewind" aria-label="Start of window" title="Start of window"><svg viewBox="0 0 20 20"><path d="M3 4h2v12H3zM16 4 6 10l10 6z"/></svg></button><button id="play" aria-label="Play"><svg viewBox="0 0 20 20"><path class="go" d="M5 3L17 10 5 17Z"/><path class="stop" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button><button id="now" hidden>Now</button>
 <select id="speed" aria-label="Playback speed"><option>1×</option><option>10×</option><option selected>60×</option><option>300×</option><option>900×</option></select><span id="tend"></span>
-<div class="switches"><button id="texture">Map</button><button id="trails" class="on">Trails</button><button id="focus">Focus</button></div></div>
+<div class="switches"><button id="texture">Map</button><button id="trails" class="on">Trails</button><button id="focus" aria-pressed="false" title="Pin the 3D camera to the selection">Focus</button></div></div>
 <div class="bottom"><div id="topstats"></div><div id="legend"></div></div></div>
 </section>
 <aside>
 <div id="liveBar"><button id="earthMode"><i></i> Live Earth</button><button id="fleetMode">Satellite lab</button></div>
 <div id="demoBar"><button id="library">Import data</button><button id="stateEditor">Add / update</button><button id="restartDemo" hidden>Restart</button></div>
-<section id="summaryCard" hidden><h2>Forecast assessment</h2><div id="summaryText"></div><button id="review" class="wide">Inspect results →</button></section>
+<section id="summaryCard" hidden><h2>Forecast assessment</h2><div id="summaryText"></div><button id="review" class="wide">Inspect results →</button><button id="overview" class="wide">Full run map ↗</button></section>
 <section id="liveTools" hidden>
 <h2>Active catalogue</h2>
 <input id="lookup" type="search" placeholder="Find name or NORAD ID" aria-label="Find name or NORAD ID">
@@ -32,7 +32,7 @@
 <div id="freshness" class="note"></div></section>
 <section><h2>Selected object</h2>
 <div id="picker"><label for="pick">ID</label><select id="pick"></select></div><div id="state"></div>
-<div class="split"><button id="follow">Follow</button><button id="next">Next object</button></div>
+<div class="split"><button id="follow" title="Keep the selected orbit in view">Follow</button><button id="relative" aria-pressed="false" title="Inspect relative distances on a grid">Relative</button><button id="next">Next object</button></div>
 <button id="learned" class="wide" hidden>Neural forecast · days 8–9 ↗</button>
 <div id="contact"></div></section>
 <section id="continuation" hidden><h2>Day 9 · synthetic tracking</h2>
@@ -52,7 +52,7 @@
 <div class="note">Manual scenario. Breakup uses an explosion law. The default impactor has equal speed. The fragment cap limits the sample.</div></section>
 <section id="after" hidden><h2>Event playback</h2><div id="eventInfo"></div>
 <div class="split"><button id="replay">Replay event</button><button id="undo">Restore parent</button></div>
-<div class="note">J2 + rotating atmospheric drag · fixed density profile. Focus magnifies relative motion. The impact and masses are assumptions.</div></section>
+<div class="note">J2 + rotating atmospheric drag · fixed density profile. Focus pins the camera. Relative opens the separation grid. The impact and masses are assumptions.</div></section>
 <section><h2>Live calculations</h2><div id="calc"></div></section>
 <section><h2>Scenarios</h2>
 <nav id="modes"><button data-mode="fleet" class="on">Satellites</button><button data-mode="tracked">Tracked cloud</button><button data-mode="synthetic">Breakup lab</button><button data-mode="encounter">Encounter</button></nav>

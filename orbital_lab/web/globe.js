@@ -102,15 +102,109 @@ export function state(data,t,i){
  }
  return s
 }
-export function orient(d,i,t){
+// Object-centred perspective. Camera offset is expressed in local up/east/north.
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+const unit=v=>{const n=Math.hypot(...v);return v.map(x=>x/n)}
+let azimuth=0,tilt=1.06,range=R*.5,relative=false,relativeZoom=1
+const skyBuffer=document.createElement('canvas')
+function chaseCamera(body,W,H,angle){
+ const target=Array.from(body.slice(0,3)),up=unit(target)
+ const east=Math.hypot(up[0],up[1])<1e-6?[0,1,0]:unit([-up[1],up[0],0])
+ const north=cross(up,east)
+ const back=up.map((x,i)=>x*Math.cos(tilt)+Math.sin(tilt)*(east[i]*Math.sin(azimuth)+north[i]*Math.cos(azimuth)))
+ const right=unit(cross(north,back)),vertical=cross(back,right)
+ const eye=target.map((x,i)=>x+range*back[i])
+ const focal=Math.min(H,W*1.4)*1.1,eye2=dot(eye,eye),clearance=eye2-R*R
+ const cx=W/2,cy=H/2
+ function project(p,surfacePoint=false){
+  const x=p[0]-target[0],y=p[1]-target[1],z=p[2]-target[2]
+  const depth=range-x*back[0]-y*back[1]-z*back[2]
+  if(depth<=range*1e-5)return null
+  // Test the finite line of sight against the Earth, not an infinite ray.
+  if(surfacePoint){
+   if(dot(eye,p)<R*R)return null
+  }else{
+   const dx=p[0]-eye[0],dy=p[1]-eye[1],dz=p[2]-eye[2]
+   const toward=-(dx*eye[0]+dy*eye[1]+dz*eye[2]),len2=dx*dx+dy*dy+dz*dz
+   if(toward>0&&toward<len2&&toward*toward>clearance*len2)return null
+  }
+  return [cx+focal*(x*right[0]+y*right[1]+z*right[2])/depth,
+   cy-focal*(x*vertical[0]+y*vertical[1]+z*vertical[2])/depth,-depth]
+ }
+ // Trace only the visible viewport. Cost is independent of camera distance.
+ const ratio=Math.min(1,(mapped?720:580)/Math.max(W,H))
+ const w=Math.max(1,Math.round(W*ratio)),h=Math.max(1,Math.round(H*ratio))
+ if(skyBuffer.width!==w||skyBuffer.height!==h){skyBuffer.width=w;skyBuffer.height=h}
+ const layer=skyBuffer.getContext('2d'),pixels=layer.createImageData(w,h),a=pixels.data
+ for(let j=0;j<h;j++){
+  const v=(cy-(j+.5)*H/h)/focal
+  for(let i=0;i<w;i++){
+   const u=((i+.5)*W/w-cx)/focal
+   const x=u*right[0]+v*vertical[0]-back[0],y=u*right[1]+v*vertical[1]-back[1],z=u*right[2]+v*vertical[2]-back[2]
+   const B=-(eye[0]*x+eye[1]*y+eye[2]*z),disc=B*B-(1+u*u+v*v)*clearance
+   if(B<=0||disc<0)continue
+   const s=clearance/(B+Math.sqrt(disc)),k=4*(j*w+i)
+   const limb=Math.pow(1-Math.min(1,Math.sqrt(disc/(1+u*u+v*v))/R),3)
+   if(mapped&&texture){
+    const lon=(Math.atan2(eye[1]+s*y,eye[0]+s*x)-angle)/TAU+.5
+    const lat=.5-Math.asin(clamp((eye[2]+s*z)/R,-1,1))/Math.PI
+    const q=4*(Math.min(tex.height-1,Math.floor(lat*tex.height))*tex.width+Math.floor((lon-Math.floor(lon))*tex.width))
+    a[k]=texture[q]*.78+limb*60;a[k+1]=texture[q+1]*.88+limb*132;a[k+2]=texture[q+2]+limb*195
+   }else{
+    a[k]=3+limb*14;a[k+1]=10+limb*47;a[k+2]=15+limb*64
+   }
+   a[k+3]=255
+  }
+ }
+ layer.putImageData(pixels,0,0);ctx.drawImage(skyBuffer,0,0,W,H)
+ if(!mapped){
+  const ca=Math.cos(angle),sa=Math.sin(angle)
+  const ground=([x,y,z])=>project([R*(ca*x-sa*y),R*(sa*x+ca*y),R*z],true)
+  for(const lines of [grid,equator,land]){
+   ctx.beginPath()
+   for(const line of lines){
+    let start=true
+    for(const v of line){
+     const p=ground(v)
+     if(!p){start=true;continue}
+     if(start)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1])
+     start=false
+    }
+   }
+   ctx.strokeStyle=lines===land?'#b9d6dfbb':'#233d49';ctx.lineWidth=1;ctx.stroke()
+  }
+  ctx.fillStyle='#cfdbe28c'
+  for(const v of surface){
+   const p=ground(v)
+   if(p)ctx.fillRect(p[0],p[1],1.4,1.4)
+  }
+ }
+ return project
+}
+function cameraButtons(){
+ for(const [name,on] of [['focus',focus],['relative',relative]]){
+  const b=document.getElementById(name)
+  b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))
+ }
+}
+function readout(text){
+ const node=document.getElementById('cameraScale')
+ if(node.textContent!==text){node.textContent=text;node.hidden=!text}
+}
+
+let shiftX=0,shiftY=0
+export function orient(d,i,t,tracking=false){
  const v=state(d,t,i)
  if(!v)return
- if(d.live||d.event?.hypothetical)zoom=Math.min(zoom,1.5*R/Math.hypot(v[0],v[1],v[2]))
- yaw=Math.atan2(v[1],v[0])-.48
- pitch=Math.asin(clamp(v[2]/Math.hypot(...v.slice(0,3)),-1,1))-.18
+ if(!tracking){shiftX=shiftY=0}
+ if(!tracking&&(d.live||d.event?.hypothetical))zoom=Math.min(zoom,1.5*R/Math.hypot(v[0],v[1],v[2]))
+ const framing=Math.min(1,1/zoom)
+ yaw=Math.atan2(v[1],v[0])-.48*framing
+ pitch=Math.asin(clamp(v[2]/Math.hypot(...v.slice(0,3)),-1,1))-.18*framing
  pitch=clamp(pitch,-1.5,1.5);dirty=true
 }
-export function reset(){yaw=.25;pitch=.36;zoom=1;focus=false;dirty=true;document.querySelector('#focus').classList.remove('on')}
+export function reset(){yaw=.25;pitch=.36;zoom=1;focus=relative=false;shiftX=shiftY=azimuth=0;tilt=1.06;range=R*.5;relativeZoom=1;dirty=true;cameraButtons()}
 function label(x,y,text,color,W,H,left=false){
  ctx.font='bold 11px Consolas,monospace'
  const len=ctx.measureText(text).width+16,px=clamp(left?x-20-len:x+20,4,W-len-4),py=clamp(y-27,14,H-25)
@@ -128,10 +222,12 @@ export function render(data,t,selected,hit,probe=null){
  if(mapped)for(const [x,y,r,o] of stars){ctx.fillStyle='rgba(193,221,255,'+(.08+o*.55)+')';ctx.fillRect(x*W,y*H,r*1.45+.3,r*1.45+.3)}
  if(!data)return
  const floor=footer.offsetTop-12
- const cx=W/2,cy=H*.49,r=Math.min(W*.39,H*.345)*zoom
+ const cx=W/2+(relative||focus?0:shiftX*W),cy=H*.49+(relative||focus?0:shiftY*H),r=Math.min(W*.39,H*.345)*zoom
  const cp=Math.cos(pitch),sp=Math.sin(pitch),co=Math.cos(yaw),so=Math.sin(yaw)
  const points=data.objects.map((_,i)=>data.live&&!data.visible.has(i)?null:state(data,t,i))
- const near=focus&&points[selected]
+ const near=relative&&points[selected]
+ const chase=focus&&points[selected]?chaseCamera(points[selected],W,H,data.rotation+t*7.292115e-5):null
+ readout(chase?'PINNED · '+(range<1?(range*1000).toFixed(1)+' m':range.toFixed(1)+' km'):(focus?'No valid state':near?'RELATIVE':zoom.toFixed(1)+'×'))
  const center=near?points[selected]:[0,0,0]
  let scale=r/R
  if(near){
@@ -144,22 +240,23 @@ export function render(data,t,selected,hit,probe=null){
     extent=data.config.kind==='detach'?Math.max(.3,distance):Math.max(2,Math.min(50,distance+5))
    }
   }
-  scale=Math.min(W,H)*.29*zoom/Math.max(.002,extent)
+  scale=Math.min(W,H)*.29*relativeZoom/Math.max(.002,extent)
   ctx.strokeStyle='#223348';ctx.lineWidth=.7;ctx.beginPath()
   for(let i=-15;i<=15;i++){ctx.moveTo(cx+i*50,0);ctx.lineTo(cx+i*50,H);ctx.moveTo(0,cy+i*50);ctx.lineTo(W,cy+i*50)}
   ctx.stroke()
   const span=100/scale
   ctx.fillStyle='#d4edff';ctx.font='11px Consolas,monospace';ctx.fillText('Relative view  ·  '+(span<1?(span*1000).toPrecision(3)+' m':span.toPrecision(3)+' km'),20,floor-9)
   ctx.fillRect(20,floor,100,2)
- }else if(!mapped){
+ }else if(!chase&&!mapped){
   dotted(cx,cy,r,data.rotation+t*7.292115e-5)
- }else{
+ }else if(!chase){
   globe(2*r*dpr,data.rotation+t*7.292115e-5)
   ctx.shadowBlur=40*dpr;ctx.shadowColor='#2069c288'
   ctx.drawImage(earth,cx-r,cy-r,r*2,r*2);ctx.shadowBlur=0
   ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.lineWidth=1.4;ctx.strokeStyle='#76cfffaa';ctx.stroke()
  }
  function project(p){
+  if(chase)return chase(p)
   const x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2]
   const l=co*x+so*y,e=-so*x+co*y,n=cp*z-sp*l,front=cp*l+sp*z
   if(!near&&front<0&&e*e+n*n<R*R)return null
@@ -284,7 +381,7 @@ export function render(data,t,selected,hit,probe=null){
   near&&data.reference>0&&selected===0&&marks.find(m=>m[3]===data.reference)
  if(other&&!hit)label(other[0],other[1],data.objects[other[3]].id,'#ffbc76',W,floor,other[0]<cx)
  if(mark)label(mark[0],mark[1],data.objects[selected].name?.slice(0,22)||data.objects[selected].id,color(selected),W,floor,other&&other[0]>mark[0])
- const notice=mark?'':points[selected]?'Selected object behind Earth':'Selected object outside model domain'
+ const notice=mark?'':!points[selected]?'Selected object outside model domain':project(points[selected])?'Selected object outside view':'Selected object behind Earth'
  if(visibilityNote.textContent!==notice){
   visibilityNote.textContent=notice
   visibilityNote.hidden=!notice
@@ -318,16 +415,27 @@ const fingers=new Map()
 const distance=()=>Math.hypot(...Array.from(fingers.values()).reduce((a,b)=>[a[0]-b[0],a[1]-b[1]]))
 canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY])
- drag=fingers.size===1?[e.clientX,e.clientY,yaw,pitch]:null
+ drag=fingers.size===1?[e.clientX,e.clientY,focus?azimuth:yaw,focus?tilt:pitch]:null
 }
 canvas.onpointermove=e=>{
  if(fingers.has(e.pointerId)){
   const before=fingers.size===2?distance():0
   fingers.set(e.pointerId,[e.clientX,e.clientY])
-  if(before)adjust(distance()/before)
+  if(before){
+   const [a,b]=fingers.values(),rect=canvas.getBoundingClientRect()
+   adjust(distance()/before,((a[0]+b[0])/2-rect.left)/rect.width-.5,((a[1]+b[1])/2-rect.top)/rect.height-.49)
+  }
  }
  if(!drag)return
- yaw=drag[2]-(e.clientX-drag[0])*.007;pitch=clamp(drag[3]+(e.clientY-drag[1])*.007,-1.56,1.56);dirty=true;update()
+ const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
+ if(focus){
+  azimuth=drag[2]-dx*.006
+  tilt=clamp(drag[3]-dy*.006,.05,1.52)
+ }else{
+  const rate=.007/Math.max(1,relative?relativeZoom:zoom)
+  yaw=drag[2]-dx*rate;pitch=clamp(drag[3]+dy*rate,-1.57,1.57)
+ }
+ dirty=true;update()
 }
 canvas.onpointerup=e=>{
  fingers.delete(e.pointerId)
@@ -339,12 +447,40 @@ canvas.onpointerup=e=>{
  drag=null
 }
 canvas.onpointercancel=e=>{drag=null;fingers.delete(e.pointerId)}
-function adjust(s){zoom=clamp(zoom*s,.04,5);update()}
-canvas.onwheel=e=>{e.preventDefault();adjust(Math.exp(-e.deltaY*.001)) }
+function adjust(s,x,y){
+ if(!Number.isFinite(s)||s<=0)return
+ if(focus)range=clamp(range/s,.01,12*R)
+ else if(relative)relativeZoom=clamp(relativeZoom*s,.02,128)
+ else{
+  if(x==null){
+   const mark=lastFrame&&marks.find(m=>m[3]===lastFrame[2])
+   x=mark?mark[0]/canvas.clientWidth-.5:0
+   y=mark?mark[1]/canvas.clientHeight-.49:0
+  }
+  const next=clamp(zoom*s,.04,64),ratio=next/zoom
+  const limit=Math.max(0,next-1)*.49
+  shiftX=clamp(x+(shiftX-x)*ratio,-limit,limit)
+  shiftY=clamp(y+(shiftY-y)*ratio,-limit,limit)
+  zoom=next
+ }
+ update()
+}
+canvas.onwheel=e=>{
+ e.preventDefault()
+ const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1)
+ adjust(Math.exp(clamp(-delta*.0018,-1,1)),e.offsetX/canvas.clientWidth-.5,e.offsetY/canvas.clientHeight-.49)
+}
 document.querySelector('#in').onclick=()=>adjust(1.2)
 document.querySelector('#out').onclick=()=>adjust(1/1.2)
 document.querySelector('#home').onclick=()=>{reset();update()}
 document.querySelector('#trails').onclick=e=>{trails=!trails;e.currentTarget.classList.toggle('on',trails);update()}
-document.querySelector('#focus').onclick=e=>{focus=!focus;zoom=1;e.currentTarget.classList.toggle('on',focus);update()}
+document.querySelector('#focus').onclick=()=>{
+ focus=!focus;relative=false;cameraButtons()
+ if(!focus&&lastFrame){zoom=1;orient(lastFrame[0],lastFrame[2],lastFrame[1])}
+ update()
+}
+document.querySelector('#relative').onclick=()=>{
+ relative=!relative;focus=false;relativeZoom=1;cameraButtons();update()
+}
 new ResizeObserver(update).observe(canvas)
 img.addEventListener('load',update)

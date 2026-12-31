@@ -10,7 +10,7 @@ from orbital_lab.live import live_window,orbit
 from orbital_lab.exposure import analysis
 
 WEB=Path(__file__).parent/'web'
-STATIC={'/timeline.js':('timeline.js','text/javascript'),'/assessment.js':('assessment.js','text/javascript'),'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript'),
+STATIC={'/overview.js':('overview.js','text/javascript'),'/timeline.js':('timeline.js','text/javascript'),'/assessment.js':('assessment.js','text/javascript'),'/':('index.html','text/html; charset=utf-8'),'/app.js':('app.js','text/javascript'),
         '/live.js':('live.js','text/javascript'),
         '/exposure.js':('exposure.js','text/javascript'),
         '/coast.js':('coast.js','text/javascript'),

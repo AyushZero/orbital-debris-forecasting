@@ -4452,3 +4452,16 @@ Local only. No live-provider reliability or hosted deployment test in this phase
 
 ### Odyssey hosted cascade and timeline verification
 - [x] Public 49fef1b and private 6b4a1a4 deployed. Private package passed 82 tests. Hosted operations and lab browser suites passed. Automatic playback followed F-015 and G1-F-006 through both contacts, with 80 simulated atmospheric entry rows. The grouped marker listed three passes. Verified cycling, near-miss details, event log rewind and clearance of the visibility note. At 390 px, the deployed component passed touch cycling, tooltip bounds and dismissal. The initial mobile check timed out looking up the iframe by title, then passed using the component URL. Live Earth used the dated backup during the check. The staged cascade runs from file inputs alone. No research or validation changes.
+
+### Odyssey full run map · local
+- [x] Added a static world map beside Inspect results with Earth-rotating playback tracks across segments, numbered collisions, close approaches, 120 km crossings, searchable events, location grouping, layer toggles and PNG export. No trajectory recalculation or playback advance. Only playback objects have complete tracks. Relative-clock longitude is illustrative and entry markers do not imply landing sites.
+- [x] Confirmed both collisions, 80 entries and 239 pass records for the staged cascade. Verified marker hover, nearby list, search, PNG download, return without changing time and widths of 1420 and 390 px. All six local browser workflows and 80 portable tests passed. No Git, hosted, research or validation changes.
+
+### Odyssey camera and map navigation · local
+- [x] Focus is now a perspective camera pinned to the selected state, using the original Odyssey.html local vertical, east and north approach. Drag rotates around the body. Relative retains the previous grid. Expanded normal globe zoom to 64× and added full-run map zoom to 64× with cursor anchoring, pinch, drag, keyboard and Fit world. PNG uses the current viewport.
+- [x] All six local Chrome workflows passed. Dedicated camera checks verified a centred marker through motion, rotation, reselection and a close view. Tested two-touch gestures on globe, Focus and 390 px map, collision picking after zoom, pan, reset and PNG export. Zoom changes only presentation. No hosted, Git, research or validation changes.
+
+### Odyssey hosted verification · 31 December 2026
+- [x] Published the full run map and camera update to the demo repository (1dcb184). All 82 demo package tests and four hosted Chrome workflows passed (camera, operations, lab and Live Earth).
+- [x] Verified both staged collisions, 80 atmospheric crossings, 239 pass records, hover and selection after zoom, search, pan, Fit world, 1800 × 1050 PNG export and return to review. Checked 64× limits, touch zoom including 390 px map, pinned rotation, playback, reselection and Relative/Home controls.
+- [x] Live Earth kept ISS and Hubble centered using the labeled 28 December CelesTrak backup. Direct refresh was unavailable. No research results or sealed events touched.

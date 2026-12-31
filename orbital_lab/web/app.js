@@ -1,5 +1,6 @@
 import {timeline,syncLog} from './timeline.js'
 import {state,render,orient,reset} from './globe.js'
+import {overview} from './overview.js'
 import {review} from './assessment.js'
 import {showExposure,planeFor,exportStudy} from './exposure.js'
 import {windowAt,choices,partners,traces,separation} from './live.js'
@@ -18,7 +19,12 @@ function follow(on){
  $('follow').classList.toggle('on',on)
  $('follow').setAttribute('aria-pressed',on)
 }
-$('follow').onclick=()=>{follow(!following);draw()}
+$('follow').onclick=()=>{
+ if($('focus').classList.contains('on'))$('focus').click()
+ if($('relative').classList.contains('on'))$('relative').click()
+ follow(!following);draw()
+}
+for(const id of ['focus','relative'])$(id).addEventListener('click',()=>follow(false))
 $('next').onclick=()=>{if(data){
  if(data.live){const list=[...data.visible];if(list.length)selectLive(list[(list.indexOf(pick)+1)%list.length]);return}
  $('pick').value=(pick+1)%data.objects.length;$('pick').onchange()
@@ -636,7 +642,7 @@ function draw(){
   $('topstats').innerHTML=stat(d.forecast.comparison?'Overlay':'Day 9','Forecast')+stat(dist,'Separation')
  }
  $('learned').hidden=o.kick==null||pick>=(d.packet??c.count)
- if(following)orient(data,pick,t)
+ if(following&&!$('focus').classList.contains('on'))orient(data,pick,t,true)
  render(data,t,pick,hit,tab==='Exposure'?planeFor(data):null)
  if(tab==='Evolution')plot()
 }
@@ -759,7 +765,7 @@ function panel(name){
     line('Relative speed',fmt(r.speed_m_s/1000,3)+' km/s')+
     note(r.plane_warnings.length?'Window edge. The infinite encounter plane can overstate the finite-window probability.':'Simulated joint Gaussian state errors and a short two-body crossing. Interval describes sampling error only.')+
     '<button class="wide" id="jump">Inspect closest approach</button>'
-  $('jump').onclick=()=>{play(false);t=r.tca_s;orient(data,pick,t);if(!$('focus').classList.contains('on'))$('focus').click();draw()}
+  $('jump').onclick=()=>{play(false);t=r.tca_s;orient(data,pick,t);if(!$('relative').classList.contains('on'))$('relative').click();draw()}
  }else{
   const cov=r.assumptions.covariance
   box.innerHTML=line('Combined radius',c.radius+' m')+line('State correlation',c.correlation)+
@@ -878,6 +884,11 @@ $('time').oninput=()=>{play(false);t=+$('time').value;draw()}
 $('pick').onchange=()=>{if(!data||busy)return;hit=null;pick=+$('pick').value;if(data.live)return selectLive(pick);orient(data,pick,t);draw();if(tab==='Passes')panel(tab)}
 $('speed').onchange=()=>{synced=false;last=performance.now();draw()}
 window.onresize=()=>{if(tab==='Evolution')plot()}
+$('overview').onclick=()=>{
+ if(!root?.assessment||busy)return
+ play(false)
+ overview(root,modal)
+}
 $('review').onclick=()=>{
  if(!root?.assessment||busy)return
  play(false)
@@ -924,7 +935,7 @@ function advanceContact(){
   return
  }
  $('speed').value=root.demo&&depth===1?'10×':speed
- if(root.demo)$('focus').click()
+ if(root.demo)$('relative').click()
 }
 function tick(now){
  if(playing&&data&&now-last>=32){
@@ -1142,7 +1153,7 @@ function restartDemo(){
  display(root)
  $('speed').value=(root.demo.event?.kind||root.demo.kind)==='incoming'?'1×':'60×'
  if(root.chase)$('speed').value='10×'
- else if(root.event&&!root.event.operation)$('focus').click()
+ else if(root.event&&!root.event.operation)$('relative').click()
  $('sky').scrollIntoView({block:'nearest'})
  play(true)
 }

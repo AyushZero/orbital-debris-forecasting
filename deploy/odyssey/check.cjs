@@ -1,8 +1,8 @@
 // Reuse the Odyssey Playwright workflows inside the Community Cloud component.
 const fs=require('node:fs')
 const hosted=process.argv[2]==='hosted'
-const file=({operations:'operations_browser_test',demo:'demo_browser_test',custom:'custom_browser_test',portable:'exposure_browser_test',live:'live_browser_test',lab:'browser_test'})[process.argv[3]||'lab']
-if(typeof file!=='string')throw Error('Choose operations, demo, custom, portable, live or lab')
+const file=({camera:'camera_browser_test',operations:'operations_browser_test',demo:'demo_browser_test',custom:'custom_browser_test',portable:'exposure_browser_test',live:'live_browser_test',lab:'browser_test'})[process.argv[3]||'lab']
+if(typeof file!=='string')throw Error('Choose camera, operations, demo, custom, portable, live or lab')
 const variable=file==='browser_test'?'page':'p'
 const src=fs.readFileSync('orbital_lab/'+file+'.cjs','utf8')
 .replaceAll('timeout:55000','timeout:150000')

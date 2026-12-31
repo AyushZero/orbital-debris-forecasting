@@ -59,6 +59,12 @@ Use UTF-8 text under 60,000 bytes and an encoded request under 64 KiB. The impor
 | OEM KVN | One Earth TEME UTC segment with position and velocity, without covariance. Multi-row CSV and OEM use 2–360 uniformly spaced samples 1–120 s apart. Only the supplied interval is screened for that trajectory. |
 | CDM KVN | Review the two object designators, UTC TCA and reported miss distance in metres. No impact simulation, covariance ingestion or probability calculation from a CDM. |
 
+### Full run map
+
+Choose **Full run map** below **Inspect results** to pause playback and see all segments together. The map projects each playback trajectory onto a rotating Earth. Bright tracks mark the initial reference and collision participants. S marks the start, numbered circles show simulated contacts and E identifies one valid final position if available. A crossing on this projection alone does not imply an impact. Without an absolute epoch, longitude is illustrative.
+
+Hover over a marker or track, tap a crowded location to list nearby events, or search the side panel by ID. Select a legend item to hide or restore that event type. Purple points show close approaches and yellow points indicate downward crossings at 120 km. These are not predicted landing sites. Catalogue records outside the playback subset can have a pass marker without an orbit line. Zoom up to 64 times with the wheel, pinch or + and -. Drag to pan. Select a list item to centre it when zoomed in. Keyboard controls on the map include +, -, arrow keys and 0. **Fit world** resets the view. **Save map PNG** captures the current viewport and visible layers. **Inspect results** returns to the assessment without advancing playback.
+
 ### Interpreting results
 
 Select **Inspect results** to search passes, jump to a time or contact generation, compare updated positions and review entry cases. Orange points indicate closest approaches at different times. The catalogue summary retains the closest modeled pass per satellite per segment, including IDs outside the playback subset. The event budget is four contacts and up to 256 active bodies. A stopped chain is unresolved. The optional one-axis perturbations measure sensitivity. They do not provide calibrated probabilities.
@@ -128,6 +134,7 @@ node deploy/odyssey/bridge_test.cjs
 node orbital_lab/exposure_browser_test.cjs 8765 portable
 node orbital_lab/browser_test.cjs 8765
 node orbital_lab/live_browser_test.cjs 8765
+node deploy/odyssey/check.cjs hosted camera
 node deploy/odyssey/check.cjs hosted operations
 node deploy/odyssey/check.cjs hosted demo
 node deploy/odyssey/check.cjs hosted custom
@@ -163,7 +170,7 @@ Hover over an orange timeline tick or focus it with Tab to see the two objects, 
 
 **Event log** above the timeline shows the latest activity. Expand it to see the most recent 200 events up to the playhead, newest first. Times accumulate from the start of the run across collision generations. Scrubbing back hides later events. A trajectory becoming unavailable does not establish atmospheric entry.
 
-The dotted globe uses Natural Earth 110m land outlines from the supplied Odyssey.html. Drag or pinch to navigate. Map toggles the photographic globe. Follow keeps the selected trajectory in view. Focus switches to a relative view with a distance scale. The console scrolls independently on desktop and moves beneath the globe on narrow screens. Scroll to Analysis for model comparisons and close approaches.
+The dotted globe uses Natural Earth 110m land outlines from the supplied Odyssey.html. Drag or pinch to navigate. Map toggles the photographic globe. Follow keeps the selected trajectory in view. **Focus** pins a 3D camera to the selected object. Drag around the target and use the wheel, pinch or + and - to change camera distance. Select another object to retarget. The camera readout is simulated range, not orbit accuracy or the size of a spacecraft. **Relative** opens the separate separation grid. Free globe zoom goes up to 64 times the starting scale. Reset camera restores the global view. The console scrolls independently on desktop and moves beneath the globe on narrow screens. Scroll to Analysis for model comparisons and close approaches.
 
 The displayed inclination, eccentricity and period are instantaneous two-body estimates derived from the interpolated state. The gravity readout is the central term. Exited counts objects outside model validity at the current time. Pairs counts screened approaches over the entire displayed window.
 
@@ -195,7 +202,7 @@ The default yield estimate differences the cumulative laws at 0.11 m and 2 m. Th
 
 The empirical estimate is rounded and capped for display. Under **Release & screening settings**, the fixed-sample option replaces that count rule. Mass rejection can further reduce the sample. The modeled packet has zero net relative momentum, with unresolved mass moving at the center velocity. Partial impacts retain a bulk remnant. A sample of zero resolved fragments can leave only the remnant. The ejection budget cannot exceed the available relative kinetic energy for an impact. These constraints and the cap change the sampled distribution. This implementation does not reconstruct a true fragment inventory.
 
-The server computes the window on demand. Playback starts at 60× by default. Choose 1× for wall-clock speed. The inset follows relative displacement with an adaptive scale. **Focus** enlarges it. **Replay event** rewinds and **Restore parent** returns to the source. Export before restoring.
+The server computes the window on demand. Playback starts at 60× by default. Choose 1× for wall-clock speed. The inset follows relative displacement with an adaptive scale. **Relative** enlarges it. **Replay event** rewinds and **Restore parent** returns to the source. Export before restoring.
 
 ## Learned follow-up
 
@@ -205,7 +212,7 @@ The model uses only those eight fits. Tracked sources retain their event-exclude
 
 ## Other workflows
 
-1. **Tracked cloud.** Choose a development parent and a model. Start day is relative to the common issue time, event day 120 in archive mode or the final artificial epoch in portable mode. Press Run simulation. Drag the globe to rotate, scroll to zoom, select an object and scrub time. Use Focus for relative positions. The active count excludes invalid states. An exit does not confirm reentry.
+1. **Tracked cloud.** Choose a development parent and a model. Start day is relative to the common issue time, event day 120 in archive mode or the final artificial epoch in portable mode. Press Run simulation. Drag the globe to rotate, scroll to zoom, select an object and scrub time. Use Relative for relative positions. The active count excludes invalid states. An exit does not confirm reentry.
 2. **Breakup.** Rewind to zero to see the common release point. Try a 24 h window at 320 km with density multiplier 2, then compare with the same seed at 450 km. Inspect Release for the mass and energy accounting. A population selected as a dispersion target changes the scale, not the orbital identity or age of the synthetic cloud. Reconstruction lab is a separate, fixed synthetic identification exercise. It provides its own export.
 3. **Encounter.** Compare the interior and window-edge crossings. Set the assumed combined radius, covariance scale and inter-object correlation. Inspect closest approach, then compare the plane and finite-window estimates. The latter samples 32,768 trajectories. The interval quantifies Monte Carlo sampling error conditional on the supplied two-body model.
 
