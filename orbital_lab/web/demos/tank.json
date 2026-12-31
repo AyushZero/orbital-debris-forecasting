@@ -1,0 +1,70 @@
+{
+  "format": "odyssey/1",
+  "title": "Fuel tank rupture · staged cascade",
+  "epoch_utc": "2027-01-01T00:00:00Z",
+  "hours": 1,
+  "seed": 4,
+  "fragment_cap": 48,
+  "screen_km": 2,
+  "energy_j": 1500000,
+  "auto": true,
+  "satellites": [
+    {
+      "id": "Aster-1",
+      "mass_kg": 1600,
+      "radius_m": 2,
+      "area_m2": 12.8,
+      "circular": {
+        "altitude_km": 255,
+        "inclination_deg": 53,
+        "raan_deg": 20,
+        "phase_deg": 15
+      }
+    },
+    {
+      "id": "Birch-2",
+      "mass_kg": 750,
+      "radius_m": 2,
+      "area_m2": 6,
+      "position_km": [
+        5508.0760780671,
+        3504.2446151284,
+        1158.3649817478
+      ],
+      "velocity_km_s": [
+        -2.56149023526,
+        1.67380822175,
+        7.12566156589
+      ]
+    },
+    {
+      "id": "Cedar-3",
+      "mass_kg": 750,
+      "radius_m": 2,
+      "area_m2": 6,
+      "position_km": [
+        6195.0468824845,
+        2017.6419183809,
+        2467.9765879344
+      ],
+      "velocity_km_s": [
+        -3.29234283214,
+        2.16867077358,
+        6.45883936282
+      ]
+    }
+  ],
+  "event": {
+    "kind": "directed",
+    "target": "Aster-1",
+    "frame": "rtn",
+    "mass_kg": 550,
+    "direction": [
+      -0.25,
+      -1,
+      0.1
+    ],
+    "cone_deg": 62,
+    "survivor_am": 0.008
+  }
+}

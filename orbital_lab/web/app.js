@@ -399,6 +399,14 @@ async function run(kind=null){
 }
 function display(next,restore=null){
   data=next;pick=restore?.pick??0;hit=restore?.hit??null
+  // Follow the lighter collision parent only if the solver found a contact.
+  if(root?.demo?.event?.kind==='directed'&&data.next){
+   const [target,piece]=data.next.event.parents.map(id=>data.objects.findIndex(o=>o.id===id))
+   if(target>=0&&piece>=0){
+    data.chase={target,piece}
+    if(!restore)pick=piece
+   }
+  }
   const assessment=root?.assessment
   $('summaryCard').hidden=!assessment||!!data.forecast
   if(assessment&&!data.forecast){
@@ -488,7 +496,11 @@ function display(next,restore=null){
    $('undo').textContent='Return to previous scene'
    $('source').textContent='SCENARIO / '+(data.event.operation||c.kind).toUpperCase()
    $('stamp').textContent=data.event.utc||root.demo.epoch_utc
-   if(data.event.operation)$('sceneName').textContent=root.demo.title
+   if(data.event.operation||(!depth&&root.demo.event?.kind==='directed'))$('sceneName').textContent=root.demo.title
+   if(data.chase){
+    const {piece,target}=data.chase
+    $('eventInfo').innerHTML+=line('Next simulated impact',data.objects[piece].id+' → '+data.objects[target].id)+line('Component mass',fmt(data.objects[piece].mass,2)+' kg')
+   }
    if(!data.event.operation&&(c.kind==='incoming'||c.kind==='detach')){
     data.reference=data.objects.findIndex(o=>o.id===(c.kind==='incoming'?c.target:'Survivor'))
     const pass=data.hits.find(h=>h.j===0&&h.i===data.reference)
@@ -556,6 +568,10 @@ function draw(){
  }
  $('topstats').innerHTML=d.risk?stat(fmt(d.risk.miss_m,2),'Miss · m')+stat(fmt(d.risk.tca_s,2),'TCA · s'):
   stat(active,'Active')+stat(d.objects.length-active,'Exited')+stat(d.hits.length,'Pairs ≤ '+c.threshold+' km')
+ if(d.chase&&pick===d.chase.piece&&s){
+  const target=d.objects[d.chase.target],v=state(d,t,d.chase.target)
+  if(v)$('topstats').innerHTML=stat(fmt(o.mass,1)+' kg',o.id)+stat(km(Math.hypot(...s.slice(0,3).map((x,j)=>x-v[j]))),'To '+target.id)+stat(clock(Math.ceil(Math.max(0,d.duration-t))),'To contact')
+ }
  if(d.reference>0){
   const object=state(d,t,0),reference=state(d,t,d.reference)
   if(object&&reference){
@@ -903,6 +919,10 @@ function advanceContact(){
  if(!prior)prior={data:root,t:0,pick:0,tab:'Evolution',speed}
  depth++
  display(data.next)
+ if(root.demo?.event?.kind==='directed'){
+  $('speed').value=speed==='10×'&&data.duration>600?'60×':speed
+  return
+ }
  $('speed').value=root.demo&&depth===1?'10×':speed
  if(root.demo)$('focus').click()
 }
@@ -925,7 +945,7 @@ function tick(now){
 controls();run();requestAnimationFrame(tick)
 
 // One input path for manual observations, selected examples and file uploads.
-const demoNames={entry:'Incoming meteoroid',flyby:'Meteoroid near miss',panel:'Detached solar panel',cone:'Directional fragmentation',orbit:'Custom satellite orbit',arrival:'Independent arrival',shift:'Changed orbit',descent:'Entry sensitivity'}
+const demoNames={entry:'Incoming meteoroid',flyby:'Meteoroid near miss',panel:'Detached solar panel',cone:'Directional fragmentation',orbit:'Custom satellite orbit',arrival:'Independent arrival',shift:'Changed orbit',descent:'Entry sensitivity',tank:'Fuel tank explosion · cascade'}
 const uploadedDemos=new Map()
 let demoSelection='entry'
 $('library').onclick=()=>openInputs()
@@ -1043,6 +1063,7 @@ function openInputs(manual=null){
    const lines=[doc.title,doc.epoch_utc+' · '+(doc.auto===false?'Screen only':'Auto contacts')]
    for(const s of doc.satellites||[])lines.push(s.id+' · '+s.mass_kg+' kg · '+(s.circular?s.circular.altitude_km+' km circular':'Cartesian XYZ'))
    const e=doc.event
+   if(choice.value==='tank'&&!preset&&!input)lines.push('Fictional crossing orbits. A directional release represents the tank failure. Watch for two simulated impacts and 120 km crossings. No tank combustion or structural failure model.')
    if(e)lines.push(e.kind+' / '+e.target+' · '+e.mass_kg+' kg · '+String(e.frame).toUpperCase())
    if(doc.kind)lines.push(doc.kind+' · '+doc.frame+(doc.id?' · '+doc.id:''))
    $('demoPreview').textContent=lines.join('\n')
@@ -1120,7 +1141,8 @@ function restartDemo(){
  play(false);depth=0
  display(root)
  $('speed').value=(root.demo.event?.kind||root.demo.kind)==='incoming'?'1×':'60×'
- if(root.event&&!root.event.operation)$('focus').click()
+ if(root.chase)$('speed').value='10×'
+ else if(root.event&&!root.event.operation)$('focus').click()
  $('sky').scrollIntoView({block:'nearest'})
  play(true)
 }

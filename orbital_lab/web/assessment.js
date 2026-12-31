@@ -92,7 +92,7 @@ export function review(root,modal,navigate,download){
  const box=$('descentRows')
  if(!a.entries.length)row(box,'No confirmed downward crossings','Only numerical arcs with an Earth clock are eligible.')
  else row(box,'Intact-body sensitivity only','Rotating sphere, fixed MSIS reference, constant area and drag coefficient 2.2. No ablation, lift, winds, terrain or survival prediction. Dots are illustrative surface endpoints under three drag assumptions, not a probability region. Up to four bodies continued for one hour.')
- for(const r of a.entries){
+ for(const r of [...a.entries].sort((a,b)=>a.utc-b.utc)){
   row(box,r.id+' · '+utc(r.utc),coords(r.point)+' at 120 km',()=>navigate(r.segment,r.t,{source:r.id}))
   if(!r.cases.length)continue
   const c=document.createElement('canvas')

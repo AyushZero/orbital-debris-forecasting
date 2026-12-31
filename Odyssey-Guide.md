@@ -73,6 +73,19 @@ For a presentation, run [Incoming meteoroid](orbital_lab/web/demos/entry.json) f
 
 Other examples include a [detached solar panel](orbital_lab/web/demos/panel.json), a [directional partial breakup](orbital_lab/web/demos/cone.json) and a [satellite given by a Cartesian state](orbital_lab/web/demos/orbit.json).
 
+### Fuel tank explosion and two subsequent impacts
+
+Open **Import data**, select **Fuel tank explosion · cascade** and run the assessment. The [editable file](orbital_lab/web/demos/tank.json) contains three fictional orbits, a seed and a directed release. The fuel tank failure is the assumed cause. The simulation begins at ejection and does not calculate pressure vessel failure, combustion, or material strength. The large component is a sampled fragment with assumed properties.
+
+| Elapsed time | What to watch |
+|---|---|
+| Start | Aster-1 releases a debris cloud at 255 km. Follow F-015, about 97 kg. |
+| 3 min | F-015 hits Birch-2 at about 2.42 km/s. A new cloud forms and playback follows G1-F-006, about 17 kg. |
+| About 9 min | Original fragments start crossing 120 km. Check Event log or Inspect results for times. |
+| 18 min | G1-F-006 hits Cedar-3 at about 581 km altitude, producing another breakup. |
+
+The orbits were constructed around crossings of two propagated fragment paths. Each impact requires swept-sphere contact. To try a near miss, add 0.1 km to the first position component of Birch-2 in the JSON editor and apply it. Both impacts disappear. Changing only Cedar-3 by the same amount leaves the first impact. The example demonstrates how a chain can unfold under selected inputs. It cannot establish the likelihood of a cascade or debris survival to the ground.
+
 ### Make another demonstration
 
 1. Select a similar case and choose **Save JSON**. This saves editable input data. The main **Export JSON** button saves the much larger simulation result.
@@ -146,7 +159,7 @@ if ($server.CommandLine -match ' -m orbital_lab\.server --no-browser --port 8765
 
 ## Console
 
-Hover over an orange timeline tick or focus it with Tab to see the two objects, segment time, separation, relative speed and UTC when available. Select the tick to pause and inspect the pair. Double ticks group nearby passes. Select repeatedly to cycle through the group. The timeline marks up to 30 passes per segment. Use Passes for the longer list. A close approach alone does not establish contact.
+Hover over an orange timeline tick or focus it with Tab to see the two objects, segment time, separation, relative speed and UTC when available. Select the tick to pause and inspect the pair. Numbered markers group nearby passes. Hover or focus to see the list, scroll longer groups and select the marker repeatedly to cycle through the passes. The timeline marks up to 30 passes per segment. Use Passes for the longer list. A close approach alone does not establish contact.
 
 **Event log** above the timeline shows the latest activity. Expand it to see the most recent 200 events up to the playhead, newest first. Times accumulate from the start of the run across collision generations. Scrubbing back hides later events. A trajectory becoming unavailable does not establish atmospheric entry.
 

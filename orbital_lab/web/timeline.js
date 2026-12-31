@@ -9,7 +9,12 @@ const contact=(d,h)=>d.next&&Math.abs(h.t-d.duration)<.0001&&[h.i,h.j].every(i=>
 const detail=h=>distance(h.km)+' · '+h.speed.toFixed(3)+' km/s relative'+(h.edge?' · window edge':'')
 const utc=(epoch,t)=>epoch==null?'':new Date((epoch+t)*1000).toISOString().replace('T',' ').replace('Z',' UTC')
 let scene,events=[],shown=-1,select,epoch,offset=0,active
+let hideTimer
+const deferClose=()=>{clearTimeout(hideTimer);hideTimer=setTimeout(closeTip,220)}
+tip.onmouseenter=()=>clearTimeout(hideTimer)
+tip.onmouseleave=deferClose
 function closeTip(){
+ clearTimeout(hideTimer)
  tip.hidden=true
  if(active)active.removeAttribute('aria-describedby')
  active=null
@@ -32,7 +37,7 @@ function markers(){
  for(const h of scene.hits.slice(0,30).sort((a,b)=>a.t-b.t)){
   const x=width*h.t/scene.duration
   const last=groups.at(-1)
-  if(last&&x-last.x<14)last.items.push(h)
+  if(last&&x-last.x<22)last.items.push(h)
   else groups.push({x,items:[h]})
  }
  for(const {x,items} of groups){
@@ -40,29 +45,44 @@ function markers(){
   b.type='button'
   b.style.left=x+'px'
   b.classList.toggle('cluster',items.length>1)
+  if(items.length>1)b.textContent=items.length
   const descriptions=items.map(h=>pair(scene,h)+' · '+elapsed(h.t)+' · '+detail(h))
-  b.setAttribute('aria-label','Closest approach · '+descriptions.join(' / '))
+  b.setAttribute('aria-label',(items.length>1?items.length+' grouped passes':'Closest approach')+' · '+descriptions.join(' / '))
   let index=0
   function show(){
    closeTip()
    active=b
-   const h=items[index]
+   const grouped=items.length>1
+   tip.classList.toggle('grouped',grouped)
    tip.replaceChildren()
-   for(const [tag,text] of [
-    ['strong',(contact(scene,h)?'Simulated contact':h.edge?'Closest approach at window edge':'Closest approach')+(items.length>1?' · '+(index+1)+' of '+items.length:'')],
-    ['b',pair(scene,h)],['span',elapsed(h.t)+' · '+detail(h)],
-    ['span',utc(epoch,offset+h.t)],['small',items.length>1?'Select repeatedly to visit each pass':'Select to inspect pass']]){
-    if(!text)continue
+   const kind=h=>contact(scene,h)?'Simulated contact':h.edge?'Window minimum':'Closest approach'
+   function add(parent,tag,text){
+    if(!text)return
     const node=document.createElement(tag)
     node.textContent=text
-    tip.append(node)
+    parent.append(node)
    }
+   add(tip,'strong',grouped?items.length+' passes grouped on timeline':kind(items[0]))
+   if(grouped)add(tip,'small','Select the marker repeatedly to visit each pass')
+   items.forEach((h,i)=>{
+    const row=document.createElement('div')
+    if(grouped)row.className='passItem'+(i===index?' current':'')
+    add(row,'b',(grouped?(i+1)+'. '+kind(h)+' · ':'')+pair(scene,h))
+    add(row,'div',elapsed(h.t)+' · '+detail(h))
+    add(row,'small',utc(epoch,offset+h.t))
+    tip.append(row)
+   })
+   if(!grouped)add(tip,'small','Select to inspect pass')
    tip.hidden=false
+   tip.scrollTop=0
+   const current=tip.querySelector('.current')
+   if(current&&current.offsetTop+current.offsetHeight>tip.clientHeight)tip.scrollTop=current.offsetTop-10
    tip.style.left=Math.max(0,Math.min(x+7-tip.offsetWidth/2,marks.parentElement.clientWidth-tip.offsetWidth))+'px'
    b.setAttribute('aria-describedby','passTip')
   }
   b.onmouseenter=b.onfocus=show
-  b.onmouseleave=b.onblur=()=>{if(active===b)closeTip()}
+  b.onmouseleave=()=>{if(active===b)deferClose()}
+  b.onblur=()=>{if(active===b)closeTip()}
   b.onclick=()=>{
    show()
    select(items[index])

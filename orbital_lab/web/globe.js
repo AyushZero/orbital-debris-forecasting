@@ -1,5 +1,6 @@
 import coast from './coast.js'
 const canvas=document.querySelector('#globe'),ctx=canvas.getContext('2d')
+const footer=document.querySelector('.foot'),visibilityNote=document.querySelector('#visibilityNote')
 const earth=document.createElement('canvas'),tex=document.createElement('canvas')
 const TAU=Math.PI*2, R=6378.135
 let yaw=.25,pitch=.36,zoom=1,drag=null,marks=[],dirty=true,lastFrame,texture,prev,previousSize
@@ -126,6 +127,7 @@ export function render(data,t,selected,hit,probe=null){
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H)
  if(mapped)for(const [x,y,r,o] of stars){ctx.fillStyle='rgba(193,221,255,'+(.08+o*.55)+')';ctx.fillRect(x*W,y*H,r*1.45+.3,r*1.45+.3)}
  if(!data)return
+ const floor=footer.offsetTop-12
  const cx=W/2,cy=H*.49,r=Math.min(W*.39,H*.345)*zoom
  const cp=Math.cos(pitch),sp=Math.sin(pitch),co=Math.cos(yaw),so=Math.sin(yaw)
  const points=data.objects.map((_,i)=>data.live&&!data.visible.has(i)?null:state(data,t,i))
@@ -147,8 +149,8 @@ export function render(data,t,selected,hit,probe=null){
   for(let i=-15;i<=15;i++){ctx.moveTo(cx+i*50,0);ctx.lineTo(cx+i*50,H);ctx.moveTo(0,cy+i*50);ctx.lineTo(W,cy+i*50)}
   ctx.stroke()
   const span=100/scale
-  ctx.fillStyle='#d4edff';ctx.font='11px Consolas,monospace';ctx.fillText('Relative view  ·  '+(span<1?(span*1000).toPrecision(3)+' m':span.toPrecision(3)+' km'),20,H-125)
-  ctx.fillRect(20,H-116,100,2)
+  ctx.fillStyle='#d4edff';ctx.font='11px Consolas,monospace';ctx.fillText('Relative view  ·  '+(span<1?(span*1000).toPrecision(3)+' m':span.toPrecision(3)+' km'),20,floor-9)
+  ctx.fillRect(20,floor,100,2)
  }else if(!mapped){
   dotted(cx,cy,r,data.rotation+t*7.292115e-5)
  }else{
@@ -181,10 +183,11 @@ export function render(data,t,selected,hit,probe=null){
    if(!p)continue
    const [x,y]=p
    ctx.beginPath();ctx.arc(x,y,5,0,TAU);ctx.stroke()
-   if(Math.abs(t-flag.t)<.02)label(x,y,flag.other,'#ffae66',W,H,x<cx)
+   if(Math.abs(t-flag.t)<.02)label(x,y,flag.other,'#ffae66',W,floor,x<cx)
   }
  }
  const alert=new Set(hit?[hit.i,hit.j]:[])
+ if(!hit&&data.chase?.piece===selected)alert.add(data.chase.target)
  const color=i=>alert.has(i)?'#ff7a45':i===selected?'#7fe3ff':data.objects[i].kick!=null?'#ff996e':'#ffffff'
  // Draw only elapsed motion in the translating, non-rotating fragment frame.
  function plume(originIndex,x0,y0,factor){
@@ -277,16 +280,20 @@ export function render(data,t,selected,hit,probe=null){
   if(hot){ctx.strokeStyle=color(i);ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.stroke()}
  }
  const mark=marks.find(m=>m[3]===selected)
- const other=hit?marks.find(m=>m[3]!==selected&&alert.has(m[3])):
+ const other=hit||data.chase?.piece===selected?marks.find(m=>m[3]!==selected&&alert.has(m[3])):
   near&&data.reference>0&&selected===0&&marks.find(m=>m[3]===data.reference)
- if(other&&!hit)label(other[0],other[1],data.objects[other[3]].id,'#ffbc76',W,H,other[0]<cx)
- if(mark)label(mark[0],mark[1],data.objects[selected].name?.slice(0,22)||data.objects[selected].id,color(selected),W,H,other&&other[0]>mark[0])
- else{ctx.font='11px Consolas,monospace';ctx.fillStyle='#a9bed6';ctx.fillText(points[selected]?'Selected object behind Earth':'Selected object outside model domain',20,H-115)}
+ if(other&&!hit)label(other[0],other[1],data.objects[other[3]].id,'#ffbc76',W,floor,other[0]<cx)
+ if(mark)label(mark[0],mark[1],data.objects[selected].name?.slice(0,22)||data.objects[selected].id,color(selected),W,floor,other&&other[0]>mark[0])
+ const notice=mark?'':points[selected]?'Selected object behind Earth':'Selected object outside model domain'
+ if(visibilityNote.textContent!==notice){
+  visibilityNote.textContent=notice
+  visibilityNote.hidden=!notice
+ }
  if(data.event&&!near){
   const cloud=points.slice(0,data.release.law.resolved)
   const ref=selected<cloud.length&&points[selected]?selected:cloud.findIndex(Boolean)
   if(ref<0)return
-  const size=Math.min(268,W*.34,H*.32),x=W-size-15,y=H-size-112
+  const size=Math.min(268,W*.34,H*.32),x=W-size-15,y=floor-size
   const radii=cloud.filter(Boolean).map(p=>Math.hypot(...p.slice(0,3).map((v,i)=>v-cloud[ref][i]))).sort((a,b)=>a-b)
   const span=Math.max(25,2.5*radii[Math.floor(.95*radii.length)])
   ctx.save();ctx.beginPath();ctx.rect(x,y,size,size);ctx.clip()

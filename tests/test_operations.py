@@ -106,3 +106,25 @@ def test_surviving_sampled_track():
     np.testing.assert_allclose(states[:,-1,0],8000.)
     np.testing.assert_allclose(states[:,-1,1],7*(nt+hit[0]))
     assert nt[1]==10
+
+def test_staged_tank_cascade():
+    doc=example('tank')
+    d=run(doc)
+    first,second=d['contacts']
+    assert first['parents']==['Birch-2','F-015']
+    assert second['parents']==['Cedar-3','G1-F-006']
+    assert [first['elapsed_s'],second['elapsed_s']]==pytest.approx([180,1080],abs=.01)
+    for seg,hit,mass in [(d,first,97.11),(d['next'],second,16.88)]:
+        body=next(o for o in seg['objects'] if o['id']==hit['parents'][1])
+        assert body['mass']==pytest.approx(mass,abs=.01)
+        assert hit['regime']=='catastrophic'
+        assert seg['next']['event']['contact_m']==pytest.approx(seg['next']['event']['combined_radius_m'],abs=.005)
+    a=d['assessment']
+    assert not a['halt']
+    assert any(e['id'].startswith('F-') and 180<e['utc']-a['epoch']<1080 for e in a['entries'])
+    assert any(e['id'].startswith('G2-') for e in a['entries'])
+    assert not scenario(dict(mode='operations',scope='file',document=doc,orbit_only=True))['contacts']
+    for target in [1,2]:
+        changed=example('tank')
+        changed['satellites'][target]['position_km'][0]+=.1
+        assert len(run(changed)['contacts'])==target-1

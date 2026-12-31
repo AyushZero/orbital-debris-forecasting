@@ -17,7 +17,7 @@ STATIC={'/timeline.js':('timeline.js','text/javascript'),'/assessment.js':('asse
         '/style.css':('style.css','text/css'),'/earth.jpg':('earth.jpg','image/jpeg'),
         '/globe.js':('globe.js','text/javascript')}
 compute=threading.Lock()
-for preset in ('entry','flyby','panel','cone','orbit','shift','arrival','descent'):
+for preset in ('entry','flyby','panel','cone','orbit','shift','arrival','descent','tank'):
     STATIC[f'/demos/{preset}.json']=(f'demos/{preset}.json','application/json')
 
 ENDPOINTS=('/run','/reconstruct','/sensitivity','/forecast','/live','/orbit','/exposure')
